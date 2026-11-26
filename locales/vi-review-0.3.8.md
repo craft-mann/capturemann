@@ -12,7 +12,7 @@ The 16 strings that were missing from `locales/vi.po` (3660 of 3676 translated b
 | 6 | Version {version}, open what’s new | Phiên bản {version}, xem có gì mới | |
 | 7 | What’s new | Có gì mới | |
 | 8 | something needs attention | có mục cần chú ý | |
-| 9 | Busy (agent state) | Đang bận | |
+| 9 | Busy (agent state) | Bận | |
 | 10 | Off (agent state) | Tắt | |
 | 11 | Ready (agent state) | Sẵn sàng | |
 | 12 | Audio (capture dock) | Âm thanh | |

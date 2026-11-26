@@ -12580,7 +12580,7 @@ msgstr "có mục cần chú ý"
 #, fuzzy
 msgctxt "agent state"
 msgid "Busy"
-msgstr "Đang bận"
+msgstr "Bận"
 
 # Draft (0.3.8, Claude): owner review required
 #, fuzzy
