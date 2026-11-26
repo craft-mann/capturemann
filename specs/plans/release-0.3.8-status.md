@@ -10,11 +10,11 @@ Plan: `release-0.3.8-plan.md`. Updated as work lands; "done" means committed wit
 | 1.5 Long Shot HUD Stop and Esc hang (macOS, Chrome, Auto scroll) | Bugfix | Fixed (cause: the join search ignored Stop for minutes on a 4K window; now bounded and cancellable); needs a hand retest in the app | commit below |
 | 1.6 Screenshot crop: Enter moved the crop, nothing looked cropped | Bugfix | Fixed in code with a test; in the dev bundle of Nov 26 15:30; needs a look by hand | |
 | 1.2 Wayland placement | Bugfix | Open: needs the ThinkPad on Ubuntu | |
-| A3 hallucination rule (D4) | Bugfix | Waits for A2 (its probes give X and Y) | |
+| A3 hallucination rule (D4) | Bugfix | Ready to start: the A2 probes and baseline exist | |
 | Last word of a piece | Bugfix | Open: long real recording on all three systems (consent given for the ThinkPad) | |
 | A1 windowed audio | Feature | In progress (worktree agent, branch `track/a1-windowed-audio`) | |
 | A6 audio editor AU-1 to AU-5 | Feature | Built and merged (tested with fakes, not seen by eye; fmt, clippy, i18n check and the width tests pass, full test run is part of the final gate); open: pause threshold 1 s shows the same pauses as 1.2 s (`suggest_cuts` floor), crossfade not in the video export's ffmpeg graph, per-word keyboard access, Mic lane rule when the room is quiet; AU-6 to AU-8 moved to 0.3.9 | `d2bcdda4`, `f9b8a35f` |
-| A2 audio quality gate | Others | In progress (worktree agent, branch `track/a2-audio-gate`) | |
+| A2 audio quality gate | Others | Done: runner, sets, `cm-regress --tier audio`, margins from three runs, baseline report (D4 measured: Vietnamese probes 900 to 2940 invented words per hour); speed margins wide (busy machine), to re-baseline quiet | `dce6ce85` |
 | A4 spec hygiene | Others | Done | `b1db1b2c` |
 | A5 live-mode hardware gate | Others | Open: ThinkPad Windows and Linux approved; macOS asks first | |
 | 3e Vietnamese strings | Others | Done: 16 translated as drafts, 100 % (391 drafts), review list `locales/vi-review-0.3.8.md` | `189c82cd` |
