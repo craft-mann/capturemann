@@ -145,9 +145,9 @@ So **0.3.7 has the same fragility**: the loop is at +80 ms for 0.3.7 and at the 
 | primock day3 | 17.7 / 17.4 | **24.6** / 17.1 | 16.8 / 16.8 | **39.9** / 16.6 | 17.3 / 17.5 | 25.2 / 25.2 | 17.5 / 17.0 |
 | primock day4 | 16.0 / 16.0 | 14.4 / 14.4 | 13.7 / 13.9 | 15.4 / 15.4 | 13.4 / 13.4 | 13.3 / 13.3 | 14.1 / 14.1 |
 | primock day5 | 15.3 / 15.3 | **21.0** / 12.2 | 11.9 / 12.3 | 12.7 / 12.7 | 12.1 / 12.1 | 14.7 / 14.7 | 10.7 / 10.4 |
-| mean | 22.29 / 22.22 | 24.07 / 21.98 | 21.41 / 21.32 | 25.18 / 22.16 | 21.95 / 20.44 | 23.68 / 21.75 | 22.21 / 20.80 |
+| mean | 22.29 / 22.22 | 24.07 / 21.98 | 21.41 / 21.32 | 25.18 / 22.16 | 21.95 / 21.95 | 23.68 / 23.59 | 22.21 / 22.11 |
 
-(the "+40" and later means of the new column include day5 up to the runs that finished; the full lines are in `~/cm-a1-data/runs/off-clips-*.jsonl`, outside the repository.) 0.3.7 loops on the clip `day3` at offset 0 (WER 39.9 %, 933 words, 10.7 % repeated groups) and has a worse reading at -80 on `day3` and `day5`; the new code reads those cleanly (16.6 %, 17.1 %, 12.2 %). The cells that differ elsewhere by 0.2 to 1.3 points are the split of a piece at a quiet spot (found in the index now). **Not fixed: `day3` at +80 (25.2 % in both, 714 words, no repeats)**: a different failure, a stretch the model leaves out, which the repetition check cannot see.
+(All 56 runs of each version finished; the lines are in `~/cm-a1-data/runs/off-clips-*.jsonl`, outside the repository.) 0.3.7 loops on the clip `day3` at offset 0 (WER 39.9 %, 933 words, 10.7 % repeated groups) and has a worse reading at -80 on `day3` and `day5`; the new code reads those cleanly (16.6 %, 17.1 %, 12.2 %). The cells that differ elsewhere by 0.2 to 1.3 points are the split of a piece at a quiet spot (found in the index now). **Not fixed: `day3` at +80 (25.2 % in both, 714 words, no repeats)**: a different failure, a stretch the model leaves out, which the repetition check cannot see.
 
 **3. The 1 h tile again** (the same harness as section 3, transcript and speakers started together, code `aa198c3a`):
 
