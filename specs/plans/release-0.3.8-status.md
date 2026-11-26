@@ -10,7 +10,7 @@ Plan: `release-0.3.8-plan.md`. Updated as work lands; "done" means committed wit
 | 1.5 Long Shot HUD Stop and Esc hang (macOS, Chrome, Auto scroll) | Bugfix | Fixed (cause: the join search ignored Stop for minutes on a 4K window; now bounded and cancellable); needs a hand retest in the app | commit below |
 | 1.6 Screenshot crop: Enter moved the crop, nothing looked cropped | Bugfix | Fixed in code with a test; in the dev bundle of Nov 26 15:30; needs a look by hand | |
 | 1.2 Wayland placement | Bugfix | Open: needs the ThinkPad on Ubuntu | |
-| A3 hallucination rule (D4) | Bugfix | Ready to start: the A2 probes and baseline exist | |
+| A3 hallucination rule (D4) | Bugfix | Done and merged under the ship rule: level-only rule AC17 for every language, Silero X not measured; invented words per hour en 178 to 30, vi 1823 to 648; gate PASS; music beds still leak (known limit) | `a1e1b14b` |
 | Last word of a piece | Bugfix | Open: long real recording on all three systems (consent given for the ThinkPad) | |
 | A1 windowed audio | Feature | In progress (worktree agent, branch `track/a1-windowed-audio`) | |
 | A6 audio editor AU-1 to AU-5 | Feature | Built and merged (tested with fakes, not seen by eye; fmt, clippy, i18n check and the width tests pass, full test run is part of the final gate); open: pause threshold 1 s shows the same pauses as 1.2 s (`suggest_cuts` floor), crossfade not in the video export's ffmpeg graph, per-word keyboard access, Mic lane rule when the room is quiet; AU-1 structure and transcript card reworked to board A1 (`3c00d868`, `0c1e13b7`); AU-6 to AU-8 pulled back into 0.3.8 on Nov 26 evening (agent running) | `d2bcdda4`, `f9b8a35f` |
