@@ -12564,3 +12564,91 @@ msgstr "Chưa cài FFmpeg nên video gộp chưa được tạo. Hãy cài bằn
 
 msgid "The recording is saved, but the single MP4 needs FFmpeg. Install it with your package manager (for example sudo apt install ffmpeg), then press Export on the recording."
 msgstr "Đã lưu bản ghi, nhưng MP4 đơn cần FFmpeg. Hãy cài bằng trình quản lý gói của bạn (ví dụ sudo apt install ffmpeg), rồi nhấn Xuất trên bản ghi."
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "Search all captures"
+msgstr "Tìm trong tất cả bản chụp"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "Search audio"
+msgstr "Tìm âm thanh"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "Search click guides"
+msgstr "Tìm hướng dẫn thao tác"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "Search recordings"
+msgstr "Tìm bản ghi"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "Search screenshots"
+msgstr "Tìm ảnh chụp màn hình"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "Version {version}, open what’s new"
+msgstr "Phiên bản {version}, xem có gì mới"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "What’s new"
+msgstr "Có gì mới"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "something needs attention"
+msgstr "có mục cần chú ý"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "agent state"
+msgid "Busy"
+msgstr "Đang bận"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "agent state"
+msgid "Off"
+msgstr "Tắt"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "agent state"
+msgid "Ready"
+msgstr "Sẵn sàng"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "capture dock"
+msgid "Audio"
+msgstr "Âm thanh"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "capture dock"
+msgid "Quick Capture…"
+msgstr "Chụp nhanh…"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "capture dock"
+msgid "Stop"
+msgstr "Dừng"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "capture dock"
+msgid "Stop recording, {time}, shortcut {chord}"
+msgstr "Dừng quay, {time}, phím tắt {chord}"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgctxt "shortcut"
+msgid "Click Guide"
+msgstr "Hướng dẫn thao tác"
