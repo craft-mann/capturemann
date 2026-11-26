@@ -35,8 +35,8 @@ here is built or measured. Any number given as a target still needs a stored rep
 
 | Release | Theme | Headline items |
 | --- | --- | --- |
-| **0.3.8** | Make long audio safe and measured | Flat memory (A1), a quality gate (A2), the D4 rule for every language (A3), spec status hygiene (A4), the live-mode hardware gate (A5), the transcript-first audio editor (A6, AU-1 to AU-5) |
-| **0.3.9** | Faster and cleaner audio | GPU Whisper on Windows and Linux (B1), echo removal from the mic (B2), compact masters (B3), speaker clean-up on words and better clustering (B4), voice clean-up on export (B5), editor panel and menus, misheard words with find and replace, suggested title (A6 moved items AU-6 to AU-8) |
+| **0.3.8** | Make long audio safe and measured | Flat memory (A1), a quality gate (A2), the D4 rule for every language (A3), spec status hygiene (A4), the live-mode hardware gate (A5), the transcript-first audio editor (A6, AU-1 to AU-8) |
+| **0.3.9** | Faster and cleaner audio | GPU Whisper on Windows and Linux (B1), echo removal from the mic (B2), compact masters (B3), speaker clean-up on words and better clustering (B4), voice clean-up on export (B5) |
 | **0.4.0** | Meetings, live | Live transcript as Preview (C1), one-app audio capture (C2), meeting start detection (C3), remembered voices (C4), ask your recordings (C5), a slot for the CraftMann Vietnamese model (C6) |
 
 One theme per release keeps each regression run small. Everything in 0.3.8 is a precondition: without flat memory
