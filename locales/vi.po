@@ -1225,8 +1225,9 @@ msgstr "Đang tải xuống {percent}%"
 msgid "Downloads the model from the internet"
 msgstr "Tải mô hình từ internet"
 
-msgid "Drag on the image to set the visible area. The original and the annotations outside it are kept."
-msgstr "Kéo trên ảnh để đặt vùng hiển thị. Ảnh gốc và các chú thích nằm ngoài vùng này vẫn được giữ."
+#, fuzzy
+msgid "Drag on the image to set the visible area, then press Enter to apply it. The original and the annotations outside it are kept."
+msgstr "Kéo trên ảnh để đặt vùng hiển thị, rồi nhấn Enter để áp dụng. Ảnh gốc và các chú thích nằm ngoài vùng này vẫn được giữ."
 
 msgid "Drag the slider or use the arrow keys (Shift for bigger steps). JPG or PNG up to 2 MB; 1280 × 720 is best."
 msgstr "Kéo thanh trượt hoặc dùng phím mũi tên (giữ Shift để nhảy bước lớn hơn). JPG hoặc PNG tối đa 2 MB; nên dùng 1280 × 720."

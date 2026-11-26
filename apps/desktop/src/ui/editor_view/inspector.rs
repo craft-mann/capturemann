@@ -663,8 +663,8 @@ impl EditorView {
                                         .text_size(px(13.))
                                         .text_color(rgba_of(t.text_3))
                                         .child(tr!(
-                                    "Drag on the image to set the visible area. The original and \
-                                     the annotations outside it are kept."
+                                    "Drag on the image to set the visible area, then press Enter to \
+                                     apply it. The original and the annotations outside it are kept."
                                 )),
                                 )
                                 .when(has_crop, |d| {

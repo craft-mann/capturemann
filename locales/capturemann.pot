@@ -1982,7 +1982,7 @@ msgstr ""
 msgid "Drag on the image to place a callout, then type its text."
 msgstr ""
 
-msgid "Drag on the image to set the visible area. The original and the annotations outside it are kept."
+msgid "Drag on the image to set the visible area, then press Enter to apply it. The original and the annotations outside it are kept."
 msgstr ""
 
 msgid "Drag the blue dot to aim the tail. Moving the box keeps the tail tip where it is. The box grows to fit the text."
