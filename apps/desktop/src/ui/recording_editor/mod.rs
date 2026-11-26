@@ -13,6 +13,7 @@ mod ai_cards;
 mod audio_states_tests;
 #[cfg(test)]
 mod audio_tests;
+mod audio_tools;
 mod audio_view;
 mod caption_panel;
 mod export_sheet;
@@ -989,6 +990,16 @@ impl RecordingEditor {
             cx.stop_propagation();
             return;
         }
+        // Cmd/Ctrl+F opens find and replace in the audio editor's transcript (AU-7).
+        if secondary
+            && k.key == "f"
+            && self.session().is_some_and(|s| s.voice.audio)
+            && !self.voice_ui.sheet.is_some()
+        {
+            self.find_open(window, cx);
+            cx.stop_propagation();
+            return;
+        }
         if self.ai.field_focused(window, cx) || self.vp.field_focused(window, cx) {
             return;
         }
@@ -1008,6 +1019,11 @@ impl RecordingEditor {
             return;
         }
         if self.session().is_some_and(|s| s.voice.audio) {
+            // AU-6, AU-7, AU-8: Esc closes the menu, popover or bar that is open, the last first.
+            if k.key == "escape" && self.tools_escape(cx) {
+                cx.stop_propagation();
+                return;
+            }
             // AU-4: while the pause review is open it has Space, Tab, Enter and Esc, and after
             // it Undo takes back what the review cut.
             if self.review_key(&k.key, secondary, k.modifiers.shift, cx) {

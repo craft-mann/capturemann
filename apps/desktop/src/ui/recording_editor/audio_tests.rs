@@ -116,7 +116,10 @@ fn wait_for(
 }
 
 fn word(text: &str, a: i64, b: i64) -> serde_json::Value {
-    serde_json::json!({"text": text, "start": a * 120, "end": b * 120, "confidence": 0.9})
+    // "pricing." is the one the engine was not sure of: the transcript shows it as one that
+    // might be misheard (AU-7).
+    let confidence = if text == "pricing." { 0.3 } else { 0.9 };
+    serde_json::json!({"text": text, "start": a * 120, "end": b * 120, "confidence": confidence})
 }
 
 /// The editor opened on a hand-made audio recording.
@@ -1144,4 +1147,251 @@ fn the_transcript_is_the_page_and_the_mic_lane_keeps_its_name_when_nobody_is_cle
         // Both speakers are about as loud on the microphone as each other: nobody is named.
         assert_eq!(e.mic_lane_name(s), None);
     });
+}
+
+// ---- AU-6 to AU-8 -------------------------------------------------------------------------
+
+fn key(s: &str) -> gpui::KeyDownEvent {
+    gpui::KeyDownEvent {
+        keystroke: gpui::Keystroke::parse(s).unwrap(),
+        is_held: false,
+        prefer_character_input: false,
+    }
+}
+
+/// The caption lines stored in the bundle (empty before the first edit).
+fn stored_captions(bundle: &std::path::Path) -> Vec<String> {
+    let m = cm_library::read_manifest(bundle).unwrap();
+    cm_library::rec_edit::captions_of(&m)
+        .and_then(|v| serde_json::from_value::<Vec<cm_ai::caption::CaptionLine>>(v.clone()).ok())
+        .map(|l| l.into_iter().map(|l| l.text).collect())
+        .unwrap_or_default()
+}
+
+/// The row of the list and the word of the first misheard word ("pricing.", confidence 0.3).
+fn first_misheard(e: &Entity<RecordingEditor>, vcx: &mut VisualTestContext) -> (usize, usize) {
+    e.read_with(vcx, |e, _| {
+        let Load::Ready(s) = &e.load else {
+            panic!("not ready")
+        };
+        let (lines, turns, rows) = e.voice_turns(s);
+        let texts = e.voice_turn_texts(s, &lines, &turns);
+        rows.iter()
+            .enumerate()
+            .find_map(|(ri, r)| match r {
+                crate::recedit::voice::Row::Turn(ti) => {
+                    crate::recedit::transcript_tools::misheard_spans(&texts[*ti])
+                        .first()
+                        .map(|&sp| (ri, sp))
+                }
+                _ => None,
+            })
+            .expect("a word that might be misheard")
+    })
+}
+
+/// AU-6: the panel is Speakers and Minutes, the markers are listed under the speakers, and both
+/// tabs draw.
+#[gpui::test]
+fn the_panel_has_two_named_tabs_and_lists_the_markers(cx: &mut TestAppContext) {
+    let (_w, e, vcx) = editor(cx);
+    for tab in [Inspector::Speakers, Inspector::Report, Inspector::Speakers] {
+        open_tab(&e, vcx, tab);
+        e.read_with(vcx, |e, _| assert!(Inspector::set(true).contains(&e.tab)));
+    }
+    e.read_with(vcx, |e, _| {
+        let Load::Ready(s) = &e.load else {
+            panic!("not ready")
+        };
+        assert_eq!(Inspector::set(true).len(), 2);
+        assert_eq!(s.voice.markers.len(), 1);
+        assert_eq!(s.voice.markers[0].label, "Pricing decision");
+    });
+    // A tab the old rail had is corrected to Speakers on the next frame.
+    open_tab(&e, vcx, Inspector::Output);
+    open_tab(&e, vcx, Inspector::Speed);
+    e.read_with(vcx, |e, _| assert_eq!(e.tab, Inspector::Speakers));
+}
+
+/// AU-6: the two drop-down menus open under their buttons and close on Esc.
+#[gpui::test]
+fn the_save_as_and_more_menus_open_and_close_with_esc(cx: &mut TestAppContext) {
+    let (_w, e, vcx) = editor(cx);
+    for menu in [
+        super::audio_view::TranscriptMenu::Save,
+        super::audio_view::TranscriptMenu::More,
+    ] {
+        e.update(vcx, |e, cx| {
+            e.voice_ui.menu = Some(menu);
+            cx.notify();
+        });
+        for _ in 0..2 {
+            vcx.update(|window, _| window.refresh());
+            vcx.run_until_parked();
+        }
+        e.update(vcx, |e, cx| assert!(e.tools_escape(cx)));
+        e.read_with(vcx, |e, _| assert!(e.voice_ui.menu.is_none()));
+    }
+    e.update(vcx, |e, cx| assert!(!e.tools_escape(cx), "nothing open"));
+}
+
+/// AU-7: a word with a low confidence opens the small editor; "Fix this one" goes through
+/// `fix_transcript_words` for that occurrence, the lines change, the audio and the transcript do
+/// not, and Undo takes the fix back.
+#[gpui::test]
+fn a_misheard_word_is_fixed_through_the_daemon_and_undo_takes_it_back(cx: &mut TestAppContext) {
+    let (w, e, vcx) = editor(cx);
+    let transcript_before = std::fs::read(w.bundle.join("transcript.json")).unwrap();
+    let (row, span) = first_misheard(&e, vcx);
+    e.update(vcx, |e, cx| e.misheard_open(row, span, cx));
+    vcx.update(|window, _| window.refresh());
+    vcx.run_until_parked();
+    e.read_with(vcx, |e, cx| {
+        let m = e.voice_ui.misheard.as_ref().expect("the editor is open");
+        assert_eq!(m.info.word, "pricing");
+        assert_eq!(m.info.all, 1);
+        assert_eq!(e.vp.fix.read(cx).text(), "pricing");
+    });
+    // The same text is not a fix.
+    e.update(vcx, |e, cx| e.misheard_fix(false, cx));
+    assert!(stored_captions(&w.bundle).is_empty());
+    e.update(vcx, |e, cx| {
+        e.vp.fix.update(cx, |f, cx| f.set_text("prices", cx));
+    });
+    vcx.run_until_parked();
+    e.update(vcx, |e, cx| e.misheard_fix(false, cx));
+    assert!(wait_for(vcx, |_| stored_captions(&w.bundle)
+        .iter()
+        .any(|l| l.contains("prices"))));
+    assert!(wait_for(vcx, |vcx| e
+        .read_with(vcx, |e, _| e.voice_ui.misheard.is_none())));
+    // The word is no longer underlined once it is changed, and nothing else moved.
+    assert_eq!(
+        std::fs::read(w.bundle.join("transcript.json")).unwrap(),
+        transcript_before
+    );
+    // Undo is the editor's own Undo.
+    e.update(vcx, |e, cx| e.run(crate::recedit::keys::Cmd::Undo, cx));
+    assert!(wait_for(vcx, |_| !stored_captions(&w.bundle)
+        .iter()
+        .any(|l| l.contains("prices"))));
+}
+
+/// AU-7: find counts matches ("k of N"), steps round and Replace all goes through
+/// `replace_in_transcript`.
+#[gpui::test]
+fn find_and_replace_all_goes_through_the_daemon(cx: &mut TestAppContext) {
+    let (w, e, vcx) = editor(cx);
+    e.update(vcx, |e, cx| {
+        e.voice_ui.find.open = true;
+        e.vp.find.update(cx, |f, cx| f.set_text("o", cx));
+        e.vp.replace.update(cx, |f, cx| f.set_text("0", cx));
+    });
+    vcx.run_until_parked();
+    let n = e.read_with(vcx, |e, cx| {
+        let Load::Ready(s) = &e.load else {
+            panic!("not ready")
+        };
+        e.find_hits(s, cx).len()
+    });
+    assert!(n >= 4, "{n}");
+    e.update(vcx, |e, cx| {
+        e.find_changed(cx);
+        assert_eq!(e.voice_ui.find.current, Some(0));
+        e.find_step(false, cx);
+        assert_eq!(e.voice_ui.find.current, Some(n - 1), "wraps round");
+        e.find_step(true, cx);
+        assert_eq!(e.voice_ui.find.current, Some(0));
+    });
+    // The page draws with the bar and the marks.
+    for _ in 0..2 {
+        vcx.update(|window, _| window.refresh());
+        vcx.run_until_parked();
+    }
+    e.update(vcx, |e, cx| e.find_replace_all(cx));
+    assert!(wait_for(vcx, |_| {
+        let l = stored_captions(&w.bundle);
+        !l.is_empty() && l.iter().all(|t| !t.contains('o'))
+    }));
+    // Esc closes the bar.
+    e.update(vcx, |e, cx| assert!(e.tools_escape(cx)));
+    e.read_with(vcx, |e, _| assert!(!e.voice_ui.find.open));
+}
+
+/// AU-8: nothing is asked until the button is pressed; without a text model the answer is the
+/// "needs a text model" state with the AI page, not a title.
+#[gpui::test]
+fn suggest_title_runs_only_when_asked_and_says_when_there_is_no_text_model(
+    cx: &mut TestAppContext,
+) {
+    use crate::recedit::transcript_tools::TitleSuggest;
+    let (_w, e, vcx) = editor(cx);
+    for _ in 0..3 {
+        vcx.update(|window, _| window.refresh());
+        vcx.run_until_parked();
+    }
+    e.read_with(vcx, |e, _| assert_eq!(e.voice_ui.title, TitleSuggest::Idle));
+    e.update(vcx, |e, cx| e.title_ask(cx));
+    e.read_with(vcx, |e, _| assert!(e.voice_ui.title.open()));
+    assert!(wait_for(vcx, |vcx| e.read_with(vcx, |e, _| {
+        e.voice_ui.title == TitleSuggest::NoModel
+    })));
+    // The popover draws, and Esc closes it.
+    vcx.update(|window, _| window.refresh());
+    vcx.run_until_parked();
+    e.update(vcx, |e, cx| assert!(e.tools_escape(cx)));
+    e.read_with(vcx, |e, _| assert_eq!(e.voice_ui.title, TitleSuggest::Idle));
+}
+
+/// AU-7: per-word keyboard access. The arrows move from word to word, the jump finds the next
+/// misheard word, Enter on a misheard word opens its editor and on another plays from it.
+#[gpui::test]
+fn the_keyboard_moves_word_to_word_and_enter_opens_the_misheard_editor(cx: &mut TestAppContext) {
+    let (_w, e, vcx) = editor(cx);
+    let (row, span) = first_misheard(&e, vcx);
+    let press = |vcx: &mut VisualTestContext, k: &str| -> bool {
+        let ev = key(k);
+        vcx.update(|window, cx| e.update(cx, |e, cx| e.list_key(&ev, window, cx)))
+    };
+    assert!(press(vcx, "right"));
+    e.read_with(vcx, |e, _| {
+        let p = e.voice_ui.word_cursor.expect("the cursor is on a word");
+        assert_eq!(p.span, 0);
+    });
+    // The jump to the next misheard word (Cmd or Ctrl and Alt and Down).
+    let jump = match Platform::current() {
+        Platform::Mac => "cmd-alt-down",
+        _ => "ctrl-alt-down",
+    };
+    assert!(press(vcx, jump));
+    e.read_with(vcx, |e, _| {
+        let p = e.voice_ui.word_cursor.unwrap();
+        assert_eq!((p.row, p.span), (row, span));
+        let Load::Ready(s) = &e.load else {
+            panic!("not ready")
+        };
+        let said = e.word_cursor_aria(s).unwrap();
+        assert!(said.contains("might be misheard"), "{said}");
+    });
+    assert!(press(vcx, "enter"));
+    e.read_with(vcx, |e, _| {
+        assert_eq!(
+            e.voice_ui.misheard.as_ref().map(|m| (m.row, m.span)),
+            Some((row, span))
+        );
+    });
+    e.update(vcx, |e, cx| e.misheard_close(cx));
+    // A word that is sure plays from its start.
+    assert!(press(vcx, "left"));
+    assert!(press(vcx, "enter"));
+    e.read_with(vcx, |e, _| {
+        assert!(e.voice_ui.misheard.is_none());
+        let Load::Ready(s) = &e.load else {
+            panic!("not ready")
+        };
+        assert!(s.model.playing);
+    });
+    // The keys the list does not use are left to the editor.
+    assert!(!press(vcx, "space"));
+    assert!(!press(vcx, "m"));
 }

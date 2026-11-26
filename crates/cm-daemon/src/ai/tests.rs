@@ -46,6 +46,18 @@ fn ai_methods_parse_to_themselves() {
             json!({"capture_id": "rec_1", "replacements": [{"find": "a", "replace": "b"}]}),
         ),
         (
+            "fix_transcript_words",
+            json!({"capture_id": "rec_1", "word": "Bemeto", "replacement": "Altus", "at": "t:240000"}),
+        ),
+        (
+            "replace_in_transcript",
+            json!({"capture_id": "rec_1", "find": "a", "replace": "b", "occurrence": 2}),
+        ),
+        (
+            "suggest_title",
+            json!({"capture_id": "rec_1", "language": "vi"}),
+        ),
+        (
             "export_captions",
             json!({"capture_id": "rec_1", "format": "srt"}),
         ),
@@ -97,7 +109,45 @@ fn ai_methods_parse_to_themselves() {
     ] {
         assert_eq!(parse_ok(m, p).op.method(), m);
     }
-    assert_eq!(AI_METHODS.len(), 29);
+    assert_eq!(AI_METHODS.len(), 32);
+}
+
+/// AU-7: the arguments of the two transcript edits are checked.
+#[test]
+fn transcript_edits_check_their_arguments() {
+    let p = parse_ok(
+        "fix_transcript_words",
+        json!({"capture_id": "r", "word": "Bemeto", "replacement": "Altus", "at": 12.5}),
+    );
+    assert!(matches!(
+        p.op,
+        AiOp::FixTranscriptWords {
+            at: Some(_),
+            language: None,
+            ..
+        }
+    ));
+    let p = parse_ok(
+        "fix_transcript_words",
+        json!({"capture_id": "r", "word": "x", "replacement": ""}),
+    );
+    assert!(matches!(p.op, AiOp::FixTranscriptWords { at: None, .. }));
+    assert!(parse_err(
+        "fix_transcript_words",
+        json!({"capture_id": "r", "word": " ", "replacement": "x"})
+    )
+    .contains("word"));
+    assert!(parse_err(
+        "replace_in_transcript",
+        json!({"capture_id": "r", "find": "a", "replace": "b", "occurrence": 0})
+    )
+    .contains("occurrence"));
+    assert!(parse_err(
+        "replace_in_transcript",
+        json!({"capture_id": "r", "find": "a", "replace": "b", "pairs": []})
+    )
+    .contains("pairs"));
+    assert!(parse_err("suggest_title", json!({"capture_id": "r", "x": 1})).contains("x"));
 }
 
 #[test]

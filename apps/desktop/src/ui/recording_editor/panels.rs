@@ -473,7 +473,7 @@ impl RecordingEditor {
 
     // ---- the inspector -------------------------------------------------------------------
 
-    fn do_speed(&mut self, factor: f64, keep: bool, cx: &mut Context<Self>) {
+    pub(super) fn do_speed(&mut self, factor: f64, keep: bool, cx: &mut Context<Self>) {
         let Some(s) = self.session() else { return };
         let reqs = s.model.set_speed(factor, keep);
         self.send(reqs, cx);

@@ -552,6 +552,9 @@ msgstr ""
 msgid "Audio exported"
 msgstr ""
 
+msgid "Audio file…"
+msgstr ""
+
 msgid "Audio follows the speed, pitch unchanged"
 msgstr ""
 
@@ -1050,6 +1053,9 @@ msgstr ""
 msgid "Choose Change, then press the new combination. A shortcut another action or another app already uses is refused. Esc cancels."
 msgstr ""
 
+msgid "Choose a built-in text model on this computer on the AI page. Nothing leaves this computer."
+msgstr ""
+
 msgid "Choose a folder"
 msgstr ""
 
@@ -1237,6 +1243,9 @@ msgid "Close"
 msgstr ""
 
 msgid "Close find"
+msgstr ""
+
+msgid "Close find and replace"
 msgstr ""
 
 msgid "Close the pause review"
@@ -1490,6 +1499,9 @@ msgstr ""
 msgid "Couldn’t change the text model"
 msgstr ""
 
+msgid "Couldn’t change the transcript"
+msgstr ""
+
 msgid "Couldn’t choose what to record"
 msgstr ""
 
@@ -1572,6 +1584,9 @@ msgid "Couldn’t remove the capture"
 msgstr ""
 
 msgid "Couldn’t rename the capture"
+msgstr ""
+
+msgid "Couldn’t rename the recording"
 msgstr ""
 
 msgid "Couldn’t restart the take"
@@ -2356,6 +2371,9 @@ msgstr ""
 msgid "Find and replace"
 msgstr ""
 
+msgid "Find and replace in a transcript"
+msgstr ""
+
 msgid "Find in the captions"
 msgstr ""
 
@@ -2395,7 +2413,19 @@ msgstr ""
 msgid "Fit to window"
 msgstr ""
 
+msgid "Fix all {n}"
+msgstr ""
+
+msgid "Fix misheard words in a transcript"
+msgstr ""
+
 msgid "Fix the problem and delete again; only the copies that are left are tried."
+msgstr ""
+
+msgid "Fix this one"
+msgstr ""
+
+msgid "Fixes go into the transcript, SRT and VTT. The audio does not change."
 msgstr ""
 
 msgid "Focus crop"
@@ -3128,6 +3158,9 @@ msgstr ""
 msgid "Made for kids"
 msgstr ""
 
+msgid "Made on this computer. The title changes only when you use it."
+msgstr ""
+
 msgid "Make a board"
 msgstr ""
 
@@ -3278,6 +3311,9 @@ msgstr ""
 msgid "Microphones"
 msgstr ""
 
+msgid "Might be misheard"
+msgstr ""
+
 msgid "Minimize"
 msgstr ""
 
@@ -3309,6 +3345,9 @@ msgid "Models are not available"
 msgstr ""
 
 msgid "More"
+msgstr ""
+
+msgid "More transcript actions"
 msgstr ""
 
 msgid "Most accurate, slow. Best for accents and noisy audio."
@@ -3481,6 +3520,9 @@ msgstr ""
 msgid "Next match"
 msgstr ""
 
+msgid "Next pause (keeps this one)"
+msgstr ""
+
 msgid "No"
 msgstr ""
 
@@ -3572,6 +3614,9 @@ msgid "No limit"
 msgstr ""
 
 msgid "No link"
+msgstr ""
+
+msgid "No markers yet. Press M to add one at the playhead."
 msgstr ""
 
 msgid "No matches"
@@ -4090,6 +4135,9 @@ msgstr ""
 msgid "Pair"
 msgstr ""
 
+msgid "Panel"
+msgstr ""
+
 msgid "Part of a line, any capitals or accents"
 msgstr ""
 
@@ -4237,7 +4285,13 @@ msgstr ""
 msgid "Play this line"
 msgstr ""
 
+msgid "Play {time}"
+msgstr ""
+
 msgid "Playback speed"
+msgstr ""
+
+msgid "Playback speed of the selection"
 msgstr ""
 
 msgid "Player"
@@ -4334,6 +4388,9 @@ msgid "Previous image"
 msgstr ""
 
 msgid "Previous match"
+msgstr ""
+
+msgid "Previous pause"
 msgstr ""
 
 msgid "Privacy"
@@ -4451,6 +4508,9 @@ msgstr ""
 msgid "Re-generate"
 msgstr ""
 
+msgid "Re-generate…"
+msgstr ""
+
 msgid "Re-generating replaces this transcript with a new one."
 msgstr ""
 
@@ -4509,6 +4569,9 @@ msgid "Reading the picture"
 msgstr ""
 
 msgid "Reading the sound"
+msgstr ""
+
+msgid "Reading the transcript…"
 msgstr ""
 
 msgid "Reading…"
@@ -4886,6 +4949,9 @@ msgstr ""
 msgid "Replace text with neutral bars"
 msgstr ""
 
+msgid "Replace this one"
+msgstr ""
+
 msgid "Replace with"
 msgstr ""
 
@@ -4893,6 +4959,9 @@ msgid "Replaced {n} place in the captions."
 msgid_plural "Replaced {n} places in the captions."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Replaced: the words and their times. Kept: the speaker names, and your fixes wherever the same words are heard again."
+msgstr ""
 
 msgid "Replaces every line of text with a bar in the files; the screenshots stay as they are"
 msgstr ""
@@ -5087,6 +5156,9 @@ msgstr ""
 msgid "Save only (don't copy)"
 msgstr ""
 
+msgid "Save the transcript as"
+msgstr ""
+
 msgid "Save to"
 msgstr ""
 
@@ -5227,7 +5299,7 @@ msgstr ""
 msgid "Scroll back up a little and keep going, or stop and keep the {n} frames so far."
 msgstr ""
 
-msgid "Scroll to stop following · click a word to play from there"
+msgid "Scroll to stop following"
 msgstr ""
 
 msgid "Scrollable area"
@@ -5507,7 +5579,7 @@ msgstr ""
 msgid "Speaker name"
 msgstr ""
 
-msgid "Speaker names"
+msgid "Speaker names in SRT"
 msgstr ""
 
 msgid "Speakers"
@@ -5741,6 +5813,12 @@ msgstr ""
 msgid "Style the cursor"
 msgstr ""
 
+msgid "Suggest a title from a transcript"
+msgstr ""
+
+msgid "Suggest a title from the transcript"
+msgstr ""
+
 msgid "Suggest cuts"
 msgstr ""
 
@@ -5753,6 +5831,12 @@ msgstr ""
 msgid "Suggest redactions"
 msgstr ""
 
+msgid "Suggest title"
+msgstr ""
+
+msgid "Suggest title needs a text model"
+msgstr ""
+
 msgid "Suggest zoom regions"
 msgstr ""
 
@@ -5760,6 +5844,9 @@ msgid "Suggest zooms"
 msgstr ""
 
 msgid "Suggest: {report}"
+msgstr ""
+
+msgid "Suggested title"
 msgstr ""
 
 msgid "Summary"
@@ -6477,6 +6564,9 @@ msgstr ""
 msgid "The windows could not be listed."
 msgstr ""
 
+msgid "The word as it should read"
+msgstr ""
+
 msgid "The words for this part are still being made."
 msgstr ""
 
@@ -6705,6 +6795,9 @@ msgid "Transcribe a recording"
 msgstr ""
 
 msgid "Transcribe from"
+msgstr ""
+
+msgid "Transcribe the recording first; the title is suggested from its words."
 msgstr ""
 
 msgid "Transcribe · {model}"
@@ -7134,6 +7227,9 @@ msgid "Whole recording · {length} ({max} s at most)"
 msgstr ""
 
 msgid "Whole window"
+msgstr ""
+
+msgid "Whole word"
 msgstr ""
 
 msgid "Width"
@@ -7839,6 +7935,9 @@ msgstr ""
 msgid "{hint} · last request: {tool}"
 msgstr ""
 
+msgid "{hint} · words with a dotted line may be misheard"
+msgstr ""
+
 msgid "{h} h"
 msgstr ""
 
@@ -7869,6 +7968,9 @@ msgid "{kind} is still running. Wait for it to finish, then change the library f
 msgstr ""
 
 msgid "{kind} {preview}, confidence {percent} percent"
+msgstr ""
+
+msgid "{k} of {n}"
 msgstr ""
 
 msgid "{label}, unavailable"
@@ -8134,6 +8236,11 @@ msgid_plural "{n} lines · click text to edit, a time to jump"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "{n} match"
+msgid_plural "{n} matches"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "{n} min ago"
 msgstr ""
 
@@ -8227,11 +8334,6 @@ msgid_plural "{n} tools are set differently from their defaults. Resetting puts 
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "{n} turn"
-msgid_plural "{n} turns"
-msgstr[0] ""
-msgstr[1] ""
-
 msgid "{n} videos"
 msgstr ""
 
@@ -8242,6 +8344,11 @@ msgstr[1] ""
 
 msgid "{n} word"
 msgid_plural "{n} words"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} word replaced. Undo takes it back."
+msgid_plural "{n} words replaced. Undo takes it back."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -8493,6 +8600,12 @@ msgid "{what} permission was removed; the recording is stopped and what was reco
 msgstr ""
 
 msgid "{window} closed"
+msgstr ""
+
+msgid "{word} at {time}, might be misheard. Press Enter to fix it."
+msgstr ""
+
+msgid "{word} at {time}. Press Enter to play from here."
 msgstr ""
 
 msgid "{w} by {h} pixels"
@@ -8819,6 +8932,26 @@ msgctxt "audio check"
 msgid "System audio"
 msgstr ""
 
+msgctxt "audio panel"
+msgid "M to add"
+msgstr ""
+
+msgctxt "audio panel"
+msgid "MARKERS"
+msgstr ""
+
+msgctxt "audio panel"
+msgid "Markers"
+msgstr ""
+
+msgctxt "audio panel tab"
+msgid "Minutes"
+msgstr ""
+
+msgctxt "audio panel tab"
+msgid "Speakers"
+msgstr ""
+
 msgctxt "audio preset"
 msgid "Audio"
 msgstr ""
@@ -9116,6 +9249,10 @@ msgid "Open AI"
 msgstr ""
 
 msgctxt "button"
+msgid "Open AI page"
+msgstr ""
+
+msgctxt "button"
 msgid "Pause"
 msgstr ""
 
@@ -9204,6 +9341,10 @@ msgid "Stop"
 msgstr ""
 
 msgctxt "button"
+msgid "Suggest another"
+msgstr ""
+
+msgctxt "button"
 msgid "Transcribe"
 msgstr ""
 
@@ -9213,6 +9354,10 @@ msgstr ""
 
 msgctxt "button"
 msgid "Upload"
+msgstr ""
+
+msgctxt "button"
+msgid "Use this title"
 msgstr ""
 
 msgctxt "button"
@@ -9804,6 +9949,14 @@ msgid "Client name"
 msgstr ""
 
 msgctxt "field"
+msgid "Correct word"
+msgstr ""
+
+msgctxt "field"
+msgid "Find in the transcript"
+msgstr ""
+
+msgctxt "field"
 msgid "Language"
 msgstr ""
 
@@ -9821,6 +9974,10 @@ msgstr ""
 
 msgctxt "field"
 msgid "Preset name"
+msgstr ""
+
+msgctxt "field"
+msgid "Replace with"
 msgstr ""
 
 msgctxt "field"
@@ -10689,6 +10846,10 @@ msgstr ""
 
 msgctxt "platform word"
 msgid "your system settings"
+msgstr ""
+
+msgctxt "player"
+msgid "Speed"
 msgstr ""
 
 msgctxt "preset picker"
@@ -12033,14 +12194,6 @@ msgstr ""
 
 msgctxt "transcript language"
 msgid "Vietnamese"
-msgstr ""
-
-msgctxt "transcript language"
-msgid "original"
-msgstr ""
-
-msgctxt "transcript language"
-msgid "translated"
 msgstr ""
 
 msgctxt "transcript turn"

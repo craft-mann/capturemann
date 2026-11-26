@@ -7689,9 +7689,6 @@ msgstr "Đổi tên hoặc sửa người nói"
 msgid "Runs in the background; you can keep working"
 msgstr "Chạy nền; bạn có thể tiếp tục làm việc"
 
-msgid "Speaker names"
-msgstr "Tên người nói"
-
 msgid "Test the text model"
 msgstr "Thử mô hình văn bản"
 
@@ -7816,14 +7813,6 @@ msgstr "Đánh dấu"
 msgctxt "track"
 msgid "System"
 msgstr "Hệ thống"
-
-msgctxt "transcript language"
-msgid "original"
-msgstr "gốc"
-
-msgctxt "transcript language"
-msgid "translated"
-msgstr "đã dịch"
 
 msgctxt "transcript turn"
 msgid "overlap"
@@ -12719,11 +12708,6 @@ msgstr[0] "Xem lại {n} quãng lặng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
 #, fuzzy
-msgid "Scroll to stop following · click a word to play from there"
-msgstr "Cuộn để ngừng theo dõi · bấm vào một từ để phát từ đó"
-
-# Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{before} → {after}"
 msgstr "{before} → {after}"
 
@@ -12747,12 +12731,6 @@ msgstr "{now} trên {total}"
 msgid "{n} pause cut"
 msgid_plural "{n} pauses cut"
 msgstr[0] "{n} quãng lặng đã xoá"
-
-# Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
-msgid "{n} turn"
-msgid_plural "{n} turns"
-msgstr[0] "{n} lượt nói"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
 #, fuzzy
@@ -12877,3 +12855,277 @@ msgstr "Tìm quãng lặng"
 #, fuzzy
 msgid "Save as"
 msgstr "Lưu thành"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Audio file…"
+msgstr "Tệp âm thanh…"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Choose a built-in text model on this computer on the AI page. Nothing leaves this computer."
+msgstr "Hãy chọn mô hình văn bản tích hợp trên máy này ở trang AI. Không có gì rời khỏi máy này."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Close find and replace"
+msgstr "Đóng tìm và thay thế"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Couldn’t change the transcript"
+msgstr "Không thể sửa bản chép lời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Couldn’t rename the recording"
+msgstr "Không thể đổi tên bản ghi"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Find and replace in a transcript"
+msgstr "Tìm và thay thế trong bản chép lời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Fix all {n}"
+msgstr "Sửa cả {n}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Fix misheard words in a transcript"
+msgstr "Sửa các từ nghe nhầm trong bản chép lời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Fix this one"
+msgstr "Sửa từ này"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Fixes go into the transcript, SRT and VTT. The audio does not change."
+msgstr "Chỗ sửa được ghi vào bản chép lời, SRT và VTT. Âm thanh không thay đổi."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Made on this computer. The title changes only when you use it."
+msgstr "Tạo trên máy này. Tiêu đề chỉ đổi khi bạn dùng nó."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Might be misheard"
+msgstr "Có thể nghe nhầm"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "More transcript actions"
+msgstr "Thêm thao tác với bản chép lời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Next pause (keeps this one)"
+msgstr "Quãng lặng tiếp theo (giữ quãng này)"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "No markers yet. Press M to add one at the playhead."
+msgstr "Chưa có điểm đánh dấu. Nhấn M để thêm một điểm tại vị trí phát."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Panel"
+msgstr "Bảng bên"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Play {time}"
+msgstr "Phát {time}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Playback speed of the selection"
+msgstr "Tốc độ phát của phần đã chọn"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Previous pause"
+msgstr "Quãng lặng trước"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Re-generate…"
+msgstr "Tạo lại…"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Reading the transcript…"
+msgstr "Đang đọc bản chép lời…"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Replace this one"
+msgstr "Thay thế chỗ này"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Replaced: the words and their times. Kept: the speaker names, and your fixes wherever the same words are heard again."
+msgstr "Được thay: các từ và thời gian của chúng. Được giữ: tên người nói, và chỗ bạn đã sửa ở nơi nào nghe lại đúng các từ đó."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Save the transcript as"
+msgstr "Lưu bản chép lời thành"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Scroll to stop following"
+msgstr "Cuộn để ngừng theo dõi"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Speaker names in SRT"
+msgstr "Tên người nói trong SRT"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Suggest a title from a transcript"
+msgstr "Gợi ý tiêu đề từ bản chép lời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Suggest a title from the transcript"
+msgstr "Gợi ý tiêu đề từ bản chép lời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Suggest title"
+msgstr "Gợi ý tiêu đề"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Suggest title needs a text model"
+msgstr "Gợi ý tiêu đề cần một mô hình văn bản"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Suggested title"
+msgstr "Tiêu đề gợi ý"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "The word as it should read"
+msgstr "Từ như nó cần được viết"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Transcribe the recording first; the title is suggested from its words."
+msgstr "Hãy chép lời bản ghi trước; tiêu đề được gợi ý từ lời của nó."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Whole word"
+msgstr "Cả từ"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{hint} · words with a dotted line may be misheard"
+msgstr "{hint} · các từ có đường chấm có thể bị nghe nhầm"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{k} of {n}"
+msgstr "{k} / {n}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{n} match"
+msgid_plural "{n} matches"
+msgstr[0] "{n} kết quả"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{n} word replaced. Undo takes it back."
+msgid_plural "{n} words replaced. Undo takes it back."
+msgstr[0] "Đã thay {n} từ. Hoàn tác sẽ đưa nó về như cũ."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{word} at {time}, might be misheard. Press Enter to fix it."
+msgstr "{word} lúc {time}, có thể nghe nhầm. Nhấn Enter để sửa."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{word} at {time}. Press Enter to play from here."
+msgstr "{word} lúc {time}. Nhấn Enter để phát từ đây."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "audio panel"
+msgid "M to add"
+msgstr "M để thêm"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "audio panel"
+msgid "MARKERS"
+msgstr "ĐIỂM ĐÁNH DẤU"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "audio panel"
+msgid "Markers"
+msgstr "Điểm đánh dấu"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "audio panel tab"
+msgid "Minutes"
+msgstr "Biên bản"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "audio panel tab"
+msgid "Speakers"
+msgstr "Người nói"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "button"
+msgid "Open AI page"
+msgstr "Mở trang AI"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "button"
+msgid "Suggest another"
+msgstr "Gợi ý tiêu đề khác"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "button"
+msgid "Use this title"
+msgstr "Dùng tiêu đề này"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "field"
+msgid "Correct word"
+msgstr "Từ đúng"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "field"
+msgid "Find in the transcript"
+msgstr "Tìm trong bản chép lời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "field"
+msgid "Replace with"
+msgstr "Thay bằng"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "player"
+msgid "Speed"
+msgstr "Tốc độ"

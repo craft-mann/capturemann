@@ -97,6 +97,17 @@ pub struct Span {
 /// `from..to`. `words` must be in time order, as `transcript.json` stores them. The ranges are
 /// byte ranges into `text` as given.
 pub fn spans_in_text(text: &str, from: MediaTime, to: MediaTime, words: &[Word]) -> Vec<Span> {
+    aligned_in_text(text, from, to, words)
+        .into_iter()
+        .filter(|s| s.confidence < DOUBTFUL_BELOW)
+        .collect()
+}
+
+/// Every word of a line that could be found in `text`, doubtful or not, with where it starts and
+/// how sure the engine was (the same forward walk as [`spans_in_text`]). The misheard-word
+/// popover of the audio editor counts the same word elsewhere with it, and `fix_transcript_words`
+/// finds the occurrence at a given time with it.
+pub fn aligned_in_text(text: &str, from: MediaTime, to: MediaTime, words: &[Word]) -> Vec<Span> {
     let toks = tokens(text);
     if toks.is_empty() {
         return Vec::new();
@@ -121,13 +132,11 @@ pub fn spans_in_text(text: &str, from: MediaTime, to: MediaTime, words: &[Word])
             continue;
         };
         next = found + 1;
-        if w.confidence < DOUBTFUL_BELOW {
-            out.push(Span {
-                range: toks[found].1.clone(),
-                start: w.start,
-                confidence: w.confidence,
-            });
-        }
+        out.push(Span {
+            range: toks[found].1.clone(),
+            start: w.start,
+            confidence: w.confidence,
+        });
     }
     out
 }
@@ -190,6 +199,15 @@ mod tests {
             w("then", 2.0, 2.3, 0.4),
             w("save", 2.3, 2.7, 0.9),
         ]
+    }
+
+    #[test]
+    fn every_aligned_word_is_listed_with_its_confidence() {
+        let l = line(0.0, 1.5, "Open Logo Drive,");
+        let all = aligned_in_text(&line_text(&l), l.start, l.end, &words());
+        assert_eq!(all.len(), 3);
+        assert_eq!(all[1].start, media_secs(0.4));
+        assert!(all[1].confidence < DOUBTFUL_BELOW && all[0].confidence > DOUBTFUL_BELOW);
     }
 
     #[test]

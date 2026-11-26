@@ -22,9 +22,8 @@ use crate::recedit::pause_review::{
 };
 use crate::recedit::voice::clock;
 use crate::theme::{scale, type_scale, Theme};
-use crate::ui::components::{icon, keycap, label_fill};
+use crate::ui::components::{icon, label_fill, shrink_text};
 use crate::ui::paint::{rgba_of, TextExt};
-use crate::ui::settings::widgets::{segment, segmented};
 
 /// What the bar says while a pause is under review.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -327,6 +326,10 @@ impl RecordingEditor {
         let text = bar_text(r, s.model.output_duration());
         let button = |id: &'static str, label: String, key: Option<&str>, primary: bool| {
             let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+            // Board A3: Cut is the one amber button (the warning tone, never red), Cut all has
+            // no border.
+            let amber = primary;
+            let ghost = id == "re-review-cut-all";
             div()
                 .id(id)
                 .role(Role::Button)
@@ -341,15 +344,48 @@ impl RecordingEditor {
                 .gap(px(8.))
                 .rounded(px(scale::RADIUS_SM))
                 .border_1()
-                .border_color(rgba_of(if primary { t.text_3 } else { t.border }))
-                .bg(rgba_of(if primary { t.raised } else { t.surface }))
-                .text_size(px(type_scale::UI))
-                .text_color(rgba_of(t.text))
+                .border_color(if amber {
+                    rgba_of(t.warning)
+                } else if ghost {
+                    gpui::transparent_black().into()
+                } else {
+                    rgba_of(t.border)
+                })
+                .bg(if amber {
+                    rgba_of(t.warning)
+                } else if ghost {
+                    gpui::transparent_black().into()
+                } else {
+                    rgba_of(t.surface)
+                })
+                .text_size(px(13.))
+                .font_weight(if amber {
+                    gpui::FontWeight::SEMIBOLD
+                } else {
+                    gpui::FontWeight::NORMAL
+                })
+                .text_color(if amber {
+                    rgba_of(t.ink)
+                } else if ghost {
+                    rgba_of(t.text_2)
+                } else {
+                    rgba_of(t.text)
+                })
                 .cursor_pointer()
-                .hover(move |st| st.bg(hover))
+                .when(!amber, |d| d.hover(move |st| st.bg(hover)))
                 .focus_visible(move |st| st.border_color(focus))
                 .child(SharedString::from(label))
-                .children(key.map(|k| keycap(t, k.to_owned())))
+                .children(key.map(|k| {
+                    div()
+                        .mono()
+                        .text_size(px(11.))
+                        .text_color(if amber {
+                            rgba_of(t.ink)
+                        } else {
+                            rgba_of(t.mist)
+                        })
+                        .child(SharedString::from(k.to_owned()))
+                }))
         };
         let close = div()
             .id("re-review-close")
@@ -391,21 +427,7 @@ impl RecordingEditor {
                         .text_color(rgba_of(t.mist))
                         .child(tr!("Pauses longer than")),
                 )
-                .child(
-                    segmented(t, "re-pause-threshold", &tr!("Pauses longer than")).children(
-                        THRESHOLDS.iter().map(|&v| {
-                            segment(
-                                t,
-                                SharedString::from(format!("re-pause-threshold-{v}")),
-                                &threshold_label(v),
-                                (v - current).abs() < 1e-6,
-                            )
-                            .on_click(
-                                cx.listener(move |this, _, _, cx| this.review_set_threshold(v, cx)),
-                            )
-                        }),
-                    ),
-                )
+                .child(self.threshold_field(t, current, cx))
         };
         let body: AnyElement = match text {
             BarText::Reviewing(rt) => div()
@@ -416,18 +438,16 @@ impl RecordingEditor {
                 .child(icon("scissors", 16., t.warning))
                 .child(
                     div()
+                        .id("re-review-title")
+                        .role(Role::Status)
+                        .aria_label(SharedString::from(format!("{}, {}", rt.title, rt.detail)))
                         .flex()
-                        .flex_col()
                         .flex_none()
+                        .items_baseline()
+                        .gap(px(10.))
                         .child(
                             div()
-                                .id("re-review-title")
-                                .role(Role::Status)
-                                .aria_label(SharedString::from(format!(
-                                    "{}, {}",
-                                    rt.title, rt.detail
-                                )))
-                                .text_size(px(type_scale::UI))
+                                .text_size(px(13.5))
                                 .font_weight(gpui::FontWeight::SEMIBOLD)
                                 .child(SharedString::from(rt.title)),
                         )
@@ -435,12 +455,15 @@ impl RecordingEditor {
                             div()
                                 .mono()
                                 .tnum()
-                                .text_size(px(type_scale::CAPTION))
-                                .text_color(rgba_of(t.mist))
+                                .text_size(px(12.))
+                                .text_color(rgba_of(t.text_3))
                                 .child(SharedString::from(rt.detail)),
                         ),
                 )
+                .child(self.review_chevrons(t, cx))
+                .child(rule(t))
                 .child(
+                    // i18n-ignore (key name)
                     button("re-review-hear", tr!("Hear it"), Some("Space"), false)
                         .on_click(cx.listener(|this, _, _, cx| this.review_hear(cx))),
                 )
@@ -452,6 +475,7 @@ impl RecordingEditor {
                     button("re-review-cut", tr!("Cut"), Some("\u{21B5}"), true)
                         .on_click(cx.listener(|this, _, _, cx| this.review_cut(cx))),
                 )
+                .child(rule(t))
                 .child(
                     button("re-review-cut-all", rt.cut_all, None, false)
                         .on_click(cx.listener(|this, _, _, cx| this.review_cut_all(cx))),
@@ -549,14 +573,189 @@ impl RecordingEditor {
                 .aria_label(tr!("Pause review"))
                 .mx(px(12.))
                 .mt(px(8.))
-                .p(px(10.))
-                .rounded(px(scale::RADIUS_MD))
+                .px(px(12.))
+                .py(px(10.))
+                .rounded(px(12.))
                 .border_1()
-                .border_color(rgba_of(t.warning.with_alpha(45)))
-                .bg(rgba_of(t.warning.with_alpha(10)))
+                .border_color(rgba_of(t.warning.with_alpha(115)))
+                .bg(rgba_of(t.surface_2))
+                .shadow_lg()
                 .child(body)
                 .into_any_element(),
         )
+    }
+}
+
+/// A 1 px divider between groups of the bar.
+fn rule(t: &Theme) -> gpui::Div {
+    div()
+        .w(px(1.))
+        .h(px(22.))
+        .mx(px(6.))
+        .flex_none()
+        .bg(rgba_of(t.line))
+}
+
+impl RecordingEditor {
+    /// The two small arrows after the title: back to the pause kept before, and on to the next
+    /// (which keeps this one).
+    fn review_chevrons(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        use crate::ui::components::icon_button;
+        let has_prev = self
+            .voice_ui
+            .review
+            .as_ref()
+            .is_some_and(Review::has_previous);
+        let prev = icon_button(
+            t,
+            "re-review-prev",
+            "chevron-left",
+            tr!("Previous pause"),
+            false,
+            None,
+        )
+        .size(px(26.));
+        let prev = if has_prev {
+            prev.on_click(cx.listener(|this, _, _, cx| this.review_previous(cx)))
+                .into_any_element()
+        } else {
+            prev.opacity(0.45).cursor_default().into_any_element()
+        };
+        let next = icon_button(
+            t,
+            "re-review-next",
+            "chevron-right",
+            tr!("Next pause (keeps this one)"),
+            false,
+            None,
+        )
+        .size(px(26.))
+        .on_click(cx.listener(|this, _, _, cx| this.review_keep(cx)));
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(2.))
+            .ml(px(6.))
+            .child(prev)
+            .child(next)
+            .into_any_element()
+    }
+
+    /// "Pauses longer than [1.5 s v]": a field that opens the list of 1, 1.5, 2 and 3 s.
+    fn threshold_field(&self, t: &Theme, current: f64, cx: &mut Context<Self>) -> AnyElement {
+        let open = self.voice_ui.threshold_open;
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        let label = threshold_label(current);
+        let field = div()
+            .id("re-pause-threshold")
+            .role(Role::ComboBox)
+            .aria_label(SharedString::from(tr!("Pauses longer than")))
+            .aria_expanded(open)
+            .focusable()
+            .tab_stop(true)
+            .h(px(28.))
+            .px(px(8.))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .rounded(px(9.))
+            .border_1()
+            .border_color(rgba_of(t.line))
+            .bg(rgba_of(t.field))
+            .text_size(px(12.))
+            .text_color(rgba_of(t.text))
+            .cursor_pointer()
+            .hover(move |st| st.bg(hover))
+            .focus_visible(move |st| st.border_color(focus))
+            .child(shrink_text(SharedString::from(label)))
+            .child(icon("chevron-down", 12., t.mist))
+            .on_click(cx.listener(|this, _, _, cx| {
+                if this.voice_ui.just_closed("threshold") {
+                    return;
+                }
+                this.voice_ui.threshold_open = !this.voice_ui.threshold_open;
+                cx.notify();
+            }));
+        let list = open.then(|| {
+            let mut menu = div()
+                .id("re-pause-threshold-list")
+                .occlude()
+                .role(Role::ListBox)
+                .aria_label(SharedString::from(tr!("Pauses longer than")))
+                .w(px(96.))
+                .p(px(4.))
+                .flex()
+                .flex_col()
+                .rounded(px(10.))
+                .border_1()
+                .border_color(rgba_of(t.line))
+                .bg(rgba_of(t.surface_2))
+                .shadow_lg()
+                .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                    this.voice_ui.note_closed("threshold");
+                    this.voice_ui.threshold_open = false;
+                    cx.notify();
+                }));
+            for &v in THRESHOLDS.iter() {
+                let on = (v - current).abs() < 1e-6;
+                let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+                menu = menu.child(
+                    div()
+                        .id(SharedString::from(format!("re-pause-threshold-{v}")))
+                        .role(Role::ListBoxOption)
+                        .aria_selected(on)
+                        .aria_label(SharedString::from(threshold_label(v)))
+                        .focusable()
+                        .tab_stop(true)
+                        .h(px(28.))
+                        .px(px(8.))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .rounded(px(6.))
+                        .border_1()
+                        .border_color(gpui::transparent_black())
+                        .text_size(px(12.))
+                        .text_color(rgba_of(if on { t.text } else { t.text_2 }))
+                        .cursor_pointer()
+                        .hover(move |st| st.bg(hover))
+                        .focus_visible(move |st| st.border_color(focus))
+                        .child(shrink_text(SharedString::from(threshold_label(v))))
+                        .children(on.then(|| icon("check", 12., t.text)))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.voice_ui.threshold_open = false;
+                            this.review_set_threshold(v, cx)
+                        })),
+                );
+            }
+            gpui::deferred(div().absolute().top(px(32.)).right_0().child(menu))
+                .with_priority(10)
+                .into_any_element()
+        });
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(8.))
+            .child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(rgba_of(t.mist))
+                    .child(tr!("Pauses longer than")),
+            )
+            .child(div().relative().child(field).children(list))
+            .into_any_element()
+    }
+
+    /// The chevron "Previous pause".
+    pub(super) fn review_previous(&mut self, cx: &mut Context<Self>) {
+        if let Some(r) = &mut self.voice_ui.review {
+            if r.previous() {
+                self.voice_ui.hear_stop = None;
+                self.review_show_current(cx);
+            }
+        }
     }
 }
 

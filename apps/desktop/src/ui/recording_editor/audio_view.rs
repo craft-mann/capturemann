@@ -31,7 +31,7 @@ use crate::recedit::voice::{
     MARKERS_H, SPEAKERS_H, WAVE_H,
 };
 use crate::theme::{scale, type_scale, Color, Theme};
-use crate::ui::components::{badge, button_with_icon, crumb_link, icon, shrink_text, ButtonKind};
+use crate::ui::components::{button_with_icon, crumb_link, icon, shrink_text, ButtonKind};
 use crate::ui::paint::{rgba_of, TextExt};
 
 use super::timeline::{ruler_label, BODY_GAP};
@@ -44,7 +44,7 @@ type TurnsOf = (Rc<Vec<CaptionLine>>, Rc<Vec<Turn>>, Rc<Vec<Row>>);
 /// Spacing of the waveform bars, px.
 const BAR_SPACING: f32 = 4.0;
 /// Height of the whole-recording strip, px.
-const OVERVIEW_H: f32 = 48.0;
+const OVERVIEW_H: f32 = 30.0;
 
 fn hsla(c: Color) -> Hsla {
     Hsla::from(rgba_of(c))
@@ -118,6 +118,43 @@ pub(super) struct VoiceUi {
     pub hear_stop: Option<MediaTime>,
     /// AU-4: the threshold list of the review bar is open.
     pub threshold_open: bool,
+    /// AU-6: the speed menu of the player row is open.
+    pub speed_open: bool,
+    /// AU-7: the small editor over a misheard word, when open.
+    pub misheard: Option<MisheardOpen>,
+    /// AU-7: the word the keyboard is on in the transcript.
+    pub word_cursor: Option<crate::recedit::transcript_tools::WordPos>,
+    /// AU-7: the transcript list takes the keyboard (arrows move word to word).
+    pub list_focus: Option<gpui::FocusHandle>,
+    /// AU-7: find and replace.
+    pub find: FindUi,
+    /// AU-7: a fix or a replace is on its way to the daemon.
+    pub editing: bool,
+    /// AU-8: "Suggest title".
+    pub title: crate::recedit::transcript_tools::TitleSuggest,
+    /// The menu or popover a click outside of it closed last, and when: the same click lands on
+    /// its button a moment later and must not open it again.
+    pub closed_by_click: Cell<Option<(&'static str, Instant)>>,
+}
+
+/// The small editor over a misheard word while it is open (AU-7).
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct MisheardOpen {
+    /// The row of the transcript list the word is in.
+    pub row: usize,
+    /// The word in its turn.
+    pub span: usize,
+    pub info: crate::recedit::transcript_tools::Misheard,
+}
+
+/// Find and replace over the transcript (AU-7).
+#[derive(Debug, Clone, Default)]
+pub(super) struct FindUi {
+    pub open: bool,
+    pub match_case: bool,
+    pub whole_word: bool,
+    /// The match the view is on (0-based), `None` before one is chosen.
+    pub current: Option<usize>,
 }
 
 /// "Name this speaker" while it is open: the speaker and the colour picked so far.
@@ -156,7 +193,27 @@ impl VoiceUi {
             review: None,
             hear_stop: None,
             threshold_open: false,
+            speed_open: false,
+            misheard: None,
+            word_cursor: None,
+            list_focus: None,
+            find: FindUi::default(),
+            editing: false,
+            title: crate::recedit::transcript_tools::TitleSuggest::default(),
+            closed_by_click: Cell::new(None),
         }
+    }
+
+    /// A click outside closed the menu or popover `kind`.
+    pub(super) fn note_closed(&self, kind: &'static str) {
+        self.closed_by_click.set(Some((kind, Instant::now())));
+    }
+
+    /// Whether `kind` was closed by the click that is now landing on its button.
+    pub(super) fn just_closed(&self, kind: &'static str) -> bool {
+        self.closed_by_click.get().is_some_and(|(k, at)| {
+            k == kind && at.elapsed() < std::time::Duration::from_millis(300)
+        })
     }
 }
 
@@ -180,6 +237,9 @@ impl RecordingEditor {
         let Load::Ready(s) = &self.load else { return };
         let audio = s.voice.audio;
         let mut first_open = false;
+        if self.voice_ui.list_focus.is_none() {
+            self.voice_ui.list_focus = Some(cx.focus_handle().tab_stop(true));
+        }
         // The first time a recording opens: an audio recording starts on its transcript, and a
         // tab of the other kind is never left open.
         if self.voice_ui.inited_for.as_deref() != Some(id.as_str()) {
@@ -190,6 +250,14 @@ impl RecordingEditor {
             if audio {
                 self.tab = Inspector::Speakers;
             }
+            // Nothing open on the last recording stays open on this one.
+            self.voice_ui.misheard = None;
+            self.voice_ui.word_cursor = None;
+            self.voice_ui.find = FindUi::default();
+            self.voice_ui.title = crate::recedit::transcript_tools::TitleSuggest::Idle;
+            self.voice_ui.speed_open = false;
+            self.voice_ui.menu = None;
+            self.vp.reset(cx);
             // The report's title starts as the recording's own name.
             let title = s.title.clone();
             self.vp.title.update(cx, |f, cx| f.set_text(&title, cx));
@@ -208,7 +276,9 @@ impl RecordingEditor {
             });
         }
         if !Inspector::set(audio).contains(&self.tab) {
-            self.tab = if audio && matches!(self.tab, Inspector::Captions | Inspector::Transcript) {
+            // An audio recording has only the panel's own two tabs (AU-6); a tab of the old rail
+            // goes to the speakers.
+            self.tab = if audio {
                 Inspector::Speakers
             } else {
                 Inspector::Speed
@@ -407,7 +477,7 @@ impl RecordingEditor {
                         .px(px(24.))
                         .py(px(16.))
                         .child(left)
-                        .child(self.inspector(t, s, cx)),
+                        .child(self.audio_side_panel(t, s, cx)),
                 )
                 .into_any_element();
         }
@@ -433,17 +503,7 @@ impl RecordingEditor {
                             .flex_col()
                             .child(self.transcript_panel(t, s, cx)),
                     )
-                    .child(
-                        div()
-                            .flex_none()
-                            .h_full()
-                            .flex()
-                            .border_l_1()
-                            .border_color(rgba_of(t.row_divider()))
-                            .px(px(14.))
-                            .py(px(12.))
-                            .child(self.inspector(t, s, cx)),
-                    ),
+                    .child(self.audio_side_panel(t, s, cx)),
             )
             .child(self.audio_timeline_card(t, s, cx))
             .into_any_element()
@@ -464,7 +524,6 @@ impl RecordingEditor {
             let app = app.clone();
             cx.defer(move |cx| crate::ui::app::set_route(&app, crate::ui::app::Route::Audio, cx));
         });
-        let length = badge(t, clock(s.model.basis.end));
         let export = button_with_icon(
             t,
             "re-export-audio-top",
@@ -481,14 +540,16 @@ impl RecordingEditor {
             Some("cloud-upload"),
         )
         .on_click(self.upload_click());
-        crate::ui::components::page_toolbar_actions(
+        // Board A1: the small "Suggest title" button sits right after the title; the length is in
+        // the transcript's header and the player, not a badge here.
+        crate::ui::components::page_toolbar_tagged(
             t,
             "recording-editor-toolbar",
             tr!("Recording editor toolbar"),
             crumb,
             SharedString::from(s.title.clone()),
+            Some(self.title_suggest(t, cx)),
             vec![
-                length.into_any_element(),
                 self.audio_reveal_button(t, s, cx),
                 upload.into_any_element(),
                 export.into_any_element(),
@@ -1219,7 +1280,7 @@ impl RecordingEditor {
             .aria_label(tr!("Whole recording"))
             .relative()
             .h(px(OVERVIEW_H - 4.))
-            .rounded(px(10.))
+            .rounded(px(6.))
             .border_1()
             .border_color(rgba_of(t.border))
             .bg(rgba_of(t.field))

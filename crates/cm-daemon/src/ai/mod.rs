@@ -14,6 +14,8 @@
 //! | `get_transcript { capture_id }` | Free | the transcript and the caption lines |
 //! | `set_captions { capture_id, lines }` | Free | edited caption lines: one revision, one undo step |
 //! | `replace_in_captions { capture_id, replacements }` | Free | find and replace over the caption lines (AI-6a): one revision, one undo step |
+//! | `fix_transcript_words { capture_id, word, replacement, at? }`, `replace_in_transcript { capture_id, find, replace, occurrence? }` | Free | AU-7: fix one occurrence of a word (by its time) or all of them, or find and replace with one match or all; one revision, one undo step |
+//! | `suggest_title { capture_id }` | Free (read-only) | AU-8: a title from the transcript made by the built-in text model; nothing is renamed |
 //! | `export_captions { capture_id, format }` | Free | SRT or VTT in `exports/`, mapped through the edit list |
 //! | `translate_captions { capture_id, target_language, engine? }` | Free | a `translate` job; `translations/<lang>.json` (AI-5); `get_captions`, `set_captions`, `replace_in_captions` and `export_captions` take an optional `language` |
 //! | `list_report_templates`, `generate_report { capture_id, template, language?, context?, report_id? }`, `get_report`, `export_report`, `delete_report`, `edit_report`, `check_report_item` | Free | AI-9 reports (a `report` job; local text model only) |
@@ -121,6 +123,9 @@ pub const AI_METHODS: &[&str] = &[
     "get_captions",
     "set_captions",
     "replace_in_captions",
+    "fix_transcript_words",
+    "replace_in_transcript",
+    "suggest_title",
     "export_captions",
     "suggest_zooms",
     "suggest_cuts",
@@ -218,6 +223,7 @@ mod suggest;
 #[cfg(test)]
 mod tests;
 mod text_models;
+mod transcript_fix;
 mod transcripts;
 mod translation;
 

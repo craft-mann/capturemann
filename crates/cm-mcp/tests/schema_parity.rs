@@ -115,6 +115,13 @@ fn field(path: &str, schema: &Value, all: bool, variant: usize) -> Value {
         p if p.ends_with("transcribe.language") => json!("en"),
         // AI-5: the caption tools take a translation's language code; translate needs a target.
         p if p.ends_with("_captions.language") => json!("vi"),
+        // AU-7, AU-8: the transcript edits and the title take a language code too.
+        p if p.ends_with("_transcript.language")
+            || p.ends_with("_transcript_words.language")
+            || p.ends_with("suggest_title.language") =>
+        {
+            json!("vi")
+        }
         p if p.ends_with("translate_captions.target_language") => json!("vi"),
         // AI-9: ids that match the pattern, a context the first template (summary) accepts.
         p if p.ends_with(".report_id") => json!("rpt_00000001"),

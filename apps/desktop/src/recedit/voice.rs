@@ -585,9 +585,9 @@ pub const RULER_H: f32 = super::geom::RULER_H;
 /// Height of the markers lane (the flags).
 pub const MARKERS_H: f32 = 28.0;
 /// Height of the speakers lane.
-pub const SPEAKERS_H: f32 = 20.0;
+pub const SPEAKERS_H: f32 = 14.0;
 /// Height of one waveform row.
-pub const WAVE_H: f32 = 72.0;
+pub const WAVE_H: f32 = 46.0;
 /// Space between lanes.
 pub const LANE_GAP: f32 = 8.0;
 

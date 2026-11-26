@@ -1941,6 +1941,68 @@ fn ai_tools() -> Vec<ToolSpec> {
                 "required": ["capture_id", "replacements", "lines_touched", "changed"] }),
         ),
         ai_tool(
+            "fix_transcript_words",
+            Tier::Free,
+            true,
+            "AU-7",
+            "Fix a misheard word in a recording's caption lines: with `at` (the start time of the word, session time: seconds or \"t:<ticks>\") only that one occurrence of `word` is changed; without `at` every whole-word occurrence is (case-insensitive, Vietnamese diacritics exact, NFC and NFD equal). Same rules and limits as `replace_in_captions` (a result over 2 rows of 42 characters is refused and nothing changes; nothing found changes nothing: `changed: false`, no revision). `matches` is how many whole-word occurrences the transcript has, so a caller can show `Fix all N` before it fixes. One undo step, tagged with the caller. The fix goes into the caption lines that SRT, VTT and TXT use; the original transcript (`transcript.json`) and the audio are never changed. The editor underlines words whose recognition confidence is low (`get_transcript` returns `confidence` per word): those are the ones to fix.",
+            json!({ "word": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The word as the transcript has it." },
+                    "replacement": { "type": "string", "maxLength": 200, "description": "What it should say." },
+                    "at": time("The start of the one occurrence to fix; omit to fix every occurrence"),
+                    "language": { "type": "string", "description": "A translation's language code (`vi`, `pt-br`) made by translate_captions; omit for the original captions." } }),
+            &["word", "replacement"],
+            json!({ "type": "object", "properties": {
+                "capture_id": { "type": "string" },
+                "matches": { "type": "integer", "description": "Whole-word occurrences found in all the lines." },
+                "replacements": { "type": "integer", "description": "How many were changed." },
+                "lines_touched": { "type": "integer" },
+                "changed": { "type": "boolean" },
+                "revision": { "type": ["integer", "null"] }, "action": { "type": "string" }, "by": { "type": "string" },
+                "can_undo": { "type": "boolean" }, "can_redo": { "type": "boolean" },
+                "language": { "type": "string" } },
+                "required": ["capture_id", "matches", "replacements", "lines_touched", "changed"] }),
+        ),
+        ai_tool(
+            "replace_in_transcript",
+            Tier::Free,
+            true,
+            "AU-7",
+            "Find and replace in a recording's caption lines (the edited lines, else the lines generated from the transcript), all matches or only one: `occurrence` is the number of the match to replace, counted from 1 over all lines in reading order (what the editor's find bar shows as `k of N`); without it every match is replaced (`Replace all`). Matching is the editor's: Unicode text, Vietnamese diacritics exact, case-insensitive unless `match_case`, `whole_word` needs non-letters around the match, a match may span the row break. `matches` is how many matches there are, `replacements` how many were changed. A result over 2 rows of 42 characters is refused and nothing changes; nothing found changes nothing (`changed: false`, no revision). One undo step, tagged with the caller. The original transcript (`transcript.json`) and the audio are not modified. For several pairs at once use `replace_in_captions`.",
+            json!({ "find": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Text to find." },
+                    "replace": { "type": "string", "maxLength": 200, "description": "Replacement; may be empty to delete the match." },
+                    "match_case": { "type": "boolean", "description": "Default false." },
+                    "whole_word": { "type": "boolean", "description": "Default false." },
+                    "occurrence": { "type": "integer", "minimum": 1, "description": "Replace only this match (1 is the first); omit to replace all." },
+                    "language": { "type": "string", "description": "A translation's language code (`vi`, `pt-br`) made by translate_captions; omit for the original captions." } }),
+            &["find", "replace"],
+            json!({ "type": "object", "properties": {
+                "capture_id": { "type": "string" },
+                "matches": { "type": "integer", "description": "Matches found in all the lines." },
+                "replacements": { "type": "integer", "description": "How many were changed." },
+                "lines_touched": { "type": "integer" },
+                "changed": { "type": "boolean" },
+                "revision": { "type": ["integer", "null"] }, "action": { "type": "string" }, "by": { "type": "string" },
+                "can_undo": { "type": "boolean" }, "can_redo": { "type": "boolean" },
+                "language": { "type": "string" } },
+                "required": ["capture_id", "matches", "replacements", "lines_touched", "changed"] }),
+        ),
+        ai_tool(
+            "suggest_title",
+            Tier::Free,
+            false,
+            "AU-8",
+            "Suggest a title for a recording from the start of its transcript, made by the built-in text model on this computer (nothing leaves it). Nothing is renamed: pass the title to `rename_capture` to apply it. The title is in the language of the transcript unless `language` is given, at most 80 characters, one line. Fails with `invalid_input` and `data.reason = \"no_text_model\"` when no text model is set up, and with `not_found` before transcribe has run.",
+            json!({ "language": { "type": "string", "description": "The language code to write the title in (`vi`, `en`); default the transcript's own language." } }),
+            &[],
+            json!({ "type": "object", "properties": {
+                "capture_id": { "type": "string" },
+                "title": { "type": "string", "description": "The suggestion, at most 80 characters." },
+                "current_title": { "type": "string" },
+                "model": { "type": "string" },
+                "applied": { "type": "boolean", "description": "Always false: apply it with rename_capture." } },
+                "required": ["capture_id", "title", "applied"] }),
+        ),
+        ai_tool(
             "export_captions",
             Tier::Free,
             true,
@@ -2228,6 +2290,9 @@ fn with_capture_input(mut t: ToolSpec) -> ToolSpec {
             | "get_captions"
             | "set_captions"
             | "replace_in_captions"
+            | "fix_transcript_words"
+            | "replace_in_transcript"
+            | "suggest_title"
             | "export_captions"
             | "translate_captions"
             | "suggest_zooms"

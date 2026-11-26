@@ -42,7 +42,7 @@ AREAS = [
     ("ai_models", "Speech and text models", ["list_models", "download_model", "import_model", "select_model", "remove_model",
                                              "list_text_models", "download_text_model", "select_text_model", "remove_text_model",
                                              "get_text_model", "test_text_model"]),
-    ("transcript", "Transcript and captions", ["transcribe", "get_transcript", "get_captions", "set_captions", "replace_in_captions",
+    ("transcript", "Transcript and captions", ["transcribe", "get_transcript", "get_captions", "set_captions", "replace_in_captions", "fix_transcript_words", "replace_in_transcript", "suggest_title",
                                                "set_caption_options", "export_captions", "translate_captions",
                                                "normalize_transcript", "get_normalized_transcript"]),
     ("speakers", "Speakers", ["diarize", "set_speakers"]),

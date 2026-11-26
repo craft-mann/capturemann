@@ -659,3 +659,48 @@ async fn check_report_item_is_stored_and_undoable() {
         .get("checked")
         .is_none());
 }
+
+/// AU-8: `suggest_title` asks the local text model, returns a clean one-line title, renames
+/// nothing, needs a text model and a transcript, and is read-only (no revision).
+#[tokio::test]
+async fn suggest_title_asks_the_model_and_changes_nothing() {
+    // No text model: the same setup error as the reports.
+    let r = rig(60, None).await;
+    let e = user(&r, "suggest_title", json!({})).await.unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+    assert_eq!(reason(&e), "no_text_model");
+    // No transcript: not found.
+    let r = rig(0, Some("embedded")).await;
+    let e = user(&r, "suggest_title", json!({})).await.unwrap_err();
+    assert_eq!(code(&e), ErrorCode::NotFound);
+
+    let r = rig(60, Some("embedded")).await;
+    *r.model.answer.lock().unwrap() =
+        json!({"title": "  \u{201C}Altus pricing\nand SLA.\u{201D} "});
+    let before = std::fs::read_to_string(r.dir.join("manifest.json")).unwrap();
+    let out = call(
+        &r,
+        Actor::agent("claude").unwrap(),
+        "suggest_title",
+        json!({"language": "vi"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(out["title"], "Altus pricing and SLA");
+    assert_eq!(out["applied"], false);
+    assert_eq!(out["current_title"], "Weekly sync");
+    // The request carried the transcript text and the language asked for.
+    let prompt = r.model.seen.lock().unwrap().last().unwrap().messages[0]
+        .content
+        .clone();
+    assert!(prompt.contains("word0 word1"), "{prompt}");
+    assert!(prompt.contains("`vi`"));
+    // Nothing was renamed or revised.
+    assert_eq!(
+        std::fs::read_to_string(r.dir.join("manifest.json")).unwrap(),
+        before
+    );
+    // A model that fails leaves the error, not a made-up title.
+    *r.model.fail.lock().unwrap() = true;
+    assert!(user(&r, "suggest_title", json!({})).await.is_err());
+}
