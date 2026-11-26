@@ -2476,3 +2476,67 @@ async fn exp5_estimate_export_tool() {
         "GIF is for clips of 30 s or less. This one is 3:12."
     );
 }
+
+/// 0.3.8 (3d): `list_library` with `kind: "guide"` and a `status` returns the Click Guides with
+/// (or without) an upload record, as the daemon and the CLI do.
+#[tokio::test]
+async fn list_library_kind_guide_with_status_tool() {
+    let (b, dir) = builder();
+    let clicks = cm_daemon::guide::ScriptedClicks::new();
+    let d = b
+        .guide_clicks(clicks.clone())
+        .confirmer(Arc::new(FixedConfirmer::new(Decision::Approve)))
+        .build();
+    let (connector, _tasks) = duplex_connector(d.clone());
+    let c = mcp_client(connector, "claude-desktop").await;
+    let mut ids = Vec::new();
+    for title in ["Sent", "Kept"] {
+        let r = call(
+            &c,
+            "start_guide",
+            json!({"target": {"display_id": 1}, "countdown_s": 0, "title": title}),
+        )
+        .await;
+        ids.push(ok(&r)["guide_id"].as_str().unwrap().to_owned());
+        assert!(clicks.click(24.0, 28.0));
+        ok(&call(&c, "stop_guide", json!({})).await);
+    }
+    let sent = std::fs::read_dir(dir.path())
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| {
+            p.extension().is_some_and(|x| x == "cmguide")
+                && std::fs::read_to_string(p.join("manifest.json"))
+                    .unwrap()
+                    .contains(&format!("\"{}\"", ids[0]))
+        })
+        .unwrap();
+    cm_library::record_upload(
+        &sent,
+        json!({"destination_id": "d1", "what": "guide", "remote_id": "r1"}),
+    )
+    .unwrap();
+    d.execute_method(cm_core::Actor::User, 0, "rescan_library", &json!({}))
+        .await
+        .unwrap();
+    let up = call(
+        &c,
+        "list_library",
+        json!({"kind": "guide", "status": "uploaded"}),
+    )
+    .await;
+    let rows = ok(&up)["captures"].as_array().unwrap().clone();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["id"], ids[0].as_str());
+    let not_up = call(
+        &c,
+        "list_library",
+        json!({"kind": "guide", "status": "not_uploaded"}),
+    )
+    .await;
+    let rows = ok(&not_up)["captures"].as_array().unwrap().clone();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["id"], ids[1].as_str());
+    c.cancel().await.unwrap();
+}

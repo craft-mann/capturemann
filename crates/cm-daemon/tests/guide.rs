@@ -928,3 +928,63 @@ async fn cg_13_the_card_picture_of_a_display_guide_is_the_guide_crop() {
         "poster {pw}x{ph} is not the crop {crop:?}"
     );
 }
+
+/// 0.3.8 (3d): `list_library { kind: "guide", status }` answers like the library page's
+/// Uploaded chip on the Click Guides page: a guide with an `uploads[]` record is `uploaded`, one
+/// without is `not_uploaded`, and the same for `publishes[]`, with the kind filter on.
+#[tokio::test]
+async fn list_library_kind_guide_with_status_follows_the_remote_records() {
+    let r = rig(ScriptedClicks::new(), false, Decision::Approve);
+    let mut c = Client::connect(&r.daemon, "agent");
+    let sent = start(&mut c).await;
+    assert!(r.clicks.click(on_button(0).0, on_button(0).1));
+    ok(&c.call("stop_guide", json!({"guide_id": sent})).await);
+    let dir = guide_folder(&r);
+    cm_library::record_upload(
+        &dir,
+        json!({"destination_id": "d1", "what": "guide", "remote_id": "r1"}),
+    )
+    .unwrap();
+    // A second guide with no remote copy.
+    let plain = start(&mut c).await;
+    assert!(r.clicks.click(on_button(1).0, on_button(1).1));
+    ok(&c.call("stop_guide", json!({"guide_id": plain})).await);
+    ok(&c.call("rescan_library", json!({})).await);
+
+    let ids = |v: &Value| -> Vec<String> {
+        ok(v)["captures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let up = c
+        .call(
+            "list_library",
+            json!({"kind": "guide", "status": "uploaded"}),
+        )
+        .await;
+    assert_eq!(ids(&up), vec![sent.clone()], "{up}");
+    let not_up = c
+        .call(
+            "list_library",
+            json!({"kind": "guide", "status": "not_uploaded"}),
+        )
+        .await;
+    assert_eq!(ids(&not_up), vec![plain.clone()], "{not_up}");
+    let published = c
+        .call(
+            "list_library",
+            json!({"kind": "guide", "status": "published"}),
+        )
+        .await;
+    assert!(ids(&published).is_empty(), "{published}");
+    let not_pub = c
+        .call(
+            "list_library",
+            json!({"kind": "guide", "status": "not_published"}),
+        )
+        .await;
+    assert_eq!(ids(&not_pub).len(), 2, "{not_pub}");
+}

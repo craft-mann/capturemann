@@ -166,3 +166,108 @@ async fn gde_4_the_cli_runs_the_whole_flow() {
         .unwrap();
     assert!(std::fs::read(pdf.path()).unwrap().starts_with(b"%PDF-"));
 }
+
+/// 0.3.8 (3d): `library list --kind guide --status ...` returns the Click Guides with (or
+/// without) an upload record, the same rows as the daemon and the MCP tool.
+#[tokio::test]
+async fn library_list_kind_guide_with_status() {
+    let dir = tempfile::tempdir().unwrap();
+    let endpoint = Endpoint::scratch(dir.path(), "d");
+    let backend = FakeBackend::new().with_display(1, 0, 0, 400, 300, 2.0);
+    let lib_dir = dir.path().join("lib");
+    let lib = Library::open_or_create(&lib_dir).unwrap();
+    let clicks = ScriptedClicks::new();
+    let daemon = Daemon::builder(Capturer::new(backend).with_own_pid(None), lib)
+        .guide_clicks(clicks.clone())
+        .confirmer(Arc::new(FixedConfirmer::new(Decision::Approve)))
+        .build();
+    let server = IpcServer::bind(&endpoint).unwrap();
+    let d = daemon.clone();
+    tokio::spawn(async move {
+        let _ = server.run(d).await;
+    });
+
+    let mut ids = Vec::new();
+    for title in ["Sent", "Kept"] {
+        let r = cli(
+            &endpoint,
+            &[
+                "--json",
+                "guide",
+                "start",
+                "--countdown",
+                "0",
+                "--title",
+                title,
+            ],
+        )
+        .await;
+        assert_eq!(r.code, 0, "{}", r.err);
+        let id = serde_json::from_str::<Value>(&r.out).unwrap()["guide_id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(clicks.click(30.0, 40.0));
+        let r = cli(&endpoint, &["guide", "stop"]).await;
+        assert_eq!(r.code, 0, "{}", r.err);
+        ids.push(id);
+    }
+    let sent = std::fs::read_dir(&lib_dir)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| {
+            p.extension().is_some_and(|x| x == "cmguide")
+                && std::fs::read_to_string(p.join("manifest.json"))
+                    .unwrap()
+                    .contains(&format!("\"{}\"", ids[0]))
+        })
+        .unwrap();
+    cm_library::record_upload(
+        &sent,
+        serde_json::json!({"destination_id": "d1", "what": "guide", "remote_id": "r1"}),
+    )
+    .unwrap();
+    let r = cli(&endpoint, &["--json", "library", "list", "--kind", "guide"]).await;
+    assert_eq!(r.code, 0, "{}", r.err);
+    daemon
+        .execute_method(
+            cm_core::Actor::User,
+            0,
+            "rescan_library",
+            &serde_json::json!({}),
+        )
+        .await
+        .unwrap();
+    let rows = |out: &str| -> Vec<String> {
+        serde_json::from_str::<Value>(out).unwrap()["captures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let up = cli(
+        &endpoint,
+        &[
+            "--json", "library", "list", "--kind", "guide", "--status", "uploaded",
+        ],
+    )
+    .await;
+    assert_eq!(up.code, 0, "{}", up.err);
+    assert_eq!(rows(&up.out), vec![ids[0].clone()], "{}", up.out);
+    let not_up = cli(
+        &endpoint,
+        &[
+            "--json",
+            "library",
+            "list",
+            "--kind",
+            "guide",
+            "--status",
+            "not_uploaded",
+        ],
+    )
+    .await;
+    assert_eq!(rows(&not_up.out), vec![ids[1].clone()], "{}", not_up.out);
+}
