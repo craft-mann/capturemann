@@ -54,6 +54,25 @@ impl std::fmt::Display for AiError {
     }
 }
 
+/// What a transcript edit changed (`fix_transcript_words`, `replace_in_transcript`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct EditCount {
+    /// Matches the transcript has.
+    pub matches: usize,
+    /// Matches changed.
+    pub replaced: usize,
+}
+
+impl EditCount {
+    pub fn from_json(v: &Value) -> EditCount {
+        let n = |k: &str| v[k].as_u64().unwrap_or(0) as usize;
+        EditCount {
+            matches: n("matches"),
+            replaced: n("replacements"),
+        }
+    }
+}
+
 /// One JSON-RPC style call: the method name and its params, the result object.
 /// Whether a `get_transcript` answer is the first part of a running transcription.
 fn is_partial(answer: &Value) -> bool {
@@ -548,6 +567,64 @@ impl AiClient {
         job_id("translate_captions", &v)
     }
 
+    /// `fix_transcript_words` (AU-7): with `at` only the occurrence of `word` that starts there,
+    /// else every occurrence. `language` is a translation shown instead of the original.
+    pub async fn fix_transcript_words(
+        &self,
+        capture_id: &str,
+        word: &str,
+        replacement: &str,
+        at: Option<cm_core::MediaTime>,
+        language: Option<&str>,
+    ) -> Result<EditCount, AiError> {
+        let mut p = json!({ "capture_id": capture_id, "word": word, "replacement": replacement });
+        if let Some(at) = at {
+            // Ticks go as `"t:<ticks>"`: a plain number would be read as seconds.
+            p["at"] = json!(format!("t:{}", at.ticks()));
+        }
+        if let Some(l) = language {
+            p["language"] = json!(l);
+        }
+        let v = self.transport.call("fix_transcript_words", p).await?;
+        Ok(EditCount::from_json(&v))
+    }
+
+    /// `replace_in_transcript` (AU-7): `occurrence` (1-based) replaces one match, `None` all.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn replace_in_transcript(
+        &self,
+        capture_id: &str,
+        find: &str,
+        replace: &str,
+        match_case: bool,
+        whole_word: bool,
+        occurrence: Option<usize>,
+        language: Option<&str>,
+    ) -> Result<EditCount, AiError> {
+        let mut p = json!({ "capture_id": capture_id, "find": find, "replace": replace,
+                            "match_case": match_case, "whole_word": whole_word });
+        if let Some(n) = occurrence {
+            p["occurrence"] = json!(n);
+        }
+        if let Some(l) = language {
+            p["language"] = json!(l);
+        }
+        let v = self.transport.call("replace_in_transcript", p).await?;
+        Ok(EditCount::from_json(&v))
+    }
+
+    /// `suggest_title` (AU-8): the text model's title for the recording. Nothing is renamed.
+    pub async fn suggest_title(&self, capture_id: &str) -> Result<String, AiError> {
+        let v = self
+            .transport
+            .call("suggest_title", json!({ "capture_id": capture_id }))
+            .await?;
+        v["title"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| AiError::message("suggest_title: the answer has no title"))
+    }
+
     /// `diarize` (AI-8): starts the speaker job. `num_speakers` is the "How many people?" answer
     /// (`None`: not sure); `headset` is "My microphone only hears me". The result arrives as
     /// `speakers.ready`. Without a speaker model the daemon answers `no_speaker_model`.
@@ -902,6 +979,52 @@ mod tests {
         assert_eq!(
             run(AiClient::new(ScriptedTransport::new()).job_state("x")),
             None
+        );
+    }
+
+    /// AU-7, AU-8: the transcript edits send exactly what the tools take (ticks as `t:<ticks>`),
+    /// the counts are read back, and the title is only read.
+    #[test]
+    fn the_transcript_edits_and_the_title_use_the_new_tools() {
+        let t = ScriptedTransport::new();
+        t.answer(
+            "fix_transcript_words",
+            Ok(json!({"matches": 3, "replacements": 1, "changed": true})),
+        );
+        t.answer(
+            "replace_in_transcript",
+            Ok(json!({"matches": 6, "replacements": 6, "changed": true})),
+        );
+        t.answer(
+            "suggest_title",
+            Ok(json!({"title": "Altus pricing", "applied": false})),
+        );
+        let c = AiClient::new(t.clone());
+        let at = cm_core::MediaTime::from_ticks(240_000);
+        let n = run(c.fix_transcript_words("rec_1", "Bemeto", "Altus", Some(at), None)).unwrap();
+        assert_eq!((n.matches, n.replaced), (3, 1));
+        assert_eq!(
+            t.calls_of("fix_transcript_words"),
+            vec![
+                json!({"capture_id": "rec_1", "word": "Bemeto", "replacement": "Altus",
+                        "at": "t:240000"})
+            ]
+        );
+        let n =
+            run(c.replace_in_transcript("rec_1", "Altos", "Altus", false, true, None, Some("vi")))
+                .unwrap();
+        assert_eq!((n.matches, n.replaced), (6, 6));
+        assert_eq!(
+            t.calls_of("replace_in_transcript"),
+            vec![
+                json!({"capture_id": "rec_1", "find": "Altos", "replace": "Altus",
+                        "match_case": false, "whole_word": true, "language": "vi"})
+            ]
+        );
+        assert_eq!(run(c.suggest_title("rec_1")).unwrap(), "Altus pricing");
+        assert_eq!(
+            t.calls_of("suggest_title"),
+            vec![json!({"capture_id": "rec_1"})]
         );
     }
 

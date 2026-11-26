@@ -198,6 +198,33 @@ impl Review {
         out
     }
 
+    /// The chevron "Previous pause": the pause just before the current one that was kept comes
+    /// back to be decided again. A pause that was cut is gone (Undo takes it back). Returns
+    /// whether one came back.
+    pub fn previous(&mut self) -> bool {
+        let threshold = self.threshold_s;
+        let before = self.current_index().unwrap_or(self.pauses.len());
+        let found = self.pauses[..before]
+            .iter()
+            .rposition(|(p, d)| *d == Decision::Kept && p.over(threshold));
+        match found {
+            Some(i) => {
+                self.pauses[i].1 = Decision::Open;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Whether [`previous`](Self::previous) has a pause to go back to.
+    pub fn has_previous(&self) -> bool {
+        let threshold = self.threshold_s;
+        let before = self.current_index().unwrap_or(self.pauses.len());
+        self.pauses[..before]
+            .iter()
+            .any(|(p, d)| *d == Decision::Kept && p.over(threshold))
+    }
+
     /// A new threshold: the count follows, what was decided stays decided.
     pub fn set_threshold(&mut self, s: f64) {
         self.threshold_s = s;
@@ -428,5 +455,24 @@ mod tests {
         assert_eq!(r.open_spans().len(), 2);
         r.cut_one();
         assert_eq!(r.open_spans(), vec![(t(40_000), t(43_200))]);
+    }
+
+    /// Board A3's chevrons: a pause that was kept comes back when the reviewer goes back; a pause
+    /// that was cut does not.
+    #[test]
+    fn going_back_reopens_a_kept_pause_only() {
+        let mut r = Review::open(&five(), 1.0, t(370_800));
+        assert!(!r.has_previous() && !r.previous());
+        r.keep();
+        r.cut_one();
+        assert_eq!(r.position(), 3);
+        assert!(r.has_previous());
+        assert!(r.previous());
+        assert_eq!(r.current(), Some(five()[0]));
+        // Only the kept one came back; the cut one (the second) never does.
+        assert!(!r.previous());
+        r.keep();
+        assert!(r.previous());
+        assert_eq!(r.current(), Some(five()[0]));
     }
 }

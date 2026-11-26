@@ -11,10 +11,10 @@
 
 use std::time::Instant;
 
-use cm_i18n::{tr, tr_ctx, trn};
+use cm_i18n::{tr, tr_ctx};
 use gpui::{
-    div, prelude::*, px, AnyElement, Context, FontWeight, HighlightStyle, InteractiveText, Role,
-    SharedString, Stateful, StyledText,
+    div, prelude::*, px, AnyElement, Context, FontWeight, HighlightStyle, InteractiveText,
+    KeyDownEvent, Role, SharedString, Stateful, StyledText,
 };
 
 use super::audio_view::{avatar, speakers_label, Naming, TranscriptMenu};
@@ -22,6 +22,7 @@ use super::tabs::{hint, Inspector};
 use super::{RecordingEditor, Session};
 use crate::ai::caption_view::follow_target;
 use crate::ai::client::CaptionFormat;
+use crate::recedit::transcript_tools as tools;
 use crate::recedit::transcript_view::{
     self as tv, colour_names, follow_texts, naming_texts, Follow, Shade,
 };
@@ -30,12 +31,22 @@ use crate::recedit::voice::{
 };
 use crate::theme::{scale, type_scale, Theme};
 use crate::ui::components::{
-    button_with_icon, ellipsis_text, icon, icon_button, label_fill, shrink_text, switch, ButtonKind,
+    button_with_icon, ellipsis_text, icon, icon_button, label_fill, ButtonKind,
 };
 use crate::ui::kit::{callout, Tone};
 use crate::ui::paint::{rgba_of, TextExt};
 use crate::ui::scroll::fill_scroll;
-use crate::ui::settings::widgets::{segment, segmented, small_button_with_icon};
+use crate::ui::settings::widgets::{segment, segment_with_icon, segmented, small_button_with_icon};
+
+/// What `turn_row` needs to know about the row it draws besides the turn.
+pub(super) struct TurnCtx<'a> {
+    pub row: usize,
+    pub live: bool,
+    /// Find matches in the paragraph: the range and whether it is the current one.
+    pub marks: &'a [(std::ops::Range<usize>, bool)],
+    /// The word the keyboard is on in this turn.
+    pub cursor: Option<usize>,
+}
 
 impl RecordingEditor {
     pub(super) fn transcript_panel(
@@ -152,15 +163,16 @@ impl RecordingEditor {
             ui.followed.set(None);
         }
 
-        // ---- header (design board A1): the title and what it holds on one row, the language,
-        // Translate…, Save as and the more menu on one toolbar, the follow row. A menu opens one
-        // row under the toolbar; the transcript list gets the rest of the height.
+        // ---- header (design board A1): one row with the title and what it holds ("English . 2
+        // speakers . 6:10"), the language group with Translate inside it, the search button, Save
+        // as and the more menu; the follow row under it. The two menus drop down from their
+        // buttons; the list takes the rest of the height.
         let own_language = self.transcript_language();
         let n_speakers = s.voice.speakers.len();
         let sub = [
             (!own_language.is_empty()).then(|| language_name(&own_language)),
             speakers_label(n_speakers),
-            Some(trn!("{n} turn", "{n} turns", turns.len())),
+            Some(clock(s.model.output_duration())),
         ]
         .into_iter()
         .flatten()
@@ -170,6 +182,15 @@ impl RecordingEditor {
         let menu = ui.menu;
         let toggle_menu = |which: TranscriptMenu| {
             cx.listener(move |this: &mut Self, _: &gpui::ClickEvent, _, cx| {
+                let kind = if which == TranscriptMenu::Save {
+                    "save"
+                } else {
+                    "more"
+                };
+                // The click that closed the menu from outside must not open it again.
+                if this.voice_ui.just_closed(kind) {
+                    return;
+                }
                 this.voice_ui.menu = if this.voice_ui.menu == Some(which) {
                     None
                 } else {
@@ -178,18 +199,31 @@ impl RecordingEditor {
                 cx.notify();
             })
         };
-        let export = |id: &'static str, aria: String, fmt: CaptionFormat| {
-            small_button_with_icon(t, id, fmt.label(), Some("download"))
-                .aria_label(SharedString::from(aria))
-                .mono()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.voice_ui.menu = None;
-                    this.voice_export(fmt, cx)
-                }))
-        };
-        let has_speakers = n_speakers > 0;
-        let names_on = ui.speaker_names && has_speakers;
+        let search = icon_button(
+            t,
+            "re-find-open",
+            "search",
+            tools::find_texts().title,
+            ui.find.open,
+            Some(match crate::shortcuts::Platform::current() {
+                crate::shortcuts::Platform::Mac => vec!["\u{2318}".to_owned(), "F".to_owned()],
+                // i18n-ignore (key names)
+                _ => vec!["Ctrl".to_owned(), "F".to_owned()],
+            }),
+        )
+        .on_click(cx.listener(|this, _, window, cx| {
+            if this.voice_ui.find.open {
+                this.find_close(cx);
+            } else {
+                this.find_open(window, cx);
+            }
+        }));
         let save_as = small_button_with_icon(t, "re-tr-save", &tr!("Save as"), Some("download"))
+            .aria_label(SharedString::from(tr!("Save the transcript as")))
+            .when(menu == Some(TranscriptMenu::Save), |d| {
+                d.bg(rgba_of(t.raised))
+            })
+            .child(icon("chevron-down", 13., t.mist))
             .on_click(toggle_menu(TranscriptMenu::Save));
         let more = icon_button(
             t,
@@ -200,67 +234,21 @@ impl RecordingEditor {
             None,
         )
         .on_click(toggle_menu(TranscriptMenu::More));
-        let menu_row = menu.map(|m| match m {
-            TranscriptMenu::Save => div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(8.))
-                .child(export("re-tr-txt", tr!("Save TXT"), CaptionFormat::Txt))
-                .child(export("re-tr-srt", tr!("Save SRT"), CaptionFormat::Srt))
-                .child(export("re-tr-vtt", tr!("Save VTT"), CaptionFormat::Vtt))
-                .into_any_element(),
-            TranscriptMenu::More => div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(8.))
-                .child(
-                    small_button_with_icon(
-                        t,
-                        "re-tr-regen",
-                        &tr!("Re-generate"),
-                        Some("refresh-cw"),
-                    )
-                    .opacity(if running.is_some() { 0.45 } else { 1.0 })
-                    .on_click({
-                        let (app, cap, busy) = (self.app.clone(), id.clone(), running.is_some());
-                        cx.listener(move |this, _, _, cx| {
-                            if busy {
-                                return;
-                            }
-                            this.voice_ui.menu = None;
-                            let (app, cap) = (app.clone(), cap.clone());
-                            cx.defer(move |cx| crate::ui::ai::open_regen(&app, &cap, cx));
-                        })
-                    }),
-                )
-                .child(div().flex_1())
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.))
-                        .text_size(px(12.5))
-                        .text_color(rgba_of(if has_speakers { t.text_2 } else { t.faint }))
-                        .child(icon("users", 13., t.mist))
-                        .child(shrink_text(tr!("Speaker names")))
-                        .child(
-                            switch(
-                                t,
-                                "re-tr-names",
-                                tr!("Put the speakers\u{2019} names in the SRT file"),
-                                names_on,
-                                has_speakers,
-                            )
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.voice_ui.speaker_names = !this.voice_ui.speaker_names;
-                                cx.notify();
-                            })),
-                        ),
-                )
-                .into_any_element(),
-        });
+        let save_cell = div()
+            .relative()
+            .flex_none()
+            .child(save_as)
+            .children((menu == Some(TranscriptMenu::Save)).then(|| self.save_as_menu(t, cx)));
+        let more_cell = div().relative().flex_none().child(more).children(
+            (menu == Some(TranscriptMenu::More))
+                .then(|| self.more_menu(t, s, running.is_some(), cx)),
+        );
+
+        // ---- the rows
+        let out = s.model.output_map();
+        let texts = self.voice_turn_texts(s, &lines, &turns);
+        let hits = self.find_hits(s, cx);
+        let any_misheard = texts.iter().any(|tt| !tools::misheard_spans(tt).is_empty());
         let header = div()
             .flex_none()
             .px(px(24.))
@@ -269,14 +257,12 @@ impl RecordingEditor {
             .flex()
             .flex_col()
             .gap(px(8.))
-            // One row: the title, what it holds, the language, Translate…, Save as and the more
-            // menu (it wraps on a narrow window).
             .child(
                 div()
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap_x(px(10.))
+                    .gap_x(px(8.))
                     .gap_y(px(8.))
                     .child(
                         div()
@@ -298,11 +284,10 @@ impl RecordingEditor {
                     )
                     .child(div().flex_1())
                     .child(switcher)
-                    .child(save_as)
-                    .child(more),
+                    .child(search)
+                    .child(save_cell)
+                    .child(more_cell),
             )
-            .children(menu_row)
-            .child(self.follow_row(t, follow, s.model.playing, cx))
             .children(
                 ui.translate_open
                     .then(|| self.translate_chooser(t, s, &own_language, cx)),
@@ -313,10 +298,13 @@ impl RecordingEditor {
                     .clone()
                     .map(|text| hint(t, "loader-circle", text).into_any_element()),
             );
-
-        // ---- the rows
-        let out = s.model.output_map();
-        let texts = self.voice_turn_texts(s, &lines, &turns);
+        let follow_row = div()
+            .flex_none()
+            .px(px(24.))
+            .pb(px(6.))
+            .child(self.follow_row(t, follow, s.model.playing, any_misheard, cx));
+        let find_bar = ui.find.open.then(|| self.audio_find_bar(t, &hits, cx));
+        let cursor_row = ui.word_cursor.map(|p| p.row);
         let list_rows: Vec<AnyElement> = rows
             .iter()
             .enumerate()
@@ -328,18 +316,61 @@ impl RecordingEditor {
                 Row::Sound(i) => self.sound_row(t, s, ri, &sound_rows[*i], cx),
                 Row::Turn(i) => {
                     let turn = &turns[*i];
+                    let tt = &texts[*i];
                     let live = live_turn == Some(*i);
-                    self.turn_row(t, s, ri, turn, &texts[*i], live, &out, cx)
+                    let marks: Vec<(std::ops::Range<usize>, bool)> = hits
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(hi, h)| {
+                            tools::hit_in_turn(tt, &lines, h)
+                                .map(|r| (r, ui.find.current == Some(hi)))
+                        })
+                        .collect();
+                    let cursor = (cursor_row == Some(ri)).then(|| ui.word_cursor.map(|p| p.span));
+                    self.turn_row(
+                        t,
+                        s,
+                        TurnCtx {
+                            row: ri,
+                            live,
+                            marks: &marks,
+                            cursor: cursor.flatten(),
+                        },
+                        turn,
+                        tt,
+                        &out,
+                        cx,
+                    )
                 }
             })
             .collect();
-        let list: Stateful<gpui::Div> = div()
+        let mut list: Stateful<gpui::Div> = div()
             .id("re-transcript-list")
             .role(Role::List)
             .aria_label(tr!("Transcript"))
+            .px(px(14.))
             .flex()
             .flex_col()
+            .gap(px(2.))
+            .border_1()
+            .border_color(gpui::transparent_black())
             .children(list_rows);
+        // Per-word keyboard access: Tab reaches the list, the arrows move from word to word,
+        // Enter plays from the word or opens the misheard-word editor.
+        if let Some(handle) = &ui.list_focus {
+            let focus = rgba_of(t.border);
+            list = list
+                .track_focus(handle)
+                .focus_visible(move |st| st.border_color(focus))
+                .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
+                    if this.list_key(ev, window, cx) {
+                        cx.stop_propagation();
+                    }
+                }));
+            if let Some(d) = self.word_cursor_aria(s) {
+                list = list.aria_description(SharedString::from(d));
+            }
+        }
         let list = if lines.is_empty() {
             list.child(div().p(px(20.)).child(hint(
                 t,
@@ -370,6 +401,9 @@ impl RecordingEditor {
             .flex_col()
             .overflow_hidden()
             .child(header)
+            .child(follow_row)
+            .children(find_bar)
+            .children(regen_panel.is_some().then(|| self.regen_notice(t)))
             .children(regen_panel)
             .child(list)
             .into_any_element()
@@ -380,7 +414,8 @@ impl RecordingEditor {
         self.ai.transcript_language.clone().unwrap_or_default()
     }
 
-    /// "English original | Tieng Viet translated" and the Translate... button.
+    /// "English | Translate..." (board A1): the languages the transcript is in, and Translate as
+    /// the last entry of the same group.
     fn language_switcher(
         &self,
         t: &Theme,
@@ -389,7 +424,7 @@ impl RecordingEditor {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let current = self.voice_ui.lang.clone();
-        let chip = |code: Option<String>, name: String, kind: String| {
+        let chip = |code: Option<String>, name: String| {
             let active = current == code;
             let key = code.clone().unwrap_or_default();
             segment(
@@ -397,14 +432,6 @@ impl RecordingEditor {
                 SharedString::from(format!("re-lang-{key}")),
                 &name,
                 active,
-            )
-            .child(
-                div()
-                    .ml(px(6.))
-                    .mono()
-                    .text_size(px(11.))
-                    .text_color(rgba_of(t.mist))
-                    .child(SharedString::from(kind)),
             )
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.voice_ui.lang = code.clone();
@@ -417,17 +444,10 @@ impl RecordingEditor {
         } else {
             language_name(own)
         };
-        let mut group = segmented(t, "re-lang", &tr!("Transcript language")).child(chip(
-            None,
-            own_name,
-            tr_ctx!("transcript language", "original"),
-        ));
+        let mut group =
+            segmented(t, "re-lang", &tr!("Transcript language")).child(chip(None, own_name));
         for (code, _) in &s.voice.translations {
-            group = group.child(chip(
-                Some(code.clone()),
-                language_name(code),
-                tr_ctx!("transcript language", "translated"),
-            ));
+            group = group.child(chip(Some(code.clone()), language_name(code)));
         }
         for code in &self.voice_ui.translating {
             if s.voice.lines_for(code).is_none() {
@@ -444,13 +464,13 @@ impl RecordingEditor {
             }
         }
         let busy = !self.voice_ui.translating.is_empty();
-        let translate = small_button_with_icon(
+        let translate = segment_with_icon(
             t,
             "re-translate",
             &tr!("Translate\u{2026}"),
+            self.voice_ui.translate_open,
             Some("languages"),
         )
-        .h(px(scale::CONTROL_H))
         .when(busy, |d| d.opacity(0.5))
         .on_click(cx.listener(move |this, _, _, cx| {
             if this.voice_ui.translating.is_empty() {
@@ -458,14 +478,7 @@ impl RecordingEditor {
                 cx.notify();
             }
         }));
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(8.))
-            .child(group)
-            .child(translate)
-            .into_any_element()
+        group.child(translate).into_any_element()
     }
 
     /// The Translate panel (V5): the target language, the engine the daemon will pick (Whisper from
@@ -737,9 +750,10 @@ impl RecordingEditor {
         t: &Theme,
         follow: Follow,
         playing: bool,
+        misheard: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let texts = follow_texts(follow, playing);
+        let texts = follow_texts(follow, playing, misheard);
         let chip = texts.chip.map(|label| {
             let c = div()
                 .id("re-follow-chip")
@@ -749,8 +763,8 @@ impl RecordingEditor {
                     Role::Status
                 })
                 .aria_label(SharedString::from(label.clone()))
-                .h(px(26.))
-                .px(px(10.))
+                .h(px(24.))
+                .px(px(9.))
                 .flex()
                 .flex_none()
                 .items_center()
@@ -759,8 +773,8 @@ impl RecordingEditor {
                 .border_1()
                 .border_color(rgba_of(t.border))
                 .bg(rgba_of(t.ground))
-                .text_size(px(type_scale::CAPTION))
-                .text_color(rgba_of(t.text_2))
+                .text_size(px(11.5))
+                .text_color(rgba_of(t.text_3))
                 .child(
                     div()
                         .size(px(6.))
@@ -794,30 +808,38 @@ impl RecordingEditor {
             .child(
                 div()
                     .min_w(px(0.))
-                    .text_size(px(type_scale::CAPTION))
-                    .text_color(rgba_of(t.mist))
+                    .text_size(px(11.5))
+                    .text_color(rgba_of(t.faint))
                     .child(label_fill(SharedString::from(texts.hint))),
             )
             .into_any_element()
     }
 
-    /// One turn (AU-2, AU-3): the avatar and the name in the speaker's colour, the start time (a
-    /// click jumps there), "Name this speaker" while the name is the generic one, and the words
-    /// as one paragraph. The playing turn has the speaker's colour on its edge; its played
-    /// words are bright, the word being said is marked and the rest is dimmer; a click on a word
-    /// plays from there. The time shown is the time on the output, so it moves with the cuts.
+    /// One turn (board A1, AU-2, AU-3): the avatar, the name in the speaker's colour and the
+    /// start time (a click jumps there), "Name this speaker" while the name is the generic one,
+    /// and the words as one paragraph of 17 px text. The playing turn has the speaker's colour on
+    /// its edge; its played words are bright, the word being said is marked and the rest is
+    /// dimmer. A click on a word plays from there, except on a word that might be misheard (a
+    /// dotted line under it): that opens the small editor under the paragraph. Find matches are
+    /// marked, and the word the keyboard is on is outlined. The time shown is the time on the
+    /// output, so it moves with the cuts.
     #[allow(clippy::too_many_arguments)]
     fn turn_row(
         &self,
         t: &Theme,
         s: &Session,
-        row: usize,
+        c: TurnCtx<'_>,
         turn: &voice::Turn,
         tt: &tv::TurnText,
-        live: bool,
         out: &crate::recedit::model::OutputMap,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let TurnCtx {
+            row,
+            live,
+            marks,
+            cursor,
+        } = c;
         let who = turn.speaker.map(|id| (id, s.voice.name_of(id)));
         let colour = turn.speaker.map_or(t.mist, |id| s.voice.colour_of(id));
         let start = turn.start;
@@ -833,8 +855,8 @@ impl RecordingEditor {
             .tab_stop(true)
             .mono()
             .tnum()
-            .text_size(px(12.5))
-            .text_color(rgba_of(t.mist))
+            .text_size(px(11.5))
+            .text_color(rgba_of(t.faint))
             .cursor_pointer()
             .hover({
                 let c = rgba_of(t.text);
@@ -859,7 +881,7 @@ impl RecordingEditor {
                 .focusable()
                 .tab_stop(true)
                 .text_size(px(12.))
-                .text_color(rgba_of(t.text_2))
+                .text_color(rgba_of(speaker_colour(0)))
                 .cursor_pointer()
                 .hover(move |st| st.text_color(hover))
                 .focus_visible(move |st| st.text_color(focus))
@@ -874,12 +896,12 @@ impl RecordingEditor {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(10.))
+            .gap(px(8.))
             .children(who.as_ref().map(|(_, name)| {
                 div()
-                    .text_size(px(type_scale::UI))
+                    .text_size(px(13.5))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(rgba_of(if generic { colour } else { t.text }))
+                    .text_color(rgba_of(colour))
                     .child(SharedString::from(name.clone()))
             }))
             .children(name_link)
@@ -901,56 +923,139 @@ impl RecordingEditor {
             .flatten();
         let live = along.is_some();
         let hsla = |c: crate::theme::Color| gpui::Hsla::from(rgba_of(c));
+        let shaded: Vec<(std::ops::Range<usize>, HighlightStyle)> = along
+            .as_ref()
+            .map(|a| {
+                tv::shades(tt.text.len(), a)
+                    .into_iter()
+                    .map(|(range, shade)| {
+                        let style = match shade {
+                            Shade::Played => HighlightStyle {
+                                color: Some(hsla(t.text)),
+                                ..Default::default()
+                            },
+                            Shade::Current => HighlightStyle {
+                                color: Some(hsla(t.text)),
+                                background_color: Some(hsla(colour.with_alpha(56))),
+                                ..Default::default()
+                            },
+                            Shade::Ahead => HighlightStyle {
+                                color: Some(hsla(t.mist)),
+                                ..Default::default()
+                            },
+                        };
+                        (range, style)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        // Words that might be misheard: the dotted line of the board (a wavy line in the warning
+        // tone: the text system has no dotted one).
+        let misheard_spans = tools::misheard_spans(tt);
+        let dotted: Vec<(std::ops::Range<usize>, HighlightStyle)> = misheard_spans
+            .iter()
+            .filter_map(|&i| {
+                let r = tt.spans.get(i)?.range.clone();
+                let r = r.start..r.start + tools::core_word(&tt.text[r.clone()]).len().max(1);
+                Some((
+                    r,
+                    HighlightStyle {
+                        underline: Some(gpui::UnderlineStyle {
+                            thickness: px(2.),
+                            color: Some(hsla(t.warning)),
+                            wavy: true,
+                        }),
+                        ..Default::default()
+                    },
+                ))
+            })
+            .collect();
+        let found: Vec<(std::ops::Range<usize>, HighlightStyle)> = marks
+            .iter()
+            .map(|(r, current)| {
+                (
+                    r.clone(),
+                    HighlightStyle {
+                        background_color: Some(hsla(t.warning.with_alpha(if *current {
+                            120
+                        } else {
+                            60
+                        }))),
+                        ..Default::default()
+                    },
+                )
+            })
+            .collect();
+        let cursor_mark: Vec<(std::ops::Range<usize>, HighlightStyle)> = cursor
+            .and_then(|i| tt.spans.get(i))
+            .map(|sp| {
+                (
+                    sp.range.clone(),
+                    HighlightStyle {
+                        background_color: Some(hsla(t.raised)),
+                        ..Default::default()
+                    },
+                )
+            })
+            .into_iter()
+            .collect();
         let mut styled = StyledText::new(SharedString::from(tt.text.clone()));
-        if let Some(a) = &along {
-            styled = styled.with_highlights(tv::shades(tt.text.len(), a).into_iter().map(
-                |(range, shade)| {
-                    let style = match shade {
-                        Shade::Played => HighlightStyle {
-                            color: Some(hsla(t.text)),
-                            ..Default::default()
-                        },
-                        Shade::Current => HighlightStyle {
-                            color: Some(hsla(t.text)),
-                            background_color: Some(hsla(colour.with_alpha(42))),
-                            ..Default::default()
-                        },
-                        Shade::Ahead => HighlightStyle {
-                            color: Some(hsla(t.mist)),
-                            ..Default::default()
-                        },
-                    };
-                    (range, style)
-                },
+        if !(shaded.is_empty() && dotted.is_empty() && found.is_empty() && cursor_mark.is_empty()) {
+            styled = styled.with_highlights(gpui::combine_highlights(
+                gpui::combine_highlights(shaded, dotted),
+                gpui::combine_highlights(found, cursor_mark),
             ));
         }
         let ranges: Vec<std::ops::Range<usize>> =
             tt.clicks.iter().map(|(r, _)| r.clone()).collect();
         let times: Vec<cm_core::MediaTime> = tt.clicks.iter().map(|(_, at)| *at).collect();
+        // For each click target: the word that might be misheard under it, if any.
+        let misheard_at: Vec<Option<usize>> = tt
+            .clicks
+            .iter()
+            .map(|(r, _)| {
+                tt.spans
+                    .iter()
+                    .position(|s| s.range == *r && tools::is_misheard(s.confidence))
+            })
+            .collect();
         let entity = cx.entity();
         let paragraph =
             InteractiveText::new(SharedString::from(format!("re-turn-text-{row}")), styled)
-                .on_click(ranges, move |ix, _window, cx| {
+                .on_click(ranges, move |ix, window, cx| {
                     let Some(at) = times.get(ix).copied() else {
                         return;
                     };
-                    entity.update(cx, |this, cx| this.voice_play_from(at, cx));
+                    let span = misheard_at.get(ix).copied().flatten();
+                    entity.update(cx, |this, cx| match span {
+                        Some(span) => {
+                            this.misheard_open(row, span, cx);
+                            let f = this.vp.fix.read(cx).focus.clone();
+                            window.focus(&f, cx);
+                        }
+                        None => this.voice_play_from(at, cx),
+                    });
                 });
         let naming = self
             .voice_ui
             .naming
             .filter(|n| n.row == row && self.vp.renaming == Some(n.speaker))
             .map(|n| self.naming_popover(t, s, n, cx));
-        let avatar_el = who.as_ref().map(|(_, name)| avatar(t, name, colour, 28.));
+        let misheard = self
+            .voice_ui
+            .misheard
+            .as_ref()
+            .filter(|m| m.row == row)
+            .map(|m| self.misheard_popover(t, s, m, cx));
+        let avatar_el = who.as_ref().map(|(_, name)| avatar(t, name, colour, 26.));
         div()
             .id(SharedString::from(format!("re-turn-{row}")))
             .role(Role::ListItem)
-            .px(px(20.))
-            .py(px(14.))
+            .px(px(16.))
+            .py(px(12.))
             .flex()
-            .gap(px(12.))
-            .border_b_1()
-            .border_color(rgba_of(t.row_divider()))
+            .gap(px(14.))
+            .rounded(px(12.))
             .border_l(px(3.))
             .border_color(if live {
                 rgba_of(colour)
@@ -958,7 +1063,7 @@ impl RecordingEditor {
                 gpui::transparent_black().into()
             })
             .when(live, |d| d.bg(rgba_of(t.raised.with_alpha(55))))
-            .children(avatar_el.map(|a| div().pt(px(1.)).child(a)))
+            .children(avatar_el.map(|a| div().flex_none().child(a)))
             .child(
                 div()
                     .flex_1()
@@ -970,12 +1075,13 @@ impl RecordingEditor {
                     .children(naming)
                     .child(
                         div()
-                            .text_size(px(14.5))
-                            .line_height(px(22.))
-                            .text_color(rgba_of(if live { t.mist } else { t.text_2 }))
+                            .text_size(px(17.))
+                            .line_height(px(27.5))
+                            .text_color(rgba_of(if live { t.mist } else { t.text }))
                             .cursor_pointer()
                             .child(paragraph),
-                    ),
+                    )
+                    .children(misheard),
             )
             .into_any_element()
     }

@@ -158,12 +158,20 @@ impl RecordingEditor {
                 .into_any_element(),
             );
         }
-        if has_speakers {
+        if has_speakers && s.voice.audio {
+            // Board A1: a card per speaker, then the markers.
+            body.push(self.speaker_cards(t, s, cx));
+            body.push(self.markers_list(t, s, cx));
+            body.push(self.people_row(t, s, cx));
+        } else if has_speakers {
             body.push(self.speaker_list(t, s, cx));
             // Find again can use another count.
             body.push(self.people_row(t, s, cx));
         } else {
             body.push(empty_card(t));
+            if s.voice.audio {
+                body.push(self.markers_list(t, s, cx));
+            }
             body.push(self.people_row(t, s, cx));
         }
         // The notice: what Find speakers needs, or why a run failed.
@@ -530,7 +538,7 @@ impl RecordingEditor {
     }
 
     /// "Merge into [speaker]  Merge": the chips are the other speakers.
-    fn merge_row(
+    pub(super) fn merge_row(
         &self,
         t: &Theme,
         s: &Session,

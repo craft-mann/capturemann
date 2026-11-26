@@ -40,11 +40,12 @@ fn five() -> Vec<Pause> {
 #[test]
 fn the_playing_state_says_what_the_design_says() {
     with_language(Lang::En, || {
-        let chip = follow_texts(Follow::On, true);
+        // Board A1: with words drawn with a dotted line the hint says what the line means.
+        let chip = follow_texts(Follow::On, true, true);
         assert_eq!(chip.chip.as_deref(), Some("Following playback"));
         assert_eq!(
             chip.hint,
-            "Scroll to stop following \u{00B7} click a word to play from there"
+            "Scroll to stop following \u{00B7} words with a dotted line may be misheard"
         );
         assert_eq!(
             clock_pair(t(47_600), t(370_800)),
@@ -143,7 +144,7 @@ fn every_text_of_the_states_fits_in_english_vietnamese_and_the_pseudo_locale() {
             }
             // The chip and the hint.
             for follow in [Follow::On, Follow::Off] {
-                let f = follow_texts(follow, true);
+                let f = follow_texts(follow, true, true);
                 let chip = f.chip.unwrap();
                 assert!(
                     width(&chip, Face::Regular, 12.0) + 30.0 <= 240.0,
@@ -227,7 +228,172 @@ fn the_states_have_vietnamese_texts() {
         "\u{0110}\u{1ED5}i t\u{00EA}n 41 l\u{01B0}\u{1EE3}t n\u{00F3}i"
     );
     assert_ne!(
-        with_language(Lang::En, || follow_texts(Follow::On, true)),
-        with_language(Lang::Vi, || follow_texts(Follow::On, true))
+        with_language(Lang::En, || follow_texts(Follow::On, true, true)),
+        with_language(Lang::Vi, || follow_texts(Follow::On, true, true))
     );
+}
+
+// ---- AU-6 to AU-8: the panel, the menus, the misheard word, find and replace, Suggest title ----
+
+use crate::recedit::transcript_tools::{
+    find_count, find_texts, misheard_texts, replaced_note, title_texts,
+};
+
+/// Board A1 (AU-6): the two tabs of the panel, the markers header and the empty list.
+#[test]
+fn the_panel_says_what_board_a1_says() {
+    with_language(Lang::En, || {
+        use super::audio_tools::{side_tab_label, SIDE_TABS, SIDE_W};
+        let tabs: Vec<String> = SIDE_TABS.iter().map(|t| side_tab_label(*t)).collect();
+        // "Ask AI" has no feature behind it before 0.4.0 and is not a tab.
+        assert_eq!(tabs, ["Speakers", "Minutes"]);
+        assert_eq!(SIDE_W, 330.0);
+        assert_eq!(cm_i18n::tr_ctx!("audio panel", "MARKERS"), "MARKERS");
+        assert_eq!(cm_i18n::tr_ctx!("audio panel", "M to add"), "M to add");
+        assert_eq!(naming_texts(0).link, "Name this speaker");
+    });
+}
+
+/// AU-6: the menus under Save as and the more button, in every language, fit their rows (a row is
+/// 34 px high and holds one line).
+#[test]
+fn the_menus_fit_their_rows_in_english_vietnamese_and_the_pseudo_locale() {
+    for lang in LANGS {
+        with_language(lang, || {
+            // Save as: 232 px panel, 6 px padding, 8 px row padding, glyph 14 + 10, hint ".srt".
+            let room = 232.0 - 12.0 - 16.0 - 24.0 - 36.0;
+            for label in ["TXT", "SRT", "VTT", &cm_i18n::tr!("Audio file\u{2026}")] {
+                assert!(
+                    width(label, Face::Regular, 13.0) <= room,
+                    "{lang:?}: {label} in {room}"
+                );
+            }
+            // The more menu: 300 px, the switch is 40 px and the label takes one line.
+            let room = 300.0 - 12.0 - 16.0 - 24.0 - 10.0 - 40.0;
+            for label in [
+                cm_i18n::tr!("Re-generate\u{2026}"),
+                cm_i18n::tr!("Speaker names in SRT"),
+            ] {
+                assert!(
+                    width(&label, Face::Regular, 13.0) <= room,
+                    "{lang:?}: {label} in {room}"
+                );
+            }
+        });
+    }
+}
+
+/// Board A2 (AU-7): the misheard-word editor says what the board says.
+#[test]
+fn the_misheard_word_state_says_what_board_a2_says() {
+    with_language(Lang::En, || {
+        let tx = misheard_texts("2:14", 3);
+        assert_eq!(tx.heading, "Might be misheard");
+        assert_eq!(tx.play, "Play 2:14");
+        assert_eq!(tx.fix_one, "Fix this one");
+        assert_eq!(tx.fix_all, "Fix all 3");
+        assert_eq!(
+            tx.note,
+            "Fixes go into the transcript, SRT and VTT. The audio does not change."
+        );
+    });
+}
+
+/// The find and replace state (board A2): "2 of 6" and Replace all.
+#[test]
+fn the_find_state_says_what_board_a2_says() {
+    with_language(Lang::En, || {
+        assert_eq!(find_count(Some(1), 6, false), "2 of 6");
+        assert_eq!(find_texts().replace_all, "Replace all");
+        assert_eq!(find_texts().title, "Find and replace");
+        assert_eq!(replaced_note(6), "6 words replaced. Undo takes it back.");
+    });
+}
+
+/// The misheard editor is 300 px wide with 12 px padding: its buttons fit one row or wrap onto
+/// two, the heading and the note wrap in at most three lines; the find bar's count has room; the
+/// title popover is 340 px wide.
+#[test]
+fn the_new_states_fit_in_english_vietnamese_and_the_pseudo_locale() {
+    for lang in LANGS {
+        with_language(lang, || {
+            let tx = misheard_texts("12:34", 12);
+            let inner = 300.0 - 24.0;
+            for label in [&tx.play, &tx.fix_one, &tx.fix_all] {
+                assert!(
+                    width(label, Face::Regular, 13.0) + 24.0 + 18.0 <= inner,
+                    "{lang:?}: {label}"
+                );
+            }
+            assert!(
+                lines(&tx.note, Face::Regular, 11.5, inner).is_some_and(|k| k <= 3),
+                "{lang:?}: {}",
+                tx.note
+            );
+            assert!(
+                width(&tx.heading, Face::Regular, 12.0) + 21.0 <= inner,
+                "{lang:?}: {}",
+                tx.heading
+            );
+            // The find bar: the count (mono 11.5) shares a row with the field and four icons.
+            for n in [find_count(Some(11), 120, false), find_count(None, 0, false)] {
+                assert!(width(&n, Face::MonoRegular, 11.5) <= 160.0, "{lang:?}: {n}");
+            }
+            let ft = find_texts();
+            for label in [&ft.replace_all, &ft.case, &ft.whole_word] {
+                assert!(
+                    width(label, Face::Regular, 12.0) + 24.0 <= 160.0,
+                    "{lang:?}: {label}"
+                );
+            }
+            let tt = title_texts();
+            let inner = 340.0 - 24.0;
+            for text in [&tt.no_model_title, &tt.no_transcript] {
+                assert!(
+                    lines(text, Face::Regular, 12.0, inner - 21.0).is_some_and(|k| k <= 3),
+                    "{lang:?}: {text}"
+                );
+            }
+            for text in [&tt.no_model_body, &tt.note] {
+                assert!(
+                    lines(text, Face::Regular, 12.0, inner).is_some_and(|k| k <= 3),
+                    "{lang:?}: {text}"
+                );
+            }
+            for label in [&tt.accept, &tt.cancel, &tt.again, &tt.open_ai] {
+                assert!(
+                    width(label, Face::Regular, 12.0) + 24.0 <= inner - 60.0,
+                    "{lang:?}: {label}"
+                );
+            }
+            // The suggest button next to the title.
+            assert!(
+                width(&tt.button, Face::Regular, 11.5) + 12.0 + 5.0 + 8.0 <= 180.0,
+                "{lang:?}: {}",
+                tt.button
+            );
+        });
+    }
+}
+
+/// Every new string has a Vietnamese translation.
+#[test]
+fn the_new_states_have_vietnamese_texts() {
+    let texts = |lang| {
+        with_language(lang, || {
+            (
+                misheard_texts("2:14", 3).heading,
+                misheard_texts("2:14", 3).fix_all,
+                find_texts().replace_all,
+                title_texts().button,
+                title_texts().no_model_title,
+            )
+        })
+    };
+    let (en, vi) = (texts(Lang::En), texts(Lang::Vi));
+    assert_ne!(en.0, vi.0);
+    assert_ne!(en.1, vi.1);
+    assert_ne!(en.2, vi.2);
+    assert_ne!(en.3, vi.3);
+    assert_ne!(en.4, vi.4);
 }

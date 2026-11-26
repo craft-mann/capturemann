@@ -45,6 +45,7 @@ pub fn chord(parts: &[&str], platform: Platform) -> String {
 pub fn undo_chord(platform: Platform) -> String {
     match platform {
         Platform::Mac => chord(&["\u{2318}", "Z"], platform),
+        // i18n-ignore (key names)
         Platform::Windows | Platform::Linux => chord(&["Ctrl", "Z"], platform),
     }
 }
@@ -54,6 +55,7 @@ pub fn undo_chord(platform: Platform) -> String {
 pub fn shortcut_rows(platform: Platform) -> Vec<ShortcutRow> {
     let (cmd, shift) = match platform {
         Platform::Mac => ("\u{2318}", "\u{21E7}"),
+        // i18n-ignore (key names)
         Platform::Windows | Platform::Linux => ("Ctrl", "Shift"),
     };
     let row = |keys: Vec<String>, what: String| ShortcutRow { keys, what };
@@ -123,13 +125,13 @@ impl RecordingEditor {
             })
             .focusable()
             .tab_stop(true)
-            .size(px(36.))
+            .size(px(38.))
             .mr(px(8.))
             .flex()
             .flex_none()
             .items_center()
             .justify_center()
-            .rounded(px(18.))
+            .rounded(px(19.))
             .border_1()
             .border_color(rgba_of(t.primary_bg))
             .bg(rgba_of(t.primary_bg))
@@ -171,7 +173,7 @@ impl RecordingEditor {
             .flex_none()
             .flex()
             .gap(px(6.))
-            .text_size(px(15.))
+            .text_size(px(17.))
             .child(
                 div()
                     .text_color(rgba_of(t.text))
@@ -184,6 +186,8 @@ impl RecordingEditor {
                     .child(SharedString::from(total)),
             );
         let mut tail: Vec<AnyElement> = Vec::new();
+        // The old Speed tab: a button with a small menu above it.
+        tail.push(self.speed_control(t, s, cx));
         if let Some(n) = self.review_button_count() {
             tail.push(
                 small_button_with_icon(t, "re-review-pauses", &review_label(n), Some("scissors"))
@@ -205,10 +209,14 @@ impl RecordingEditor {
             );
         }
         tail.push(self.shortcuts_button(t, cx));
-        let notes: Vec<String> = [s.sound_line(), m.note.map(|n| n.to_string())]
-            .into_iter()
-            .flatten()
-            .collect();
+        let notes: Vec<String> = [
+            s.sound_line(),
+            m.note.map(|n| n.to_string()),
+            self.ai.suggest_note.as_ref().map(|n| n.text()),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         div()
             .id("re-player")
             .role(Role::Group)

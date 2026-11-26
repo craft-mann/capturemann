@@ -20,6 +20,7 @@ pub mod range;
 pub mod render;
 pub mod snap;
 pub mod source;
+pub mod transcript_tools;
 pub mod transcript_view;
 pub mod viewedit;
 pub mod voice;

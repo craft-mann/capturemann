@@ -253,7 +253,8 @@ impl RecordingEditor {
             "magnet",
             tr_ctx!("timeline", "Snapping"),
             Some("N"),
-            (!audio).then(|| tr_ctx!("timeline", "Snap")),
+            // Board A1: "Snap" has its label on the audio editor too; its key is in the tooltip.
+            Some(tr_ctx!("timeline", "Snap")),
             true,
             Some(m.snapping),
             !audio,

@@ -25,6 +25,8 @@ pub struct WordSpan {
     pub range: Range<usize>,
     pub start: MediaTime,
     pub end: MediaTime,
+    /// How sure the engine was (0 to 1); a low value is drawn as a misheard word (AU-7).
+    pub confidence: f32,
 }
 
 /// The text of one turn: its caption lines joined by a space, so a sentence that a caption line
@@ -36,6 +38,10 @@ pub struct TurnText {
     pub spans: Vec<WordSpan>,
     /// What a click can hit: every word, and a line none of whose words was found as a whole.
     pub clicks: Vec<(Range<usize>, MediaTime)>,
+    /// Where each caption line of the turn starts in [`text`](Self::text): `(line index, byte
+    /// offset)`. Find and replace places its matches (counted per caption line, like the daemon)
+    /// in the paragraph with it.
+    pub line_bases: Vec<(usize, usize)>,
 }
 
 fn norm(s: &str) -> String {
@@ -95,6 +101,7 @@ fn spans_of_line(text: &str, base: usize, words: &[Word]) -> Vec<WordSpan> {
                 range: base + r.start..base + r.end,
                 start: w.start,
                 end: w.end,
+                confidence: w.confidence,
             });
             ti += k + 1;
         }
@@ -116,6 +123,7 @@ pub fn turn_text(lines: &[CaptionLine], idxs: &[usize], words: &[Word]) -> TurnT
             out.text.push(' ');
         }
         let base = out.text.len();
+        out.line_bases.push((li, base));
         out.text.push_str(text);
         let spans = spans_of_line(text, base, words_of_line(line, words));
         // A line is clickable word by word when most of it was found; else as a whole.
@@ -244,22 +252,35 @@ pub struct FollowTexts {
     pub hint: String,
 }
 
-pub fn follow_texts(follow: Follow, playing: bool) -> FollowTexts {
+/// `misheard`: the transcript has words drawn with a dotted line (AU-7), so the hint says what
+/// the line means (board A1: "Scroll to stop following \u{00B7} words with a dotted line may be
+/// misheard").
+pub fn follow_texts(follow: Follow, playing: bool, misheard: bool) -> FollowTexts {
+    let tail = |plain: String| {
+        if misheard {
+            tr!(
+                "{hint} \u{00B7} words with a dotted line may be misheard",
+                hint = plain
+            )
+        } else {
+            plain
+        }
+    };
     match (playing, follow) {
         (true, Follow::On) => FollowTexts {
             chip: Some(tr!("Following playback")),
             chip_resumes: false,
-            hint: tr!("Scroll to stop following \u{00B7} click a word to play from there"),
+            hint: tail(tr!("Scroll to stop following")),
         },
         (true, Follow::Off) => FollowTexts {
             chip: Some(tr!("Follow playback")),
             chip_resumes: true,
-            hint: tr!("Click a word to play from there"),
+            hint: tail(tr!("Click a word to play from there")),
         },
         (false, _) => FollowTexts {
             chip: None,
             chip_resumes: false,
-            hint: tr!("Click a word to play from there"),
+            hint: tail(tr!("Click a word to play from there")),
         },
     }
 }
@@ -454,14 +475,19 @@ mod tests {
     /// again after a scroll, and is gone while stopped.
     #[test]
     fn the_follow_chip_and_its_hint() {
-        let on = follow_texts(Follow::On, true);
+        let on = follow_texts(Follow::On, true, false);
         assert_eq!(on.chip.as_deref(), Some("Following playback"));
         assert!(!on.chip_resumes);
-        assert!(on.hint.starts_with("Scroll to stop following"));
-        let off = follow_texts(Follow::Off, true);
+        assert_eq!(on.hint, "Scroll to stop following");
+        // Board A1: with misheard words the hint says what the dotted line means.
+        assert_eq!(
+            follow_texts(Follow::On, true, true).hint,
+            "Scroll to stop following \u{00B7} words with a dotted line may be misheard"
+        );
+        let off = follow_texts(Follow::Off, true, false);
         assert_eq!(off.chip.as_deref(), Some("Follow playback"));
         assert!(off.chip_resumes);
-        let stopped = follow_texts(Follow::On, false);
+        let stopped = follow_texts(Follow::On, false, false);
         assert_eq!(stopped.chip, None);
         assert_eq!(stopped.hint, "Click a word to play from there");
     }
