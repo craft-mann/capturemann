@@ -31,6 +31,7 @@ manual script with a report in `verification/`.
 | [`text-model-report-translation-baseline-2026-11-03.md`](text-model-report-translation-baseline-2026-11-03.md) | 0.2.7 baseline: tokens/s and wall time of reports and translation, with the report floor check (rubric) |
 | [`ocr-copy-text-synthetic-macos-2026-11-11.md`](ocr-copy-text-synthetic-macos-2026-11-11.md) | ANN-5: does Apple Vision read Vietnamese tone marks on a synthetic image, and does automatic language detection change it? (5 lines, one Mac) |
 | [`public-corpora-proposal-0.2.7.md`](public-corpora-proposal-0.2.7.md) | Public corpora proposed for the 0.2.7 benchmarks (English and Vietnamese); nothing downloaded |
+| [`audio-gate-baseline-0.3.7-2026-11-26.md`](audio-gate-baseline-0.3.7-2026-11-26.md) | 0.3.8 audio quality gate: WER, DER, speaker-count error, invented words per hour, speed and memory of the 0.3.7 engines on public English and Vietnamese sets and non-speech probes, with margins from three runs |
 
 Tools used: `crates/cm-ai/src/measure.rs` (word and diarization error rates, with tests),
 `crates/cm-ai/examples/measure.rs` and `baseline.rs`, `tests/tools/make_reference_clips.py`, `tests/tools/perf_matrix.py` and `crates/cm-ai/examples/perf.rs` (speech and speakers), `tests/tools/text_bench_tile.py` (long stand-in transcripts for reports and translation), and for 0.2.7: `crates/cm-ai/examples/asr_bench.rs`, `text_bench.rs`, `tests/tools/make_synthetic_meeting.py`, `tests/tools/concat_utterances.py`, `crates/cm-ai/src/failure_kinds.rs` and `report/rubric.rs`.
