@@ -13,6 +13,9 @@ pub enum Tier {
     Full,
     /// Flag-gated hardware: sound, microphone, camera, second monitor, a long soak.
     Hardware,
+    /// The audio quality gate (A2, 0.3.8): hours of Whisper and speaker-engine runs on public sets.
+    /// Heavy, never part of the other tiers, and `--tier audio` runs only the cases of this tier.
+    Audio,
 }
 
 impl Tier {
@@ -22,8 +25,17 @@ impl Tier {
             "standard" => Some(Tier::Standard),
             "full" => Some(Tier::Full),
             "hardware" => Some(Tier::Hardware),
+            "audio" => Some(Tier::Audio),
             _ => None,
         }
+    }
+    /// Whether a case of tier `case` belongs to a run of this tier: each tier includes the ones
+    /// before it, except [`Tier::Audio`], which only runs itself and is never included by another.
+    pub fn includes(self, case: Tier) -> bool {
+        if self == Tier::Audio || case == Tier::Audio {
+            return self == case;
+        }
+        case <= self
     }
     pub fn name(self) -> &'static str {
         match self {
@@ -31,6 +43,7 @@ impl Tier {
             Tier::Standard => "standard",
             Tier::Full => "full",
             Tier::Hardware => "hardware",
+            Tier::Audio => "audio",
         }
     }
 }
@@ -205,7 +218,7 @@ pub struct RunEnv {
 
 /// Why a case is not run in this configuration, if it is not.
 pub fn not_runnable(case: &Case, env: &RunEnv) -> Option<String> {
-    if !env.only_selected && case.tier > env.tier {
+    if !env.only_selected && !env.tier.includes(case.tier) {
         return Some(format!(
             "tier {} is above the selected tier {}",
             case.tier.name(),
@@ -321,6 +334,10 @@ mod tests {
     fn tiers_parse_and_order() {
         assert!(Tier::Smoke < Tier::Standard && Tier::Full < Tier::Hardware);
         assert_eq!(Tier::parse("full"), Some(Tier::Full));
+        assert_eq!(Tier::parse("audio"), Some(Tier::Audio));
+        // The audio gate is heavy: no other tier includes it, and its tier runs nothing else.
+        assert!(!Tier::Hardware.includes(Tier::Audio) && !Tier::Audio.includes(Tier::Smoke));
+        assert!(Tier::Audio.includes(Tier::Audio) && Tier::Full.includes(Tier::Standard));
         assert_eq!(Tier::parse("nope"), None);
     }
 }

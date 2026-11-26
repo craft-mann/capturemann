@@ -17,7 +17,7 @@ pub fn select<'a>(all: &'a [Case], only: &[String], tier: crate::model::Tier) ->
     all.iter()
         .filter(|c| {
             if only.is_empty() {
-                c.tier <= tier
+                tier.includes(c.tier)
             } else {
                 only.iter().any(|o| {
                     c.id == o
