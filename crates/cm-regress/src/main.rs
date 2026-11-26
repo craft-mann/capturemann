@@ -5,6 +5,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
+mod audio_gate;
 mod cases;
 mod ctx;
 mod fixtures;
@@ -27,10 +28,12 @@ use std::process::{Command, ExitCode};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-const USAGE: &str = "usage: cm-regress [--tier smoke|standard|full|hardware] [--only <id|area>,...] [--allow screen,sound,mic,camera,second_monitor,models,ffmpeg_full,network]
+const USAGE: &str = "usage: cm-regress [--tier smoke|standard|full|hardware|audio] [--only <id|area>,...] [--allow screen,sound,mic,camera,second_monitor,models,ffmpeg_full,network]
                   [--package-dir <dir>] [--out <dir>] [--keep] [--list] [--dev]
                   [--installer <setup.exe>] [--daemon <cm-daemon>] [--zip <file>] [--commit <sha>] [--whisper-model <ggml file>] [--whisper-model-id <id>]
                   [--speech <audio file>] [--speaker-models <dir>]
+                  [--audio-gate-sets <dir>] [--audio-gate-runner <gate_run>] [--audio-gate-baseline <json>] [--audio-gate-out <json>]
+                  [--audio-gate-make-baseline <run.json,run.json,...>] [--audio-gate-compare <run.json>]
                   [--soak-minutes <n>] [--timeout-scale <f>] [--verdict <text>] [--who <name>]
 
 Runs the regression cases against the programs in --package-dir (default: the per-user install folder, else the
@@ -55,6 +58,12 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
         whisper_model_id: "small".to_owned(),
         speech_audio: None,
         speaker_models: None,
+        audio_gate_sets: None,
+        audio_gate_runner: None,
+        audio_gate_baseline: None,
+        audio_gate_out: None,
+        audio_gate_make_baseline: Vec::new(),
+        audio_gate_compare: None,
         soak_minutes: 0,
         timeout_scale: 1.0,
         verdict: "PARTIAL".to_owned(),
@@ -123,6 +132,20 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.speaker_models = Some(PathBuf::from(value(&mut i, a)?));
                 o.allow.insert("models".to_owned());
             }
+            "--audio-gate-sets" => o.audio_gate_sets = Some(PathBuf::from(value(&mut i, a)?)),
+            "--audio-gate-runner" => o.audio_gate_runner = Some(PathBuf::from(value(&mut i, a)?)),
+            "--audio-gate-baseline" => {
+                o.audio_gate_baseline = Some(PathBuf::from(value(&mut i, a)?))
+            }
+            "--audio-gate-out" => o.audio_gate_out = Some(PathBuf::from(value(&mut i, a)?)),
+            "--audio-gate-make-baseline" => {
+                o.audio_gate_make_baseline = value(&mut i, a)?
+                    .split(',')
+                    .filter(|s| !s.is_empty())
+                    .map(PathBuf::from)
+                    .collect()
+            }
+            "--audio-gate-compare" => o.audio_gate_compare = Some(PathBuf::from(value(&mut i, a)?)),
             "--soak-minutes" => {
                 o.soak_minutes = value(&mut i, a)?
                     .parse()
@@ -143,10 +166,18 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
         }
         i += 1;
     }
+    // The audio gate drives its own runner, not the package: no package is needed for it.
+    let audio_only = o.tier == Tier::Audio
+        || !o.audio_gate_make_baseline.is_empty()
+        || o.audio_gate_compare.is_some()
+        || (!o.only.is_empty() && o.only.iter().all(|s| s.starts_with("audio")));
     o.package_dir = match package {
         Some(p) => p,
-        None => default_package_dir()
-            .ok_or("no --package-dir given and no installed CaptureMann found")?,
+        None => match default_package_dir() {
+            Some(p) => p,
+            None if audio_only => PathBuf::new(),
+            None => return Err("no --package-dir given and no installed CaptureMann found".into()),
+        },
     };
     Ok(o)
 }
@@ -272,6 +303,63 @@ fn run_info(o: &Options, flags: String, started: SystemTime) -> report::RunInfo 
     }
 }
 
+/// `--audio-gate-make-baseline` and `--audio-gate-compare`: the gate's file tools, no case is run.
+fn audio_gate_tools(o: &Options) -> ExitCode {
+    let read = |p: &PathBuf| -> Result<serde_json::Value, String> {
+        let t = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        serde_json::from_str(&t).map_err(|e| format!("{}: {e}", p.display()))
+    };
+    let groups_of = |v: &serde_json::Value| -> Result<audio_gate::Groups, String> {
+        serde_json::from_value(v.get("groups").cloned().ok_or("no `groups` in the run")?)
+            .map_err(|e| e.to_string())
+    };
+    let result = (|| -> Result<bool, String> {
+        if !o.audio_gate_make_baseline.is_empty() {
+            let out = o
+                .audio_gate_out
+                .as_ref()
+                .ok_or("--audio-gate-make-baseline needs --audio-gate-out <file>")?;
+            let runs: Vec<serde_json::Value> = o
+                .audio_gate_make_baseline
+                .iter()
+                .map(read)
+                .collect::<Result<_, _>>()?;
+            let groups: Vec<audio_gate::Groups> =
+                runs.iter().map(groups_of).collect::<Result<_, _>>()?;
+            let meta = serde_json::json!({
+                "first_run": runs[0].get("meta"),
+                "runs": runs.iter().map(|r| r.get("meta").cloned()).collect::<Vec<_>>(),
+                "commit": o.commit,
+            });
+            let b = audio_gate::build_baseline(&groups, meta)?;
+            std::fs::write(out, serde_json::to_vec_pretty(&b).unwrap_or_default())
+                .map_err(|e| e.to_string())?;
+            println!(
+                "baseline from {} runs written to {}",
+                groups.len(),
+                out.display()
+            );
+            return Ok(true);
+        }
+        let fresh = o.audio_gate_compare.as_ref().ok_or("no run to compare")?;
+        let base = o
+            .audio_gate_baseline
+            .as_ref()
+            .ok_or("--audio-gate-compare needs --audio-gate-baseline <file>")?;
+        let findings = audio_gate::compare(&read(base)?, &groups_of(&read(fresh)?)?)?;
+        println!("{}", audio_gate::summary(&findings));
+        Ok(!findings.iter().any(audio_gate::Finding::fails))
+    })();
+    match result {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(e) => {
+            eprintln!("cm-regress: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opts = match parse_args(&args) {
@@ -284,6 +372,9 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if !opts.audio_gate_make_baseline.is_empty() || opts.audio_gate_compare.is_some() {
+        return audio_gate_tools(&opts);
+    }
     sys::make_dpi_aware();
     let all = cases::all();
     let has_desktop = sys::has_desktop();
@@ -330,10 +421,13 @@ fn main() -> ExitCode {
         println!("{} cases", selected.len());
         return ExitCode::SUCCESS;
     }
-    if !opts
-        .package_dir
-        .join(sys::exe_name("capturemann"))
-        .is_file()
+    let audio_only = opts.tier == Tier::Audio
+        || (!opts.only.is_empty() && opts.only.iter().all(|s| s.starts_with("audio")));
+    if !audio_only
+        && !opts
+            .package_dir
+            .join(sys::exe_name("capturemann"))
+            .is_file()
     {
         eprintln!(
             "cm-regress: {} has no {}",
@@ -420,6 +514,23 @@ mod tests {
         assert!(o.allow.contains("screen") && o.allow.contains("sound") && o.keep);
         assert_eq!((o.soak_minutes, o.timeout_scale), (5, 2.5));
         assert_eq!(o.verdict, "PARTIAL");
+    }
+
+    #[test]
+    fn the_audio_gate_needs_no_package() {
+        let o = parse_args(&a("--tier audio --audio-gate-sets /s --audio-gate-baseline /b.json --audio-gate-out /o.json --audio-gate-runner /r --whisper-model /m")).unwrap();
+        assert_eq!(o.tier, Tier::Audio);
+        assert_eq!(
+            o.audio_gate_sets.as_deref(),
+            Some(std::path::Path::new("/s"))
+        );
+        assert_eq!(
+            o.audio_gate_baseline.as_deref(),
+            Some(std::path::Path::new("/b.json"))
+        );
+        assert!(o.audio_gate_runner.is_some() && o.audio_gate_out.is_some());
+        let o = parse_args(&a("--only audio.gate")).unwrap();
+        assert!(o.package_dir.as_os_str().is_empty() || o.package_dir.is_absolute());
     }
 
     #[test]
