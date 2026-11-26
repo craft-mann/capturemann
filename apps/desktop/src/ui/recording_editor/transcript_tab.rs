@@ -263,19 +263,21 @@ impl RecordingEditor {
         });
         let header = div()
             .flex_none()
-            .px(px(16.))
+            .px(px(24.))
             .pt(px(12.))
             .pb(px(8.))
             .flex()
             .flex_col()
             .gap(px(8.))
-            .border_b_1()
-            .border_color(rgba_of(t.row_divider()))
+            // One row: the title, what it holds, the language, Translate…, Save as and the more
+            // menu (it wraps on a narrow window).
             .child(
                 div()
                     .flex()
-                    .items_baseline()
-                    .gap(px(10.))
+                    .flex_wrap()
+                    .items_center()
+                    .gap_x(px(10.))
+                    .gap_y(px(8.))
                     .child(
                         div()
                             .id("re-panel-title-re-tab-transcript")
@@ -283,24 +285,19 @@ impl RecordingEditor {
                             .aria_level(2)
                             .aria_label(Inspector::Transcript.label())
                             .flex_none()
-                            .text_size(px(16.))
+                            .text_size(px(15.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(Inspector::Transcript.label()),
                     )
                     .child(
                         div()
                             .min_w(px(0.))
-                            .text_size(px(13.))
+                            .text_size(px(12.5))
                             .text_color(rgba_of(t.mist))
                             .child(ellipsis_text(SharedString::from(sub))),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.))
-                    .child(div().flex_1().min_w(px(0.)).child(switcher))
+                    )
+                    .child(div().flex_1())
+                    .child(switcher)
                     .child(save_as)
                     .child(more),
             )
@@ -371,10 +368,6 @@ impl RecordingEditor {
             .h_full()
             .flex()
             .flex_col()
-            .rounded(px(scale::RADIUS_XL))
-            .border_1()
-            .border_color(rgba_of(t.border))
-            .bg(rgba_of(t.surface))
             .overflow_hidden()
             .child(header)
             .children(regen_panel)

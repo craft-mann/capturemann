@@ -386,32 +386,34 @@ impl RecordingEditor {
 
     /// Everything under the header of an audio recording.
     pub(super) fn audio_ready(&self, t: &Theme, s: &Session, cx: &mut Context<Self>) -> AnyElement {
-        let left: AnyElement = match self
+        // The report beside the player (a report opened to the left): the older arrangement.
+        if let Some(r) = self
             .report_left_open(s, cx)
             .then(|| self.shown_report(s))
             .flatten()
         {
-            Some(r) => self.report_left_column(t, s, r, cx),
-            None => div()
-                .flex_1()
-                .min_w(px(0.))
-                .min_h(px(0.))
+            let left = self.report_left_column(t, s, r, cx);
+            return div()
+                .size_full()
                 .flex()
                 .flex_col()
-                .gap(px(16.))
-                // AU-1: the transcript is the main column; one player row and the tracks sit
-                // under it, and nothing stretches below the tracks.
+                .child(self.audio_title_row(t, s, cx))
                 .child(
                     div()
                         .flex_1()
                         .min_h(px(0.))
                         .flex()
-                        .flex_col()
-                        .child(self.transcript_panel(t, s, cx)),
+                        .gap(px(16.))
+                        .px(px(24.))
+                        .py(px(16.))
+                        .child(left)
+                        .child(self.inspector(t, s, cx)),
                 )
-                .child(self.audio_timeline_card(t, s, cx))
-                .into_any_element(),
-        };
+                .into_any_element();
+        }
+        // Board A1: flat surfaces with thin dividers. The transcript is the main column and the
+        // panel sits at its right behind a divider; one player row and the tracks run across
+        // the whole width under both, and nothing stretches below them.
         div()
             .size_full()
             .flex()
@@ -422,12 +424,28 @@ impl RecordingEditor {
                     .flex_1()
                     .min_h(px(0.))
                     .flex()
-                    .gap(px(16.))
-                    .px(px(24.))
-                    .py(px(16.))
-                    .child(left)
-                    .child(self.inspector(t, s, cx)),
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .min_h(px(0.))
+                            .flex()
+                            .flex_col()
+                            .child(self.transcript_panel(t, s, cx)),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .h_full()
+                            .flex()
+                            .border_l_1()
+                            .border_color(rgba_of(t.row_divider()))
+                            .px(px(14.))
+                            .py(px(12.))
+                            .child(self.inspector(t, s, cx)),
+                    ),
             )
+            .child(self.audio_timeline_card(t, s, cx))
             .into_any_element()
     }
 
@@ -613,16 +631,17 @@ impl RecordingEditor {
             .flex_none()
             .flex()
             .flex_col()
-            .rounded(px(scale::RADIUS_XL))
-            .border_1()
-            .border_color(rgba_of(t.border))
-            .bg(rgba_of(t.surface))
+            // Board A1: a full-width band under the transcript and the panel, a thin divider on
+            // top and a slightly darker ground; no card around it.
+            .border_t_1()
+            .border_color(rgba_of(t.row_divider()))
+            .bg(rgba_of(t.sidebar))
             .child(self.audio_player(t, s, cx))
             .child(
                 div()
                     .flex_none()
-                    .px(px(16.))
-                    .pb(px(16.))
+                    .px(px(20.))
+                    .pb(px(14.))
                     .flex()
                     .flex_col()
                     .gap(px(8.))
