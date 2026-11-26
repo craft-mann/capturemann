@@ -140,7 +140,9 @@ async fn set_poll(r: &Rig, ms: u64) {
             Actor::User,
             0,
             "set_settings",
-            &json!({"values": {"ai.live_poll_ms": ms}}),
+            // The test audio is steady noise: the check of lines against the audio (AI-1.AC12,
+            // AC17) would call every line room-level, and this test is about the pieces.
+            &json!({"values": {"ai.live_poll_ms": ms, "ai.drop_unsupported_lines": false}}),
         )
         .await
         .unwrap();
