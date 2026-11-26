@@ -108,10 +108,34 @@ VOC-1 and VOC-2 ship in release 0.2.0 (Oct 27, 2026: built and tested with fakes
 ---
 
 ### VOC-3 Live transcript while recording
-**Priority** P2 · **Status** Draft (detail before work starts) · **Crates** cm-ai, apps/overlay
+**Priority** P2 · **Status** In progress (planned for 0.4.0, roadmap C1, as **Preview**. Built and tested with fakes: the pieces of an audio recording are cut and read while it records, off by default (Settings → AI, Automatic transcription "While recording"; `cm-ai/src/pieces/live.rs`). Not built: the panel on the audio HUD, markers from a line, the Live pill, the battery rule, the Preview flag and `get_live_transcript`. The 20-minute hardware check `tests/manual/M2H-LIVE.md` is the 0.3.8 gate (A5) and a precondition) · **Crates** cm-ai, cm-daemon, cm-mcp, cm-cli, apps/desktop · **Depends on** VOC-1, AI-1
 
 **User story** — As a meeting host, I want to see the transcript appear while we talk, so that I can catch a name or a number immediately and mark moments.
 
-**Summary** — Stream the mic (and system) audio through a small Whisper model (base or small) in 5–10 s windows with VAD (whisper.cpp streaming) into an expandable HUD panel; the final transcript is still made after stop with the user's chosen model (AI-1). Clicking a live line adds a marker there.
+**Description**
+- A **Live** panel on the audio recording HUD (expandable, collapsed by default) shows the last few lines as they are read, with a **Live** pill and the **Preview** tag. A click on a line adds a marker (VOC-1) at that line's time.
+- The text comes from a small model (`base` or `small`; Turbo only when the GPU path of 0.3.9 B1 is in use), read in pieces of 5 to 10 s cut at pauses. It is a draft: **after Stop the final transcript is made with the model the user chose (AI-1) and replaces the live text**; markers placed from live lines stay at their times.
+- **Off by default**, one switch (Settings → AI → Automatic transcription and the audio sheet). Marked Preview through the feature registry, like Quick Capture: a label on the panel and a Send feedback button.
+- **The recording comes first.** Live reading runs at lower priority and never blocks or degrades the recording: when it falls behind, live pieces are dropped (counted), never queued without bound, and the recording's own tracks, sync and files are unchanged.
+- **On battery** the panel says so before the first line and offers "Wait until Stop"; choosing it turns live reading off for this recording.
+- Live lines use the hallucination guards of AI-1 (AC12 family) at the piece level; a line the guard doubts is shown as `[noise]` or left out, never as text.
 
-**Key criteria (to refine)** — Live text appears within 3 s of speech; CPU under 30% of one machine on an M-series Mac with `base`; never blocks or degrades the recording (drops live windows instead); off by default.
+**Acceptance criteria**
+- **AC1** Given live reading is on and speech starts, then its first line is in the panel within **3 s** of the speech (measured on the 0.3.8 hardware gate machine with `base`; the number is stored in `verification/` before the release text uses it).
+- **AC2** Given a recording on an Apple-silicon Mac with `base`, then live reading uses under **30 %** of one core on average over 20 minutes (the same gate).
+- **AC3** Given the live reader falls behind (a slow machine, a loaded CPU), then pieces are dropped, `dropped_pieces` is reported in `get_recording_status`, and the recording's `mic.wav` and `system.wav` have no gap, no late buffer and the same length as a recording without live reading (compared on one run each).
+- **AC4** Given Stop, then the final transcript job starts with the user's model and, when it ends, replaces the live text; the time from Stop to the final transcript is reported (gate measurement) and the markers made from live lines remain.
+- **AC5** Given a click on a live line, then a marker is added at that line's start with the same effect as `add_marker`, and undo removes it.
+- **AC6** Given live reading is off (the default), then no model is loaded, no extra CPU is used and the panel is not shown.
+- **AC7** Given the computer is on battery when a recording with live reading starts, then the panel says so and offers "Wait until Stop"; choosing it turns live reading off for this recording only.
+- **AC8** Given a room with no speech for a minute, then the panel shows no invented words (the A3 rule; the same probes as the quality gate A2).
+- **AC9** The panel is marked Preview and has a Send feedback button; every string is translatable (English, Vietnamese) and the panel is reachable by keyboard with accessible names.
+- **AC10** Given an agent calls `get_live_transcript { recording_id, since? }`, then it gets the lines read so far after `since` (a time in seconds), each with `start_s`, `end_s`, `text`, and the count of dropped pieces; a recording with live reading off answers `{ enabled: false }`.
+
+**Edge cases and errors** — No speech model → the switch says so and offers the AI page (as AI-1). A crash during a recording → the live text is not kept; the recording recovers as in VOC-1 and the transcript is made after recovery. A recording of the screen with a microphone (not audio-only mode) is out of scope for the first Preview.
+
+**Agent interface** — `get_live_transcript { recording_id, since? }` → `{ enabled, lines: [{ start_s, end_s, text }], dropped_pieces }` (Free, read-only; every client may read it). The switch is the existing setting; there is no tool that turns it on during a recording.
+
+**Out of scope** — Live translation (AI-5 follow-up), speaker names while recording (AI-8 runs after Stop), live captions burned into video, a live transcript for screen recordings in the first Preview.
+
+**Test notes** — Scripted audio source and scripted reader for the drop rule, AC3 and AC6; the 20-minute hardware gate `tests/manual/M2H-LIVE.md` on macOS (Apple Silicon), Windows and Linux (X11, Wayland) with stored reports (A5 of `specs/plans/release-0.3.8-plan.md`); the A2 hallucination probes for AC8.

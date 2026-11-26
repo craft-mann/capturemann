@@ -71,7 +71,7 @@ and a quality gate, the 0.3.9 and 0.4.0 changes can't be judged safely.
 - Write down what "windowed audio" means (A1), so the item stops being carried over without a definition.
 
 ### A5. Run the live-mode hardware gate
-- Run the 20-minute check on macOS (M-series and one Intel Mac), Windows (the ThinkPad) and Linux (X11 and Wayland). Measure CPU, memory, dropped live pieces, and the time from Stop to the final transcript.
+- Run the 20-minute check on macOS (Apple Silicon; there is no Intel Mac in the lab), Windows (the ThinkPad) and Linux (X11 and Wayland). Measure CPU, memory, dropped live pieces, and the time from Stop to the final transcript.
 - **No user-facing change** in 0.3.8. It unblocks C1.
 
 **Size:** A1 about 4–5 days, A2 about 3 days, A3 about 2 days, A4 half a day, A5 1 day of hardware time.

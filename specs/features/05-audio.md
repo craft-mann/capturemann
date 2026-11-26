@@ -1,9 +1,9 @@
 # Audio (AUD)
 
-**Build status (Oct 21, 2026, macOS only).** `cm-audio` is built: device listing, permission state, the mic recorder with RNNoise, the system-audio recorder (ScreenCaptureKit), level meters and crash-safe WAV files; both recorders are wired into the recording session. Windows (cpal WASAPI, loopback) is written but never run. Verified on macOS hardware (single short runs of `record_e2e`, about 30 s or less, output not stored): microphone capture, a drift of about -1.7 ppm and system audio capture; the drift figure is a single short run and says little about 30 minutes; tested with fakes: timestamp placement, gaps, pause, device loss, resampling, denoise on and off, WAV recovery, level math. The 50 ms sync against video (NFR-3) is not measured. Manual script: `tests/manual/AUD-1.md`.
+**Build status (Oct 21, 2026, macOS only).** `cm-audio` is built: device listing, permission state, the mic recorder with RNNoise, the system-audio recorder (ScreenCaptureKit), level meters and crash-safe WAV files; both recorders are wired into the recording session. **Windows and Linux (as shipped in 0.3.7):** Windows records the microphone through `cpal` (WASAPI) and system audio through WASAPI process loopback; both ran on the lab ThinkPad in 0.2.8 (`verification/L1-windows-0.2.8-round2-2026-11-05-claude.md`: a 621 s recording of screen, microphone, system audio, camera and cursor in one piece; process loopback leaves out a child process's tone, -85.7 against -17.2 dBFS; the system-audio beep arrives about 87 ms after the flash with no drift, which includes the stimulus's own latency, so sync within 40 ms is not proven). Linux records the microphone and the monitor of the default output through PipeWire only; they ran on the ThinkPad (GNOME 46, X11 and Wayland) in 0.3.0 (`verification/L1-linux-0.3.0-recording-ten-minutes-and-crash-wayland-*`: a 10-minute recording with no dropped buffer, system-audio beep against flash mean -2.3 ms, sd 23.5 ms, no drift; the room microphone onsets are looser, sd 132 ms, because the beep goes through the air). Not run on Windows or Linux: noise suppression by ear, other sound devices, Bluetooth switching, AMD and NVIDIA machines. Verified on macOS hardware (single short runs of `record_e2e`, about 30 s or less, output not stored): microphone capture, a drift of about -1.7 ppm and system audio capture; the drift figure is a single short run and says little about 30 minutes; tested with fakes: timestamp placement, gaps, pause, device loss, resampling, denoise on and off, WAV recovery, level math. The 50 ms sync against video (NFR-3) is not measured. Manual script: `tests/manual/AUD-1.md`.
 
 ### AUD-1 Microphone with device picker and level meter
-**Priority** P0 · **Status** In progress (built on macOS; AC2 sync unmeasured; Windows never run) · **Crates** cm-audio (`cpal`) · **Depends on** REC-1 · **Spike** S3 (passed: 48 kHz mono, drift +0.2 ms over 60 s)
+**Priority** P0 · **Status** In progress (built and run on macOS, Windows (0.2.8) and Linux (0.3.0, PipeWire); AC2 sync against video is measured as the build status says, not proven within 50 ms on every system) · **Crates** cm-audio (`cpal`) · **Depends on** REC-1 · **Spike** S3 (passed: 48 kHz mono, drift +0.2 ms over 60 s)
 
 **User story** — As a creator, I want to choose my microphone and see its level, so that I know my voice is being recorded before I start talking.
 
@@ -36,7 +36,7 @@
 ---
 
 ### AUD-2 System audio
-**Priority** P1 · **Status** In progress (macOS built and recorded on hardware; Windows loopback never run) · **Crates** cm-audio, cm-capture · **Depends on** REC-1
+**Priority** P1 · **Status** In progress (macOS built and recorded on hardware; Windows process loopback ran on the lab laptop in 0.2.8; Linux records the monitor of the default output through PipeWire, run in 0.3.0; per-app capture is 0.4.0) · **Crates** cm-audio, cm-capture · **Depends on** REC-1
 
 **User story** — As a teacher, I want the sound of videos I play during the lesson recorded too, so that students hear what I hear.
 
@@ -64,7 +64,7 @@
 ---
 
 ### AUD-3 Microphone noise suppression
-**Priority** P1 · **Status** In progress (built on macOS; AC1 tested synthetically, AC2 about 0.4% of one core on an M-series Mac, AC3 needs the editor) · **Crates** cm-audio (`nnnoiseless`) · **Depends on** AUD-1
+**Priority** P1 · **Status** In progress (built on macOS, the same `nnnoiseless` code is in the Windows and Linux builds and was not measured there; AC1 tested synthetically, AC2 about 0.4% of one core on an M-series Mac, AC3 needs the editor) · **Crates** cm-audio (`nnnoiseless`) · **Depends on** AUD-1
 
 **User story** — As a teacher at home, I want fan and keyboard noise reduced, so that my lessons sound professional without extra equipment.
 
@@ -114,7 +114,7 @@
 **Test notes** — ffmpeg `ebur128` measurement in CI; S3 mono regression fixture.
 
 ### AUD-6 Mute the microphone while recording
-**Priority** P1 · **Status** In progress (built on macOS Oct 25, 2026 and tested with fakes only: the scripted mic source, fake tracks and the daemon; the HUD button is not seen by eye and no hardware run is recorded, script `tests/manual/AUD-MUTE.md`) · **Crates** cm-audio, cm-daemon, cm-mcp, cm-cli, apps/desktop · **Depends on** AUD-1, REC-5
+**Priority** P1 · **Status** In progress (built on macOS Oct 25, 2026 and tested with fakes only (nothing was run by hand on Windows or Linux): the scripted mic source, fake tracks and the daemon; the HUD button is not seen by eye and no hardware run is recorded, script `tests/manual/AUD-MUTE.md`) · **Crates** cm-audio, cm-daemon, cm-mcp, cm-cli, apps/desktop · **Depends on** AUD-1, REC-5
 
 **Behavior** — The HUD Mic button (board R18), `capturemann record mic --mute|--unmute` and the MCP tool `set_mic_muted { muted }` mute and unmute the microphone of the running recording, also while it is paused. Muting never stops or restarts the track, so sync and the session clock are untouched. While muted, `mic.wav` and `mic.denoised.wav` hold digital silence (exact zeros) and the files keep their length. The muted spans are listed in the manifest as `mic_muted: [{ from, to }]` in session ticks (also in `session.mic_muted` and `tracks.mic.muted`); `to` is `null` only for a span still open when a crash was recovered, and a span open at stop ends at the stop time. Muting twice changes nothing (`changed: false`). It needs a recording with a mic track (`invalid_input` otherwise, `not_found` with no recording). Events `recording.mic_muted` and `recording.mic_unmuted`; `get_recording_status` and `recording.stats` carry `mic_muted`, which is how the HUD follows a mute made elsewhere.
 
