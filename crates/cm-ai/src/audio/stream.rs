@@ -387,7 +387,10 @@ impl SampleStream for FfmpegStream {
                 if let Some(mut s) = self.child.stderr.take() {
                     let _ = s.read_to_string(&mut err);
                 }
-                let err = err.lines().last().unwrap_or("unknown error").to_owned();
+                let err = err
+                    .lines()
+                    .last()
+                    .map_or_else(|| format!("unknown error, {status}"), str::to_owned);
                 return Err(CmError::invalid_input(format!(
                     "FFmpeg could not read the audio of {}: {err}",
                     self.file.display()
