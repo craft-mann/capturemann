@@ -30,6 +30,7 @@ manual script with a report in `verification/`.
 | [`speaker-detection-3plus-synthetic-2026-11-03.md`](speaker-detection-3plus-synthetic-2026-11-03.md) | 0.2.7 baseline: DER, time and memory for 3, 4 and 6 synthetic speakers at the shipped settings |
 | [`text-model-report-translation-baseline-2026-11-03.md`](text-model-report-translation-baseline-2026-11-03.md) | 0.2.7 baseline: tokens/s and wall time of reports and translation, with the report floor check (rubric) |
 | [`ocr-copy-text-synthetic-macos-2026-11-11.md`](ocr-copy-text-synthetic-macos-2026-11-11.md) | ANN-5: does Apple Vision read Vietnamese tone marks on a synthetic image, and does automatic language detection change it? (5 lines, one Mac) |
+| [`windowed-audio-0.3.8-2026-11-26.md`](windowed-audio-0.3.8-2026-11-26.md) | 0.3.8 A1: peak memory, WER and DER of the transcript and speaker jobs on 5 minute to 4 hour files, before and after reading the audio by window (Apple M4 Pro; tiled public clips) |
 | [`public-corpora-proposal-0.2.7.md`](public-corpora-proposal-0.2.7.md) | Public corpora proposed for the 0.2.7 benchmarks (English and Vietnamese); nothing downloaded |
 
 Tools used: `crates/cm-ai/src/measure.rs` (word and diarization error rates, with tests),
