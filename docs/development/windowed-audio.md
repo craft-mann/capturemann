@@ -113,3 +113,12 @@ points, DER -0.6 to -1.8 points on 1 h and 4 h tiles of public clips, identical 
 the aim of 3 GB cannot hold; a Large v3 run of 1 h gained 4.3 WER points from one looping piece that started 80 ms later than in 0.3.7
 (Whisper's sensitivity to where a piece starts, not the windowing; for A3). The default of one heavy step at a time doubled the wall time of
 a 1 h recording with both jobs (607 s against 301 s) for 0.1 GB; `CM_AUDIO_JOBS=2` lets two steps run.
+
+## The repetition check over a whole piece (Nov 26, evening)
+
+Large v3 can write every sentence of a piece three times; that has neither an exact run of 4 nor a dense stretch, so it went through
+(WER +4.3 on the 1 h tile). `Badness::too_repeated` now calls a piece bad when 10 % of its 8-word groups repeat an earlier one (at
+least 200 groups), which sends it through the existing path: the other audio, then cutting in half at a quiet spot (so each half starts
+somewhere else) up to three times, then dropping the later repeats. 0.3.7 had the same fragility (the same piece looped at +80 ms of
+start offset, and the clip `primock day3` at offset 0); the report, section 7, has the offset tables and the 1 h figures
+(Large v3 28.43 % against 28.15 %, DER 9.45 % against 10.07 %; Medium unchanged).

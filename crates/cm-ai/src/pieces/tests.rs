@@ -1112,3 +1112,51 @@ fn a_run_over_spans_resumes_from_its_checkpoint() {
     assert_eq!(second.calls.lock().unwrap().len(), pieces - last.done);
     assert_eq!(t.words, expected.words);
 }
+
+/// Sentences of `n` words that are all different from each other, each said `times` times in a row.
+fn sentences(count: usize, n: usize, times: usize) -> Vec<Word> {
+    let mut words = Vec::new();
+    for s in 0..count {
+        for _ in 0..times {
+            for j in 0..n {
+                let at = words.len() as f64 * 0.3;
+                words.push(word(&format!("s{s}w{j}"), at));
+            }
+        }
+    }
+    words
+}
+
+/// A piece in which every sentence is written three times is a loop, although no stretch of it
+/// repeats the way an exact loop or a dense soft loop does (Large v3, Nov 26, 2026); the same
+/// sentences said once, or a few lines said twice, are not.
+#[test]
+fn a_piece_in_which_every_sentence_is_written_three_times_is_bad() {
+    let thrice = sentences(60, 11, 3);
+    assert!(
+        Badness::of(&thrice).too_repeated(),
+        "{:?}",
+        Badness::of(&thrice)
+    );
+    assert!(Badness::of(&thrice).is_bad());
+    let once = sentences(180, 11, 1);
+    assert!(!Badness::of(&once).is_bad(), "{:?}", Badness::of(&once));
+    // A real piece repeats a line or two: 5 lines of 180, twice.
+    let mut some = sentences(180, 11, 1);
+    let again: Vec<Word> = some[..5 * 11].to_vec();
+    some.extend(again);
+    assert!(!Badness::of(&some).is_bad(), "{:?}", Badness::of(&some));
+    // A short piece with a repeated line or two is never judged by the share.
+    let short = sentences(4, 11, 2);
+    assert!(!Badness::of(&short).too_repeated());
+}
+
+/// A piece that is too repeated and has no dense stretch loses its later repeats.
+#[test]
+fn the_last_resort_drops_the_repeats_of_a_piece_that_is_repeated_as_a_whole() {
+    let thrice = sentences(60, 11, 3);
+    let (kept, dropped) = drop_soft_repeats(thrice);
+    assert!(dropped > 0);
+    assert!(!Badness::of(&kept).too_repeated());
+    assert!(kept.len() < 60 * 11 * 3);
+}
