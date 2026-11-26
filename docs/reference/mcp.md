@@ -1,6 +1,6 @@
 # CaptureMann MCP reference
 
-CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 90 tools (the 89 of version 0.3.4 and `list_presets`, added for 0.3.6), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
+CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 93 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, and `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
 
 Wording: nothing here is "verified" in the sense of the repository's `verification/` reports. The examples marked as run were run against a headless daemon with an empty library in a throw-away folder; the rest are calls shown for their shape only.
 
@@ -160,7 +160,7 @@ Prompts (`prompts/list`, `prompts/get`): text templates that name the real tools
 
 ## Tool index
 
-The server lists 90 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
+The server lists 93 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
 
 | Tool | Area | Tier | Policy | Read-only | CLI | Preview |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -227,6 +227,9 @@ The server lists 90 tools. Tier: F = Free, C = Confirm. Policy as in the table a
 | [`get_captions`](#get_captions) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai captions get` |  |
 | [`set_captions`](#set_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions set` |  |
 | [`replace_in_captions`](#replace_in_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions replace` |  |
+| [`fix_transcript_words`](#fix_transcript_words) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions fix` |  |
+| [`replace_in_transcript`](#replace_in_transcript) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions find-replace` |  |
+| [`suggest_title`](#suggest_title) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai suggest title` |  |
 | [`set_caption_options`](#set_caption_options) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions options` |  |
 | [`export_captions`](#export_captions) | Transcript and captions | F | `default_allow` | no | `capturemann export --captions <srt|vtt|txt|md>` |  |
 | [`translate_captions`](#translate_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai translate` |  |
@@ -1771,6 +1774,83 @@ Errors: `user_declined`, `not_found` (plus the common errors above).
 
 ```json
 {"name": "replace_in_captions", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46", "replacements": [{"find": "cube control", "replace": "kubectl"}]}}
+```
+
+#### `fix_transcript_words`
+
+Fix a misheard word in a recording's caption lines: with `at` only that one occurrence of `word`, without it every whole-word occurrence (case-insensitive, Vietnamese diacritics exact). The editor underlines words with a low recognition confidence; this is its "Fix this one" and "Fix all N".
+
+- **Tier:** Free, changes something: runs at once; the user can set it to Ask first.
+- **Read-only:** no
+- **CLI:** `capturemann ai captions fix`
+- **Spec:** AU-7
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `word` | string | yes |  | The word as the transcript has it. (min length 1, max length 200) |
+| `replacement` | string | yes |  | What it should say. (max length 200) |
+| `at` | number or string | no |  | The start of the one occurrence to fix (seconds or `t:<ticks>`); omit to fix every occurrence. |
+| `language` | string | no |  | A translation's language code (`vi`, `pt-br`) made by translate_captions; omit for the original captions. |
+| `capture_id` | string | yes |  | Capture id, e.g. from capture_screenshot or list_library. (min length 1) |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `capture_id`, `matches`, `replacements`, `lines_touched`, `changed`, `revision`, `action`, `by`, `can_undo`, `can_redo`. `matches` is how many whole-word occurrences there are, so a caller can show "Fix all N" first. Nothing found changes nothing (`changed: false`). The audio and `transcript.json` are never changed. One undo step, tagged with the caller.
+
+Errors: `user_declined`, `not_found`, `invalid_input` (a result over 2 rows of 42 characters) (plus the common errors above).
+
+```json
+{"name": "fix_transcript_words", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46", "word": "Bemeto", "replacement": "Altus", "at": 134.2}}
+```
+
+#### `replace_in_transcript`
+
+Find and replace in a recording's caption lines, all matches or only one: `occurrence` is the number of the match to replace, counted from 1 over all lines in reading order (the find bar's "k of N"); without it every match is replaced ("Replace all").
+
+- **Tier:** Free, changes something: runs at once; the user can set it to Ask first.
+- **Read-only:** no
+- **CLI:** `capturemann ai captions find-replace`
+- **Spec:** AU-7
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `find` | string | yes |  | Text to find. (min length 1, max length 200) |
+| `replace` | string | yes |  | Replacement; may be empty to delete the match. (max length 200) |
+| `match_case` | boolean | no | false |  |
+| `whole_word` | boolean | no | false |  |
+| `occurrence` | integer | no |  | Replace only this match (1 is the first); omit to replace all. (minimum 1) |
+| `language` | string | no |  | A translation's language code (`vi`, `pt-br`) made by translate_captions; omit for the original captions. |
+| `capture_id` | string | yes |  | Capture id, e.g. from capture_screenshot or list_library. (min length 1) |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `capture_id`, `matches`, `replacements`, `lines_touched`, `changed`, `revision`, `action`, `by`, `can_undo`, `can_redo`. Matching is the editor's find (Unicode, NFC and NFD equal, a match may span the row break). One undo step, tagged with the caller; `transcript.json` and the audio are not changed. For several pairs at once use `replace_in_captions`.
+
+Errors: `user_declined`, `not_found`, `invalid_input` (plus the common errors above).
+
+```json
+{"name": "replace_in_transcript", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46", "find": "Altos", "replace": "Altus", "occurrence": 2}}
+```
+
+#### `suggest_title`
+
+Suggest a title for a recording from the start of its transcript, made by the built-in text model on this computer. Nothing is renamed: pass the title to `rename_capture` to apply it.
+
+- **Tier:** Free, read-only: runs at once and never asks.
+- **Read-only:** yes
+- **CLI:** `capturemann ai suggest title`
+- **Spec:** AU-8
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `language` | string | no |  | The language code to write the title in (`vi`, `en`); default the transcript's own language. |
+| `capture_id` | string | yes |  | Capture id, e.g. from capture_screenshot or list_library. (min length 1) |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `capture_id`, `title` (one line, at most 80 characters), `current_title`, `model`, `applied` (always false).
+
+Errors: `invalid_input` with `data.reason = "no_text_model"` when no text model is set up, `not_found` before transcribe has run (plus the common errors above).
+
+```json
+{"name": "suggest_title", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46"}}
 ```
 
 #### `set_caption_options`

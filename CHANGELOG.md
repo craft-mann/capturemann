@@ -5,6 +5,9 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 
 ## [Unreleased]
 
+### Added
+- **Agents and CLI (AU-7, AU-8):** the tools `fix_transcript_words` (`capturemann ai captions fix`), `replace_in_transcript` (`ai captions find-replace`) and `suggest_title` (`ai suggest title`), the agent side of the audio editor's misheard-word popover, find and replace and Suggest title button (93 tools).
+
 ## [0.3.7] - 2026-11-25
 
 Bug fixes and stabilisation, plus the sidebar cleanup (plan `specs/plans/release-0.3.7-plan.md`). No new capability; 90 MCP tools as in 0.3.6.

@@ -59,6 +59,31 @@ pub enum AiOp {
         replacements: Vec<Replacement>,
         language: Option<String>,
     },
+    /// AU-7: fix a misheard word in the caption lines, one occurrence (by its time) or all.
+    FixTranscriptWords {
+        capture_id: String,
+        word: String,
+        replacement: String,
+        /// The time of the one occurrence to fix; `None`: every occurrence.
+        at: Option<cm_core::MediaTime>,
+        language: Option<String>,
+    },
+    /// AU-7: find and replace in the caption lines, all matches or the one with this number.
+    ReplaceInTranscript {
+        capture_id: String,
+        find: String,
+        replace: String,
+        match_case: bool,
+        whole_word: bool,
+        /// The match to replace, counted from 1; `None`: all.
+        occurrence: Option<usize>,
+        language: Option<String>,
+    },
+    /// AU-8: a title for the recording from its transcript (changes nothing).
+    SuggestTitle {
+        capture_id: String,
+        language: Option<String>,
+    },
     ExportCaptions {
         capture_id: String,
         format: CaptionFormat,
@@ -160,6 +185,9 @@ impl AiOp {
             AiOp::GetCaptions { .. } => "get_captions",
             AiOp::SetCaptions { .. } => "set_captions",
             AiOp::ReplaceInCaptions { .. } => "replace_in_captions",
+            AiOp::FixTranscriptWords { .. } => "fix_transcript_words",
+            AiOp::ReplaceInTranscript { .. } => "replace_in_transcript",
+            AiOp::SuggestTitle { .. } => "suggest_title",
             AiOp::ExportCaptions { .. } => "export_captions",
             AiOp::Diarize { .. } => "diarize",
             AiOp::SetSpeakers { .. } => "set_speakers",
@@ -186,6 +214,9 @@ impl AiOp {
             | AiOp::GetCaptions { capture_id, .. }
             | AiOp::SetCaptions { capture_id, .. }
             | AiOp::ReplaceInCaptions { capture_id, .. }
+            | AiOp::FixTranscriptWords { capture_id, .. }
+            | AiOp::ReplaceInTranscript { capture_id, .. }
+            | AiOp::SuggestTitle { capture_id, .. }
             | AiOp::ExportCaptions { capture_id, .. }
             | AiOp::TranslateCaptions { capture_id, .. }
             | AiOp::Diarize { capture_id, .. }
@@ -291,6 +322,51 @@ impl AiParams {
             } => {
                 o.insert("capture_id".into(), json!(capture_id));
                 o.insert("replacements".into(), json!(replacements));
+                insert_language(&mut o, language);
+            }
+            AiOp::FixTranscriptWords {
+                capture_id,
+                word,
+                replacement,
+                at,
+                language,
+            } => {
+                o.insert("capture_id".into(), json!(capture_id));
+                o.insert("word".into(), json!(word));
+                o.insert("replacement".into(), json!(replacement));
+                if let Some(at) = at {
+                    o.insert("at".into(), json!(format!("t:{}", at.ticks())));
+                }
+                insert_language(&mut o, language);
+            }
+            AiOp::ReplaceInTranscript {
+                capture_id,
+                find,
+                replace,
+                match_case,
+                whole_word,
+                occurrence,
+                language,
+            } => {
+                o.insert("capture_id".into(), json!(capture_id));
+                o.insert("find".into(), json!(find));
+                o.insert("replace".into(), json!(replace));
+                if *match_case {
+                    o.insert("match_case".into(), json!(true));
+                }
+                if *whole_word {
+                    o.insert("whole_word".into(), json!(true));
+                }
+                if let Some(n) = occurrence {
+                    o.insert("occurrence".into(), json!(n));
+                }
+                insert_language(&mut o, language);
+            }
+            AiOp::SuggestTitle {
+                capture_id,
+                language,
+            } => {
+                o.insert("capture_id".into(), json!(capture_id));
                 insert_language(&mut o, language);
             }
             AiOp::ExportCaptions {
@@ -490,6 +566,26 @@ pub(crate) fn summary(p: &AiParams) -> String {
             "Replace text in the captions of {capture_id} ({} pairs)",
             replacements.len()
         ),
+        AiOp::FixTranscriptWords {
+            capture_id,
+            word,
+            replacement,
+            at,
+            ..
+        } => format!(
+            "Change \"{word}\" to \"{replacement}\" ({}) in the transcript of {capture_id}",
+            if at.is_some() {
+                "one place"
+            } else {
+                "everywhere"
+            }
+        ),
+        AiOp::ReplaceInTranscript {
+            capture_id, find, ..
+        } => format!("Replace \"{find}\" in the transcript of {capture_id}"),
+        AiOp::SuggestTitle { capture_id, .. } => {
+            format!("Suggest a title for {capture_id} from its transcript")
+        }
         AiOp::ExportCaptions {
             capture_id, format, ..
         } => {
@@ -736,6 +832,26 @@ fn replacements(f: &Fields<'_>) -> Result<Vec<Replacement>, CmError> {
         });
     }
     Ok(out)
+}
+
+/// A text of `fix_transcript_words` or `replace_in_transcript`: at most [`MAX_REPLACE_CHARS`]
+/// characters; the text to find (and a word to fix) may not be empty.
+fn edit_text(f: &Fields<'_>, key: &str, required_non_empty: bool) -> Result<String, CmError> {
+    let s = match f.obj.get(key) {
+        Some(Value::String(s)) => s.clone(),
+        Some(_) => return Err(CmError::invalid_field(key, "must be a string")),
+        None => return Err(CmError::invalid_field(key, "is required")),
+    };
+    if s.chars().count() > MAX_REPLACE_CHARS {
+        return Err(CmError::invalid_field(
+            key,
+            format!("at most {MAX_REPLACE_CHARS} characters"),
+        ));
+    }
+    if required_non_empty && s.trim().is_empty() {
+        return Err(CmError::invalid_field(key, "must not be empty"));
+    }
+    Ok(s)
 }
 
 /// A speaker id: a whole number or a numeric string such as `"2"`.
@@ -1002,6 +1118,67 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
             AiOp::ReplaceInCaptions {
                 capture_id: f.str_req("capture_id")?,
                 replacements: replacements(f)?,
+                language: translation_language(f)?,
+            }
+        }
+        "fix_transcript_words" => {
+            f.only(&[
+                "capture_id",
+                "word",
+                "replacement",
+                "at",
+                "language",
+                "request_id",
+            ])?;
+            let at = match f.obj.get("at") {
+                None | Some(Value::Null) => None,
+                Some(v) => Some(parse_time("at", v)?),
+            };
+            AiOp::FixTranscriptWords {
+                capture_id: f.str_req("capture_id")?,
+                word: edit_text(f, "word", true)?,
+                replacement: edit_text(f, "replacement", false)?,
+                at,
+                language: translation_language(f)?,
+            }
+        }
+        "replace_in_transcript" => {
+            f.only(&[
+                "capture_id",
+                "find",
+                "replace",
+                "match_case",
+                "whole_word",
+                "occurrence",
+                "language",
+                "request_id",
+            ])?;
+            let occurrence = match f.obj.get("occurrence") {
+                None | Some(Value::Null) => None,
+                Some(v) => match v.as_u64() {
+                    Some(n) if n >= 1 => Some(n as usize),
+                    _ => {
+                        return Err(CmError::invalid_field(
+                            "occurrence",
+                            "must be a whole number from 1 (the first match)",
+                        ))
+                    }
+                },
+            };
+            AiOp::ReplaceInTranscript {
+                capture_id: f.str_req("capture_id")?,
+                find: edit_text(f, "find", true)?,
+                replace: edit_text(f, "replace", false)?,
+                match_case: f.bool_or("match_case", false)?,
+                whole_word: f.bool_or("whole_word", false)?,
+                occurrence,
+                language: translation_language(f)?,
+            }
+        }
+        "suggest_title" => {
+            f.only(&["capture_id", "language", "request_id"])?;
+            AiOp::SuggestTitle {
+                capture_id: f.str_req("capture_id")?,
                 language: translation_language(f)?,
             }
         }

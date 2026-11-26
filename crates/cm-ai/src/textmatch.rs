@@ -209,6 +209,28 @@ pub fn replace_in_line(
     Some((crate::caption::rows_for(&new).join("\n"), ranges.len()))
 }
 
+/// How many times `find` occurs in a stored line (the same matching as [`replace_in_line`]).
+pub fn count_in_line(stored: &str, find: &str, match_case: bool, whole_word: bool) -> usize {
+    matches_in_opts(&nfc(&plain(stored)), find, match_case, whole_word).len()
+}
+
+/// Like [`replace_in_line`], but only the match number `nth` of the line (0-based) is replaced,
+/// the others stay as they are. `None` when the line has no such match.
+pub fn replace_nth_in_line(
+    stored: &str,
+    find: &str,
+    with: &str,
+    match_case: bool,
+    whole_word: bool,
+    nth: usize,
+) -> Option<String> {
+    let text = nfc(&plain(stored));
+    let ranges = matches_in_opts(&text, find, match_case, whole_word);
+    let one = ranges.get(nth)?;
+    let new = replaced(&text, std::slice::from_ref(one), with);
+    Some(crate::caption::rows_for(&new).join("\n"))
+}
+
 /// Whether a stored line obeys the row rules (at most [`MAX_ROWS`] rows of [`MAX_ROW_CHARS`]).
 pub fn rows_ok(stored: &str) -> bool {
     let rows: Vec<&str> = stored.split('\n').collect();
@@ -241,6 +263,22 @@ mod tests {
         );
         assert_eq!(matches_in_opts("tiếp tiếpp", "tiếp", false, true).len(), 1);
         assert!(matches_in_opts("catế", "cat", false, true).is_empty());
+    }
+
+    #[test]
+    fn one_match_of_a_line_can_be_replaced_alone() {
+        let line = "cat and Cat and concat";
+        assert_eq!(count_in_line(line, "cat", false, true), 2);
+        assert_eq!(count_in_line(line, "cat", false, false), 3);
+        assert_eq!(
+            replace_nth_in_line(line, "cat", "dog", false, true, 1).unwrap(),
+            "cat and dog and concat"
+        );
+        assert_eq!(
+            replace_nth_in_line(line, "cat", "dog", false, true, 0).unwrap(),
+            "dog and Cat and concat"
+        );
+        assert!(replace_nth_in_line(line, "cat", "dog", false, true, 2).is_none());
     }
 
     #[test]

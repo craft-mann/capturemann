@@ -93,7 +93,7 @@ async fn agt_1_ac1_stdio_binary_lists_tools_and_calls_list_targets() {
     // and recognize_text (ANN-5), suggest_blueprint (ANN-11), create_board and export_images (BRD-1, BLK-1),
     // and the five Click Guide tools (GDE-4), and list_presets (QC-5); seven tools are Preview
     // (create_board, the five and list_presets).
-    assert_eq!(list.len(), 90);
+    assert_eq!(list.len(), 93);
     // S24: the tools of a Preview feature say so in the listing (`_meta.stage`, "(preview)");
     // the others do not.
     let previews: Vec<&str> = list
