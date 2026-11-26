@@ -8,7 +8,7 @@ Item IDs (A1 to A6, 3a to 3g) are kept from the earlier draft so that references
 
 | Part | Items |
 |---|---|
-| 1. Bugfix | A3 (hallucination rule, closes D4), last word of a piece, Wayland placement, Long Shot first step, Edge second tab, `list_library` kind `guide` |
+| 1. Bugfix | A3 (hallucination rule, closes D4), last word of a piece, Wayland placement, Long Shot first step, Edge second tab, `list_library` kind `guide`, Long Shot HUD Stop and Esc on macOS (1.5) |
 | 2. Feature | A1 (flat memory for long audio), A6 (audio editor redesign, AU-1 to AU-5; AU-6 to AU-8 moved to 0.3.9) |
 | 3. Others | A2 (quality gate), A4 (spec hygiene), A5 (live-mode hardware gate), translations, `cm-regress`, release process and packaging, needs from the maintainer, after 0.3.8, not in 0.3.8, order of work |
 
@@ -43,6 +43,10 @@ Specs: `specs/features/07-ai.md` (AI-1, AI-8). The "Known open items after 0.3.7
 ## 1.4 Library and the daemon (3d)
 
 - **`list_library` kind `guide` with status.** `list_library` with kind `guide` and a status filter returns the same captures in the daemon, the MCP tool and the CLI as the library page shows for Click Guides with that status chip; a test covers the three. (Open since 0.3.7.)
+
+## 1.5 Long Shot HUD on macOS (reported Nov 26, 2026)
+
+- **Stop and Esc do nothing; the HUD hangs.** Reported by the maintainer on macOS: a Long Shot of a browser page, the Long Shot HUD does not react to the Stop button or to Esc, and the HUD hangs (stays on screen). Not reproduced yet; Auto scroll or Hand scroll, the browser, the macOS version and whether it is every run or some runs are not known. To find: reproduce with the dev bundle on the Mac in Chrome and Safari for both scroll kinds; read the log for the HUD window and the run state (`long_shot_hud` lines); check that Stop and Esc reach the run in the loop that waits on a scroll or a settle (`stop()` in `crates/cm-capture/src/long_shot/run.rs` is asked at the top of each round and after a failed join, so a run stuck inside a scroll or a frame grab never sees it) and that the HUD closes when the run ends. Related earlier fixes: Windows pass 3 finding 3 (Stop during a scroll stored `no_overlap`), `esc_follows_the_daemons_long_shot_events`. Done when a test reproduces the stuck case with a scripted scroller or source, and a Stop or Esc ends the run and closes the HUD within a set time on macOS, with the image kept.
 
 # 2. Feature
 
