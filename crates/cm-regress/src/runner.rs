@@ -29,6 +29,16 @@ pub fn select<'a>(all: &'a [Case], only: &[String], tier: crate::model::Tier) ->
         .collect()
 }
 
+/// The start of the message of a case skipped because Screen Recording is not granted to the
+/// package under test; the report header counts them by this prefix.
+pub const SCREEN_RECORDING_SKIP: &str =
+    "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording)";
+
+/// Whether a failure message is the daemon's `permission_missing` for Screen Recording.
+pub fn screen_recording_missing(message: &str) -> bool {
+    message.contains("permission_missing") && message.contains("Screen Recording permission")
+}
+
 pub struct Runner {
     pub opts: Arc<Options>,
     pub env: RunEnv,
@@ -144,6 +154,15 @@ impl Runner {
                 res.status = Status::Skip.name().to_owned();
                 res.message = why;
             }
+            Err(Stop::Fail(why))
+                if self.env.platform == "macos" && screen_recording_missing(&why) =>
+            {
+                // The package under test has no Screen Recording permission (an app copy in
+                // /tmp, a new signature): the case cannot run, which is the setup's state and not
+                // a product failure. The report header says so.
+                res.status = Status::Skip.name().to_owned();
+                res.message = format!("{SCREEN_RECORDING_SKIP}: {}", crate::util::cut(&why, 160));
+            }
             Err(Stop::Fail(why)) => {
                 res.status = Status::Fail.name().to_owned();
                 res.message = why;
@@ -236,5 +255,25 @@ impl Runner {
         if !self.opts.keep {
             let _ = std::fs::remove_dir_all(&self.work);
         }
+    }
+}
+
+#[cfg(test)]
+mod permission_tests {
+    use super::screen_recording_missing;
+
+    #[test]
+    fn the_daemons_screen_recording_refusal_is_recognised() {
+        assert!(screen_recording_missing(
+            r#"`capturemann targets` failed (exit 4): {"error":{"code":"permission_missing","message":"Screen Recording permission is not granted. Enable it in System Settings"}}"#
+        ));
+    }
+
+    #[test]
+    fn other_failures_are_not() {
+        assert!(!screen_recording_missing("the screenshot is not a PNG"));
+        assert!(!screen_recording_missing(
+            r#"{"error":{"code":"permission_missing","message":"Microphone permission is not granted"}}"#
+        ));
     }
 }

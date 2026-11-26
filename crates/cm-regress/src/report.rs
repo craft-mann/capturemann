@@ -90,6 +90,15 @@ pub fn markdown(info: &RunInfo, cases: &[CaseResult]) -> String {
         count("SKIP"),
         cases.len()
     ));
+    let no_screen = cases
+        .iter()
+        .filter(|c| c.message.starts_with(crate::runner::SCREEN_RECORDING_SKIP))
+        .count();
+    if no_screen > 0 {
+        m.push_str(&format!(
+            "- **Screen Recording:** not granted to the package under test; {no_screen} case(s) that need it are skipped, not failed\n"
+        ));
+    }
     if !info.hashes.is_empty() {
         m.push_str("- **SHA-256 of the files under test:**\n");
         for (n, h) in &info.hashes {

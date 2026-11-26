@@ -239,9 +239,10 @@ fn silent(ctx: &mut Ctx) -> R {
         // The folder is shared by every install, so the uninstaller must remove it whether or not one was there
         // before (then it is put back below).
         let menu_after = menu.as_ref().map(|m| list_matching(m)).unwrap_or_default();
+        let left_menu = left_behind(&menu_before, &menu_after);
         check!(
-            menu_after.is_empty(),
-            "the uninstaller left Start menu entries behind: {menu_after:?} (before the run: {menu_before:?})"
+            left_menu.is_empty(),
+            "the uninstaller left Start menu entries behind: {left_menu:?} (before the run: {menu_before:?})"
         );
         Ok(())
     })();
@@ -326,6 +327,19 @@ fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()>
     Ok(())
 }
 
+/// The Start menu entries the install put there and the uninstall left: entries that are there
+/// after the run and were not there before it. An entry that existed before the run (a dev
+/// install's `CaptureMann (dev).lnk`) is never reported. The `CaptureMann` folder is the one
+/// exception: the installer owns that name, the case copies a real install's folder away before
+/// the run, so the folder must be gone after the uninstall whether or not it was there before.
+fn left_behind(before: &[String], after: &[String]) -> Vec<String> {
+    after
+        .iter()
+        .filter(|e| e.eq_ignore_ascii_case("CaptureMann") || !before.contains(e))
+        .cloned()
+        .collect()
+}
+
 fn list_matching(dir: &std::path::Path) -> Vec<String> {
     let mut v: Vec<String> = std::fs::read_dir(dir)
         .into_iter()
@@ -337,4 +351,33 @@ fn list_matching(dir: &std::path::Path) -> Vec<String> {
     v.sort();
     let _ = sys::PLATFORM;
     v
+}
+
+#[cfg(test)]
+mod left_behind_tests {
+    use super::left_behind;
+
+    fn v(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn an_entry_that_existed_before_the_run_is_not_left_behind() {
+        let before = v(&["CaptureMann (dev).lnk"]);
+        assert!(left_behind(&before, &before).is_empty());
+    }
+
+    #[test]
+    fn an_entry_that_appeared_with_the_install_is_left_behind() {
+        let before = v(&["CaptureMann (dev).lnk"]);
+        let after = v(&["CaptureMann (dev).lnk", "CaptureMann.lnk"]);
+        assert_eq!(left_behind(&before, &after), v(&["CaptureMann.lnk"]));
+    }
+
+    #[test]
+    fn the_installers_own_folder_must_be_gone_even_if_it_was_there_before() {
+        let before = v(&["CaptureMann"]);
+        assert_eq!(left_behind(&before, &before), v(&["CaptureMann"]));
+        assert!(left_behind(&before, &[]).is_empty());
+    }
 }

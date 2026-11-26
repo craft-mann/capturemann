@@ -201,3 +201,8 @@ Window cases open Notepad and close its process (on Windows 11 that can close ot
 installer case installs into a temp folder but the installer shares the per-user uninstall key with a real install;
 the case exports the key first and imports it back. The Windows `cm-daemon` has no graceful stop signal for a hidden
 process, so its stop is a kill there.
+
+## Two baselines (0.3.8)
+
+- `installer.silent` flags only Start menu entries that appeared with the install (and the `CaptureMann` folder, which the installer owns); a shortcut that existed before the run, such as a dev install's `CaptureMann (dev).lnk`, is never reported as left behind.
+- On macOS, a case that fails with `permission_missing` for Screen Recording is reported as SKIP with the permission named, and the report header says how many cases were skipped for it. Grant the permission to the package under test (an app copy in `/tmp` has none) to run them.
