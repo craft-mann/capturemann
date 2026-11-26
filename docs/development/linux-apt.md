@@ -50,6 +50,8 @@ Architectures: amd64 arm64
 Signed-By: /usr/share/keyrings/capturemann-archive-keyring.gpg
 ```
 
+`Architectures: amd64 arm64` names both CPUs so that one file works on either. The side effect (found in the 0.3.6 QA, cosmetic): on an amd64 computer `apt list -a capturemann` also lists the arm64 versions, because apt reads the arm64 package list that the file asks for; `apt install` still picks the version for the computer's own CPU and the arm64 rows cannot be installed there. A user who wants a clean list can change the line to their own CPU (`Architectures: amd64` or `Architectures: arm64`) and run `sudo apt update`.
+
 `Signed-By` limits the key to this one repository (it is not added to the global trusted keys, which `apt-key` did and
 which is deprecated). Check the key before you trust it: the fingerprint is printed on the release page and the
 website; compare with `gpg --show-keys /usr/share/keyrings/capturemann-archive-keyring.gpg`.
