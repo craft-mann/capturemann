@@ -1,0 +1,23 @@
+# Release 0.3.8: status board (Nov 26, 2026)
+
+Plan: `release-0.3.8-plan.md`. Updated as work lands; "done" means committed with tests or a stored report, not "verified" unless a report in `verification/` says so.
+
+| Item | Part | State | Where |
+| --- | --- | --- | --- |
+| 1.4 `list_library` kind `guide` with status | Bugfix | Done: no code change was needed, tests added for the daemon, MCP and CLI | `6dee7e97` |
+| 1.3 Long Shot first step (F-9) | Bugfix | Closed: first step joins, the overshoot of the second step is recovered by the scroll-back; a moderate-step try was reverted | `verification/QA-0.3.8-windows-long-shot-edge-2026-11-26-claude.md` |
+| 1.3 Edge second tab (P-3) | Bugfix | Closed: 5 of 6 runs reached the end, the one stop came from Edge's own first-run pop-up | same report |
+| 1.5 Long Shot HUD Stop and Esc hang (macOS, Chrome, Auto scroll, seen once) | Bugfix | Open: needs a repeat run on the Mac | plan 1.5 |
+| 1.2 Wayland placement | Bugfix | Open: needs the ThinkPad on Ubuntu | |
+| A3 hallucination rule (D4) | Bugfix | Waits for A2 (its probes give X and Y) | |
+| Last word of a piece | Bugfix | Open: long real recording on all three systems (consent given for the ThinkPad) | |
+| A1 windowed audio | Feature | In progress (worktree agent, branch `track/a1-windowed-audio`) | |
+| A6 audio editor AU-1 to AU-5 | Feature | In progress (worktree agent, branch `track/a6-audio-editor`); AU-6 to AU-8 moved to 0.3.9 | |
+| A2 audio quality gate | Others | In progress (worktree agent, branch `track/a2-audio-gate`) | |
+| A4 spec hygiene | Others | Done | `b1db1b2c` |
+| A5 live-mode hardware gate | Others | Open: ThinkPad Windows and Linux approved; macOS asks first | |
+| 3e Vietnamese strings | Others | Done: 16 translated as drafts, 100 % (391 drafts), review list `locales/vi-review-0.3.8.md` | `189c82cd` |
+| 3f `cm-regress` baselines | Others | Done: `installer.silent` baseline, macOS Screen Recording skip | `cd679bfe` |
+| 3g APT listing | Others | Done: `linux-apt.md` says why both architectures are listed | `a6d09967` |
+| 3g winget | Others | Open: account matter | |
+| 3g DMG public check | Others | Open: after the build | |
