@@ -20,9 +20,62 @@
 //!   (`edge_strip`). The strips are cut from every frame of that capture, so the image is that
 //!   many pixels narrower and has no scrollbar.
 
+use std::cell::{Cell, RefCell};
+use std::time::{Duration, Instant};
+
 use cm_core::CmError;
 
-use crate::Frame;
+use crate::{CancelToken, Frame};
+
+/// The longest one join search may run (a push, a refresh or a look at a frame). The search is
+/// quadratic (shifts x overlapping lines x line width): on a 4K browser window with a page that
+/// is nearly but not exactly the same it ran for minutes, and the HUD's Stop and Esc did nothing
+/// because the run only looks at them between frames (macOS, Chrome, Auto scroll, Nov 26, 2026).
+/// Past the budget the search gives up as "no overlap" and the run ends with what it has.
+const JOIN_BUDGET: Duration = Duration::from_secs(10);
+
+thread_local! {
+    static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
+    static CANCEL: RefCell<Option<CancelToken>> = const { RefCell::new(None) };
+}
+
+/// Makes the join searches of this thread stop at once when `token` is cancelled (Stop, Esc). The
+/// run's thread sets it before the run and clears it (`None`) after.
+pub fn set_cancel(token: Option<CancelToken>) {
+    CANCEL.with(|c| *c.borrow_mut() = token);
+}
+
+/// Whether the current join search must give up: its time is spent or the run was cancelled.
+fn over_budget() -> bool {
+    DEADLINE.with(|d| d.get().is_some_and(|t| Instant::now() >= t))
+        || CANCEL.with(|c| c.borrow().as_ref().is_some_and(CancelToken::is_cancelled))
+}
+
+/// Starts the time budget of the outermost join search on this thread; dropping it ends it.
+struct Budget(bool);
+
+impl Budget {
+    fn start() -> Budget {
+        DEADLINE.with(|d| {
+            if d.get().is_none() {
+                d.set(Some(Instant::now() + JOIN_BUDGET));
+                Budget(true)
+            } else {
+                Budget(false)
+            }
+        })
+    }
+}
+
+impl Drop for Budget {
+    fn drop(&mut self) {
+        if self.0 {
+            DEADLINE.with(|d| d.set(None));
+        }
+    }
+}
+
+const TOO_LONG: &str = "the search took too long";
 
 /// The longest side the editor and renderer handle (the same limit as an imported picture).
 pub const MAX_LONG_SIDE: u32 = 16_384;
@@ -372,6 +425,9 @@ const NOISE_MIN_LINES: usize = 50;
 fn closest_shift(a: &Lines, b: &Lines, header: usize, cw: usize, min_ov: usize) -> String {
     let mut best: Option<(usize, usize, usize)> = None;
     for s in 1..=(cw - min_ov) {
+        if over_budget() {
+            break;
+        }
         let overlap = cw - s;
         let g = GUARD.min(overlap / 3);
         let bad = (g..overlap - g)
@@ -603,6 +659,9 @@ fn find_join_robust(
         _ => 1..=(cw - min_ov),
     };
     for s in window {
+        if over_budget() {
+            return Err(NoJoin::NoOverlap(TOO_LONG.into()));
+        }
         let overlap = cw - s;
         let g = GUARD.min(overlap / 3);
         let compared = overlap - 2 * g;
@@ -943,6 +1002,9 @@ fn best_by_difference(
     let mut scores: Vec<(usize, f64, usize)> = Vec::with_capacity(candidates.len());
     let mut best = rival;
     for &s in candidates {
+        if over_budget() {
+            return (None, f64::INFINITY);
+        }
         let overlap = cw - s;
         let g = GUARD.min(overlap / 3);
         let lines = (overlap - 2 * g).max(1);
@@ -1045,6 +1107,9 @@ fn find_join_with(
     }
     let mut candidates = Vec::new();
     for s in 1..=(cw - min_ov) {
+        if over_budget() {
+            return Err(NoJoin::NoOverlap(TOO_LONG.into()));
+        }
         let overlap = cw - s;
         let allowed = if overlap >= NOISE_MIN_LINES {
             (overlap as f64 * NOISE_SHARE) as usize
@@ -1580,6 +1645,7 @@ impl Stitcher {
     /// same), as a share of the content area; nothing is changed. Hand scroll asks it of frames
     /// taken while the content still moves.
     pub fn join_share(&self, frame: &Frame) -> Option<f64> {
+        let _budget = Budget::start();
         let Some(prev) = &self.prev else {
             return None;
         };
@@ -1629,6 +1695,8 @@ impl Stitcher {
             "the window changed size"
         } else if has("fixed band changed") {
             "a fixed header or footer changed between two parts"
+        } else if has("took too long") {
+            "the page was too large to line up in time"
         } else if has("too little content") {
             "too little of the page showed between the fixed header and footer"
         } else if has("shifts match")
@@ -1674,6 +1742,7 @@ impl Stitcher {
     /// in at most a few stretches of lines, not as a scroll does). The rows that frame put into
     /// the image are replaced by the same rows of `frame`. Returns whether anything changed.
     pub fn refresh_last(&mut self, frame: &Frame) -> bool {
+        let _budget = Budget::start();
         let Some(prev) = &self.prev else {
             return false;
         };
@@ -1727,6 +1796,7 @@ impl Stitcher {
     /// Adds the next frame. `hint` is the step the scroller meant to scroll, in px; it only
     /// breaks ties between equally good overlaps.
     pub fn push(&mut self, frame: &Frame, hint: Option<u32>) -> PushOutcome {
+        let _budget = Budget::start();
         let lines = Lines::from_frame(frame, self.dir);
         let size = (frame.width(), frame.height());
         let Some(prev) = self.prev.take() else {

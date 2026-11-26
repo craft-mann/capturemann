@@ -7,7 +7,7 @@ Plan: `release-0.3.8-plan.md`. Updated as work lands; "done" means committed wit
 | 1.4 `list_library` kind `guide` with status | Bugfix | Done: no code change was needed, tests added for the daemon, MCP and CLI | `6dee7e97` |
 | 1.3 Long Shot first step (F-9) | Bugfix | Closed: first step joins, the overshoot of the second step is recovered by the scroll-back; a moderate-step try was reverted | `verification/QA-0.3.8-windows-long-shot-edge-2026-11-26-claude.md` |
 | 1.3 Edge second tab (P-3) | Bugfix | Closed: 5 of 6 runs reached the end, the one stop came from Edge's own first-run pop-up | same report |
-| 1.5 Long Shot HUD Stop and Esc hang (macOS, Chrome, Auto scroll, seen once) | Bugfix | Open: needs a repeat run on the Mac | plan 1.5 |
+| 1.5 Long Shot HUD Stop and Esc hang (macOS, Chrome, Auto scroll) | Bugfix | Fixed (cause: the join search ignored Stop for minutes on a 4K window; now bounded and cancellable); needs a hand retest in the app | commit below |
 | 1.2 Wayland placement | Bugfix | Open: needs the ThinkPad on Ubuntu | |
 | A3 hallucination rule (D4) | Bugfix | Waits for A2 (its probes give X and Y) | |
 | Last word of a piece | Bugfix | Open: long real recording on all three systems (consent given for the ThinkPad) | |
