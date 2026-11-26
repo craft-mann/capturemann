@@ -232,8 +232,30 @@ impl WindowReader {
         Ok(())
     }
 
-    /// The samples of `r` (shorter at the end of the stream).
+    /// The samples of `r` (shorter at the end of the stream). A stream that fails (an FFmpeg that
+    /// was killed, which a job that holds one for hours can meet) is opened again once and read
+    /// up to `r`; a second failure is the error.
     pub fn window(&mut self, r: Range<usize>) -> Result<Window, CmError> {
+        if let Err(first) = self.fill(&r) {
+            if self.stream.is_none() {
+                return Err(first);
+            }
+            log::warn!("the audio stream failed ({first}); reading it again from its start");
+            self.stream = None;
+            self.fill(&r)?;
+        }
+        let a = r.start.max(self.buf_start);
+        let b = r.end.min(self.buf_start + self.buf.len());
+        let samples = if b > a {
+            self.buf[a - self.buf_start..b - self.buf_start].to_vec()
+        } else {
+            Vec::new()
+        };
+        Ok(Window::counted(a, samples, &self.gauge))
+    }
+
+    /// Reads until the buffer holds `r` (or the stream ends).
+    fn fill(&mut self, r: &Range<usize>) -> Result<(), CmError> {
         if self.stream.is_none() || r.start < self.buf_start {
             self.restart()?;
         }
@@ -269,14 +291,7 @@ impl WindowReader {
             self.buf.extend_from_slice(&chunk);
             self.account();
         }
-        let a = r.start.max(self.buf_start);
-        let b = r.end.min(self.buf_start + self.buf.len());
-        let samples = if b > a {
-            self.buf[a - self.buf_start..b - self.buf_start].to_vec()
-        } else {
-            Vec::new()
-        };
-        Ok(Window::counted(a, samples, &self.gauge))
+        Ok(())
     }
 }
 
@@ -536,6 +551,21 @@ pub fn index_of(
     Ok(b.finish())
 }
 
+/// [`index_of`] over a fresh stream from `open`; a stream that fails (not a cancel) is opened
+/// again once.
+pub fn index_of_open(
+    open: &Opener,
+    keep_going: &mut dyn FnMut(usize) -> bool,
+) -> Result<super::LevelIndex, CmError> {
+    match index_of(&mut *open()?, keep_going) {
+        Err(e) if !crate::transcribe::is_cancelled(&e) => {
+            log::warn!("the audio stream failed ({e}); reading it again");
+            index_of(&mut *open()?, keep_going)
+        }
+        other => other,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -570,6 +600,40 @@ mod tests {
             0,
             "everything freed when the source is dropped"
         );
+    }
+
+    /// A stream that dies once (FFmpeg killed) is opened again and the window comes out right.
+    #[test]
+    fn a_stream_that_fails_once_is_read_again() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let opened = Arc::new(AtomicUsize::new(0));
+        let open = || -> Result<Box<dyn SampleStream>, CmError> {
+            Ok(Box::new(GeneratedStream::new(100_000, |pos, n| {
+                (pos..pos + n).map(|i| (i % 1000) as f32 / 2000.0).collect()
+            })))
+        };
+        // A wrapper that turns the first stream's later reads into errors.
+        struct Dies(Box<dyn SampleStream>, usize, bool);
+        impl SampleStream for Dies {
+            fn read(&mut self, max: usize) -> Result<Vec<f32>, CmError> {
+                if self.2 && self.1 >= 50_000 {
+                    return Err(CmError::invalid_input("FFmpeg was killed"));
+                }
+                let v = self.0.read(max.min(10_000))?;
+                self.1 += v.len();
+                Ok(v)
+            }
+        }
+        let o2 = opened.clone();
+        let dies: Opener = Box::new(move || {
+            let first = o2.fetch_add(1, Ordering::SeqCst) == 0;
+            Ok(Box::new(Dies(open()?, 0, first)) as Box<dyn SampleStream>)
+        });
+        let mut r = WindowReader::new(dies, None);
+        let w = r.window(60_000..70_000).unwrap();
+        assert_eq!(w.samples.len(), 10_000);
+        assert_eq!(w.samples[0], (60_000 % 1000) as f32 / 2000.0);
+        assert_eq!(opened.load(Ordering::SeqCst), 2, "opened a second time");
     }
 
     #[test]

@@ -33,7 +33,7 @@ use cm_library::manifest::RecManifest;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
-use crate::audio::stream::index_of;
+use crate::audio::stream::index_of_open;
 use crate::audio::{AudioSource, LevelIndex, MixStream, StreamSource, SAMPLE_RATE};
 use crate::caption::CaptionLine;
 use crate::recording::file_to_session;
@@ -793,10 +793,7 @@ pub fn diarize_recording(
                    progress: &mut dyn FnMut(f32) -> bool|
      -> Result<(StreamSource, LevelIndex), CmError> {
         let open = MixStream::opener(files);
-        let index = {
-            let mut s = open()?;
-            index_of(&mut *s, &mut |_| progress(0.0))?
-        };
+        let index = index_of_open(&open, &mut |_| progress(0.0))?;
         Ok((StreamSource::new(open, index.total(), None), index))
     };
     let tracks: Vec<(PathBuf, usize)> = [&mic, &system]

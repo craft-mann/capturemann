@@ -15,7 +15,7 @@ use cm_core::edit::session_to_file;
 use cm_core::{CmError, MediaTime, PauseGap};
 use serde_json::Value;
 
-use crate::audio::stream::index_of;
+use crate::audio::stream::index_of_open;
 use crate::audio::{
     decode_16k_mono, mix_at, AudioSource, LevelIndex, MixStream, StreamSource, SAMPLE_RATE,
 };
@@ -367,10 +367,7 @@ fn run_recording(
         (t, LevelIndex::from_samples(&mixed))
     } else {
         let open = MixStream::opener(files.clone());
-        let levels = {
-            let mut s = open()?;
-            index_of(&mut *s, &mut |_| progress(0.0))?
-        };
+        let levels = index_of_open(&open, &mut |_| progress(0.0))?;
         let mut source = StreamSource::new(open, levels.total(), None);
         // A job with no checkpoint of its own may go on from the pieces read while the recording
         // ran (`live`), when they were made with the same model, language, prompt and file.
@@ -403,10 +400,7 @@ fn run_recording(
                 return None;
             }
             let open = MixStream::opener(other_files);
-            let len = {
-                let mut s = open().ok()?;
-                index_of(&mut *s, &mut |_| true).ok()?.total()
-            };
+            let len = index_of_open(&open, &mut |_| true).ok()?.total();
             Some(Box::new(StreamSource::new(open, len, None)) as Box<dyn AudioSource>)
         };
         let t = crate::pieces::transcribe_source_resumable(
