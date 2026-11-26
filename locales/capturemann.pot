@@ -342,6 +342,9 @@ msgstr ""
 msgid "After recording"
 msgstr ""
 
+msgid "After the review"
+msgstr ""
+
 msgid "After the transcript: Speakers tells who said what, Translate writes it in another language and Report turns it into minutes."
 msgstr ""
 
@@ -1182,6 +1185,9 @@ msgstr ""
 msgid "Click a window"
 msgstr ""
 
+msgid "Click a word to play from there"
+msgstr ""
+
 msgid "Click effect"
 msgstr ""
 
@@ -1231,6 +1237,9 @@ msgid "Close"
 msgstr ""
 
 msgid "Close find"
+msgstr ""
+
+msgid "Close the pause review"
 msgstr ""
 
 msgid "Close window"
@@ -1677,7 +1686,13 @@ msgstr ""
 msgid "Custom: {n}%"
 msgstr ""
 
+msgid "Cut"
+msgstr ""
+
 msgid "Cut (⌫)"
+msgstr ""
+
+msgid "Cut all {n}"
 msgstr ""
 
 msgid "Cut parts of a recording"
@@ -1690,6 +1705,9 @@ msgid "Cuts ({n})"
 msgid_plural "Cuts ({n})"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Cuts are joined with a short crossfade; the transcript times move with them."
+msgstr ""
 
 msgid "Dark"
 msgstr ""
@@ -2407,6 +2425,12 @@ msgstr ""
 msgid "Follow cursor"
 msgstr ""
 
+msgid "Follow playback"
+msgstr ""
+
+msgid "Following playback"
+msgstr ""
+
 msgid "Following “{window}” · clicks only"
 msgstr ""
 
@@ -2543,6 +2567,9 @@ msgid "Hand scroll"
 msgstr ""
 
 msgid "Header kept once"
+msgstr ""
+
+msgid "Hear it"
 msgstr ""
 
 msgid "Height"
@@ -2786,6 +2813,9 @@ msgid "Just you"
 msgstr ""
 
 msgid "Just your microphone"
+msgstr ""
+
+msgid "Keep"
 msgstr ""
 
 msgid "Keep audio"
@@ -3373,6 +3403,9 @@ msgstr ""
 msgid "Name of the meeting"
 msgstr ""
 
+msgid "Name this speaker"
+msgstr ""
+
 msgid "Named like {pattern}. A name already taken gets (2), (3)…"
 msgstr ""
 
@@ -3552,6 +3585,9 @@ msgstr ""
 
 #. FACT: owner review required
 msgid "No network traffic by default"
+msgstr ""
+
+msgid "No pauses longer than {threshold}"
 msgstr ""
 
 msgid "No phrases yet. Nothing is left out unless you add one."
@@ -3807,9 +3843,6 @@ msgid "Nothing to redo"
 msgstr ""
 
 msgid "Nothing to undo"
-msgstr ""
-
-msgid "Now speaking"
 msgstr ""
 
 msgid "Numbering {text}"
@@ -4093,6 +4126,12 @@ msgstr ""
 msgid "Pause recording"
 msgstr ""
 
+msgid "Pause review"
+msgstr ""
+
+msgid "Pause {i} of {n}"
+msgstr ""
+
 msgid "Paused"
 msgstr ""
 
@@ -4106,6 +4145,9 @@ msgid "Paused · {rest}"
 msgstr ""
 
 msgid "Paused, {t}"
+msgstr ""
+
+msgid "Pauses longer than"
 msgstr ""
 
 msgid "Peaks hit the top. Lower the input volume in {settings_app}."
@@ -4192,10 +4234,10 @@ msgstr ""
 msgid "Play this line"
 msgstr ""
 
-msgid "Play to follow the words here."
+msgid "Playback speed"
 msgstr ""
 
-msgid "Playback speed"
+msgid "Player"
 msgstr ""
 
 msgid "Playlist"
@@ -4815,6 +4857,11 @@ msgstr ""
 msgid "Rename {name}"
 msgstr ""
 
+msgid "Renames {n} turn"
+msgid_plural "Renames {n} turns"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Renders one video with the screen, the camera bubble and your audio into the recording’s exports folder. The original tracks are never changed. Needs FFmpeg (brew install ffmpeg)."
 msgstr ""
 
@@ -4972,6 +5019,11 @@ msgstr ""
 
 msgid "Revert to original"
 msgstr ""
+
+msgid "Review {n} pause"
+msgid_plural "Review {n} pauses"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Role"
 msgstr ""
@@ -5167,6 +5219,9 @@ msgid "Scroll back up a little and keep going, or stop and keep the 1 frame so f
 msgstr ""
 
 msgid "Scroll back up a little and keep going, or stop and keep the {n} frames so far."
+msgstr ""
+
+msgid "Scroll to stop following · click a word to play from there"
 msgstr ""
 
 msgid "Scrollable area"
@@ -5699,12 +5754,6 @@ msgid "Suggest zooms"
 msgstr ""
 
 msgid "Suggest: {report}"
-msgstr ""
-
-msgid "Suggested cut: {detail} at {time}"
-msgstr ""
-
-msgid "Suggested cut: {detail} at {time} (and {more} more)"
 msgstr ""
 
 msgid "Summary"
@@ -6420,9 +6469,6 @@ msgid "The window was moved or resized. Everything up to there is kept: {n} fram
 msgstr ""
 
 msgid "The windows could not be listed."
-msgstr ""
-
-msgid "The words appear here once the recording has a transcript."
 msgstr ""
 
 msgid "The words for this part are still being made."
@@ -7408,9 +7454,6 @@ msgstr ""
 msgid "cannot write {path}: {e}"
 msgstr ""
 
-msgid "click a time to jump there"
-msgstr ""
-
 msgid "click at {x}, {y}"
 msgstr ""
 
@@ -7703,6 +7746,9 @@ msgstr ""
 msgid "{a}, {b} and {c}"
 msgstr ""
 
+msgid "{before} → {after}"
+msgstr ""
+
 msgid "{bytes} · {ready} ready · keep working"
 msgstr ""
 
@@ -7713,6 +7759,9 @@ msgid "{count} / {max} bytes"
 msgstr ""
 
 msgid "{count} of {max} characters"
+msgstr ""
+
+msgid "{cut}, {kept} kept · {shorter} shorter"
 msgstr ""
 
 msgid "{date} becomes today’s date. The capture is also in your library."
@@ -7772,9 +7821,6 @@ msgstr ""
 msgid "{free} GB free, room for about {left} at this setting (an estimate)"
 msgstr ""
 
-msgid "{from} – {to} of {total}"
-msgstr ""
-
 msgid "{granted} of {total} granted."
 msgstr ""
 
@@ -7832,6 +7878,9 @@ msgid "{language} needs a text model"
 msgstr ""
 
 msgid "{language} …"
+msgstr ""
+
+msgid "{length} at {time}"
 msgstr ""
 
 msgid "{line} · click to keep the real text"
@@ -7969,6 +8018,9 @@ msgstr ""
 msgid "{name}, {total} connected, {needing} need to reconnect."
 msgstr ""
 
+msgid "{now} of {total}"
+msgstr ""
+
 msgid "{n} account connected"
 msgid_plural "{n} accounts connected"
 msgstr[0] ""
@@ -8091,6 +8143,11 @@ msgstr ""
 msgid "{n} of {m}"
 msgstr ""
 
+msgid "{n} pause cut"
+msgid_plural "{n} pauses cut"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "{n} percent"
 msgstr ""
 
@@ -8161,6 +8218,11 @@ msgstr ""
 
 msgid "{n} tool is set differently from its default. Resetting puts every tool back to its default: tools that change something run without asking, and starting a recording asks first."
 msgid_plural "{n} tools are set differently from their defaults. Resetting puts every tool back to its default: tools that change something run without asking, and starting a recording asks first."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} turn"
+msgid_plural "{n} turns"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -9568,7 +9630,19 @@ msgid "Imported"
 msgstr ""
 
 msgctxt "editor shortcut"
+msgid "Add a marker"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "Back {secs} s, pause, forward {secs} s"
+msgstr ""
+
+msgctxt "editor shortcut"
 msgid "Cut"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "Cut the selection"
 msgstr ""
 
 msgctxt "editor shortcut"
@@ -9588,7 +9662,11 @@ msgid "Loop"
 msgstr ""
 
 msgctxt "editor shortcut"
-msgid "Marker"
+msgid "One frame"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "One second"
 msgstr ""
 
 msgctxt "editor shortcut"
@@ -9604,7 +9682,19 @@ msgid "Play"
 msgstr ""
 
 msgctxt "editor shortcut"
+msgid "Play and pause"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "Redo"
+msgstr ""
+
+msgctxt "editor shortcut"
 msgid "Restore"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "Restore a cut"
 msgstr ""
 
 msgctxt "editor shortcut"
@@ -9612,7 +9702,11 @@ msgid "Second"
 msgstr ""
 
 msgctxt "editor shortcut"
-msgid "Shuttle"
+msgid "Set the In point"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "Set the Out point"
 msgstr ""
 
 msgctxt "editor shortcut"
@@ -9620,7 +9714,19 @@ msgid "Snapping"
 msgstr ""
 
 msgctxt "editor shortcut"
+msgid "Snapping on or off"
+msgstr ""
+
+msgctxt "editor shortcut"
 msgid "Split"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "This list"
+msgstr ""
+
+msgctxt "editor shortcut"
+msgid "Undo"
 msgstr ""
 
 msgctxt "editor shortcut"
@@ -11533,6 +11639,30 @@ msgstr ""
 
 msgctxt "sound entry"
 msgid "[unclear]"
+msgstr ""
+
+msgctxt "speaker colour"
+msgid "Amber"
+msgstr ""
+
+msgctxt "speaker colour"
+msgid "Blue"
+msgstr ""
+
+msgctxt "speaker colour"
+msgid "Green"
+msgstr ""
+
+msgctxt "speaker colour"
+msgid "Pink"
+msgstr ""
+
+msgctxt "speaker colour"
+msgid "Sky"
+msgstr ""
+
+msgctxt "speaker colour"
+msgid "Violet"
 msgstr ""
 
 msgctxt "speech model"

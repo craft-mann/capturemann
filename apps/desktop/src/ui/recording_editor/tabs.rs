@@ -68,10 +68,10 @@ impl Inspector {
         Inspector::Output,
     ];
 
-    /// The rail of an audio recording (board `set="audio"`, 6 tabs).
-    pub const AUDIO: [Inspector; 6] = [
+    /// The rail of an audio recording: the transcript is the main column of the page (AU-1,
+    /// 0.3.8) and no longer a tab, so the panel beside it has five.
+    pub const AUDIO: [Inspector; 5] = [
         Inspector::Speed,
-        Inspector::Transcript,
         Inspector::Speakers,
         Inspector::Report,
         Inspector::Suggestions,
@@ -715,21 +715,16 @@ mod tests {
         assert_distinct(&Inspector::VIDEO);
     }
 
-    /// UiInspectorTabs `set="audio"`: Speed, Transcript, Speakers, Report, Suggestions, Output.
+    /// AU-1: the audio rail is Speed, Speakers, Report, Suggestions, Output; the transcript is the
+    /// main column of the page, not a tab.
     #[test]
-    fn six_audio_tabs_in_the_boards_order() {
+    fn five_audio_tabs_and_the_transcript_is_the_page() {
         let names: Vec<_> = Inspector::AUDIO.iter().map(|t| t.label()).collect();
         assert_eq!(
             names,
-            [
-                "Speed",
-                "Transcript",
-                "Speakers",
-                "Report",
-                "Suggestions",
-                "Output"
-            ]
+            ["Speed", "Speakers", "Report", "Suggestions", "Output"]
         );
+        assert!(!Inspector::AUDIO.contains(&Inspector::Transcript));
         assert_distinct(&Inspector::AUDIO);
         assert_eq!(Inspector::set(true), &Inspector::AUDIO);
         assert_eq!(Inspector::set(false), &Inspector::VIDEO);
@@ -744,9 +739,9 @@ mod tests {
         ] {
             assert!(!Inspector::AUDIO.contains(&gone));
         }
-        assert!(Inspector::ALL
-            .iter()
-            .all(|t| Inspector::VIDEO.contains(t) || Inspector::AUDIO.contains(t)));
+        assert!(Inspector::ALL.iter().all(|t| *t == Inspector::Transcript
+            || Inspector::VIDEO.contains(t)
+            || Inspector::AUDIO.contains(t)));
     }
 
     /// V4: the wide tabs are the text editors: captions, transcript, speakers and report.

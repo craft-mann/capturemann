@@ -307,6 +307,7 @@ impl RecordingEditor {
             (FieldId::Rename, TextFieldEvent::Escaped) => {
                 self.vp.renaming = None;
                 self.vp.rename_error = None;
+                self.voice_ui.naming = None;
                 cx.notify();
             }
             (FieldId::Rename, TextFieldEvent::Changed(_)) => {
@@ -401,6 +402,7 @@ impl RecordingEditor {
     pub(super) fn speaker_start_rename(&mut self, id: u32, cx: &mut Context<Self>) {
         let Some(s) = self.session() else { return };
         let name = s.voice.name_of(id);
+        self.voice_ui.naming = None;
         self.vp.renaming = Some(id);
         self.vp.rename_error = None;
         self.vp.merging = None;
@@ -412,6 +414,10 @@ impl RecordingEditor {
 
     /// Enter in the rename field: `set_speakers { rename }`.
     pub(super) fn speaker_commit_rename(&mut self, id: u32, cx: &mut Context<Self>) {
+        // The colour picked in "Name this speaker" goes with the name (AU-3).
+        if let Some(n) = self.voice_ui.naming.filter(|n| n.speaker == id) {
+            self.naming_apply_colour(id, n.slot, cx);
+        }
         let typed = self.vp.rename.read(cx).text().to_owned();
         let Some(s) = self.session() else { return };
         match rules::checked_name(&typed, id, &s.voice.speakers) {
@@ -421,11 +427,13 @@ impl RecordingEditor {
             }
             Ok(None) => {
                 self.vp.renaming = None;
+                self.voice_ui.naming = None;
                 cx.notify();
             }
             Ok(Some(name)) => {
                 self.vp.renaming = None;
                 self.vp.rename_error = None;
+                self.voice_ui.naming = None;
                 self.speakers_apply(vec![(id, name)], Vec::new(), cx);
             }
         }

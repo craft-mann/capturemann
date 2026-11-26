@@ -11,17 +11,22 @@
 
 use std::time::Instant;
 
-use cm_i18n::{tr, tr_ctx};
-use gpui::{div, prelude::*, px, AnyElement, Context, FontWeight, Role, SharedString, Stateful};
+use cm_i18n::{tr, tr_ctx, trn};
+use gpui::{
+    div, prelude::*, px, AnyElement, Context, FontWeight, HighlightStyle, InteractiveText, Role,
+    SharedString, Stateful, StyledText,
+};
 
-use super::audio_view::{avatar, speakers_label};
+use super::audio_view::{avatar, speakers_label, Naming};
 use super::tabs::{hint, Inspector};
 use super::{RecordingEditor, Session};
-use crate::ai::caption_view::{follow_allowed, follow_target};
+use crate::ai::caption_view::follow_target;
 use crate::ai::client::CaptionFormat;
+use crate::recedit::transcript_view::{
+    self as tv, colour_names, follow_texts, naming_texts, Follow, Shade,
+};
 use crate::recedit::voice::{
-    self, clock, language_name, line_at, row_of_line, speaker_colour, speaker_index,
-    translate_choices, Row,
+    self, clock, language_name, speaker_colour, translate_choices, turns_of_speaker, Row,
 };
 use crate::theme::{scale, type_scale, Theme};
 use crate::ui::components::{
@@ -128,12 +133,16 @@ impl RecordingEditor {
         let (lines, turns, rows) = self.voice_turns(s);
         let sound_rows = self.sound_rows(s, &lines);
         let playhead = s.model.playhead;
-        let active = line_at(&lines, playhead);
+        let live_turn = voice::turn_at(&turns, playhead);
+        let follow = if ui.follow_off.get() {
+            Follow::Off
+        } else {
+            Follow::On
+        };
 
-        // ---- following the playhead (not right after a manual scroll)
-        let since = ui.last_manual.get().map(|at: Instant| at.elapsed());
-        if let Some(i) = active.and_then(|l| row_of_line(&rows, &turns, l)) {
-            if follow_allowed(since, false) {
+        // ---- following the playhead (AU-2): until the user scrolls by hand
+        if let Some(i) = live_turn.and_then(|ti| rows.iter().position(|r| *r == Row::Turn(ti))) {
+            if follow == Follow::On {
                 if let Some(r) = follow_target(Some(i), ui.followed.get()) {
                     ui.scroll.scroll_to_item(r);
                     ui.followed.set(Some(r));
@@ -149,7 +158,7 @@ impl RecordingEditor {
         let sub = [
             (!own_language.is_empty()).then(|| language_name(&own_language)),
             speakers_label(n_speakers),
-            Some(tr!("click a time to jump there")),
+            Some(trn!("{n} turn", "{n} turns", turns.len())),
         ]
         .into_iter()
         .flatten()
@@ -189,6 +198,7 @@ impl RecordingEditor {
                     ),
             )
             .child(switcher)
+            .child(self.follow_row(t, follow, s.model.playing, cx))
             .children(
                 ui.translate_open
                     .then(|| self.translate_chooser(t, s, &own_language, cx)),
@@ -201,6 +211,7 @@ impl RecordingEditor {
             );
 
         // ---- the rows
+        let out = s.model.output_map();
         let list_rows: Vec<AnyElement> = rows
             .iter()
             .enumerate()
@@ -212,7 +223,8 @@ impl RecordingEditor {
                 Row::Sound(i) => self.sound_row(t, s, ri, &sound_rows[*i], cx),
                 Row::Turn(i) => {
                     let turn = &turns[*i];
-                    self.turn_row(t, s, ri, turn, &lines, active, cx)
+                    let live = live_turn == Some(*i);
+                    self.turn_row(t, s, ri, turn, &lines, live, &out, cx)
                 }
             })
             .collect();
@@ -232,9 +244,11 @@ impl RecordingEditor {
         } else {
             list
         };
-        let last_manual = ui.last_manual.clone();
+        // A wheel or trackpad scroll over the list is the user's: following stops (AU-2).
+        let (last_manual, follow_off) = (ui.last_manual.clone(), ui.follow_off.clone());
         let list = fill_scroll(t, &ui.scroll, list, move || {
-            last_manual.set(Some(Instant::now()))
+            last_manual.set(Some(Instant::now()));
+            follow_off.set(true);
         });
 
         // ---- footer: copies and the Speaker names switch
@@ -685,8 +699,82 @@ impl RecordingEditor {
             .into_any_element()
     }
 
-    /// One turn: the avatar, the name and the time chip (a click seeks), the "overlap" chip, and
-    /// the lines (a click on a line seeks to it; the one under the playhead is highlighted).
+    /// "Following playback" and the hint under the language switcher (AU-2); a click on the chip
+    /// that says "Follow playback" follows again.
+    fn follow_row(
+        &self,
+        t: &Theme,
+        follow: Follow,
+        playing: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let texts = follow_texts(follow, playing);
+        let chip = texts.chip.map(|label| {
+            let c = div()
+                .id("re-follow-chip")
+                .role(if texts.chip_resumes {
+                    Role::Button
+                } else {
+                    Role::Status
+                })
+                .aria_label(SharedString::from(label.clone()))
+                .h(px(26.))
+                .px(px(10.))
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(6.))
+                .rounded(px(scale::RADIUS_PILL))
+                .border_1()
+                .border_color(rgba_of(t.border))
+                .bg(rgba_of(t.ground))
+                .text_size(px(type_scale::CAPTION))
+                .text_color(rgba_of(t.text_2))
+                .child(
+                    div()
+                        .size(px(6.))
+                        .rounded(px(3.))
+                        .bg(rgba_of(if texts.chip_resumes { t.mist } else { t.text })),
+                )
+                .child(SharedString::from(label));
+            if texts.chip_resumes {
+                let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+                c.focusable()
+                    .tab_stop(true)
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(hover))
+                    .focus_visible(move |s| s.border_color(focus))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.voice_ui.follow_off.set(false);
+                        this.voice_ui.followed.set(None);
+                        cx.notify();
+                    }))
+                    .into_any_element()
+            } else {
+                c.into_any_element()
+            }
+        });
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(10.))
+            .children(chip)
+            .child(
+                div()
+                    .min_w(px(0.))
+                    .text_size(px(type_scale::CAPTION))
+                    .text_color(rgba_of(t.mist))
+                    .child(label_fill(SharedString::from(texts.hint))),
+            )
+            .into_any_element()
+    }
+
+    /// One turn (AU-2, AU-3): the avatar and the name in the speaker's colour, the start time (a
+    /// click jumps there), "Name this speaker" while the name is the generic one, and the words
+    /// as one paragraph. The playing turn has the speaker's colour on its edge; its played
+    /// words are bright, the word being said is marked and the rest is dimmer; a click on a word
+    /// plays from there. The time shown is the time on the output, so it moves with the cuts.
     #[allow(clippy::too_many_arguments)]
     fn turn_row(
         &self,
@@ -695,21 +783,23 @@ impl RecordingEditor {
         row: usize,
         turn: &voice::Turn,
         lines: &[cm_ai::caption::CaptionLine],
-        active: Option<usize>,
+        live: bool,
+        out: &crate::recedit::model::OutputMap,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let live = active.is_some_and(|a| turn.lines.contains(&a));
-        let who = turn
-            .speaker
-            .map(|id| (s.voice.name_of(id), speaker_index(&s.voice.speakers, id)));
+        let who = turn.speaker.map(|id| (id, s.voice.name_of(id)));
+        let colour = turn.speaker.map_or(t.mist, |id| s.voice.colour_of(id));
         let start = turn.start;
+        let shown_time = clock(out.of(start));
         let time = div()
             .id(SharedString::from(format!("re-turn-time-{row}")))
             .role(Role::Button)
             .aria_label(SharedString::from(tr!(
                 "Jump to {time}",
-                time = clock(start)
+                time = shown_time.clone()
             )))
+            .focusable()
+            .tab_stop(true)
             .mono()
             .tnum()
             .text_size(px(12.5))
@@ -719,24 +809,49 @@ impl RecordingEditor {
                 let c = rgba_of(t.text);
                 move |st| st.text_color(c)
             })
-            .child(SharedString::from(clock(start)))
+            .focus_visible({
+                let c = rgba_of(t.text);
+                move |st| st.text_color(c)
+            })
+            .child(SharedString::from(shown_time))
             .on_click(cx.listener(move |this, _, _, cx| this.voice_seek(start, cx)));
+        let generic = who
+            .as_ref()
+            .is_some_and(|(_, name)| name.starts_with("Speaker "));
+        let name_link = who.as_ref().filter(|_| generic).map(|(id, _)| {
+            let (id, slot) = (*id, s.voice.slot_of(*id));
+            let (hover, focus) = (rgba_of(t.text), rgba_of(t.text));
+            div()
+                .id(SharedString::from(format!("re-name-speaker-{row}")))
+                .role(Role::Button)
+                .aria_label(naming_texts(0).link)
+                .focusable()
+                .tab_stop(true)
+                .text_size(px(12.))
+                .text_color(rgba_of(t.agent))
+                .cursor_pointer()
+                .hover(move |st| st.text_color(hover))
+                .focus_visible(move |st| st.text_color(focus))
+                .child(SharedString::from(naming_texts(0).link))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.naming_open(id, slot, row, cx);
+                    let focus = this.vp.rename.read(cx).focus.clone();
+                    window.focus(&focus, cx);
+                }))
+        });
         let head = div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(10.))
-            .children(who.as_ref().map(|(name, ix)| {
-                let c = speaker_colour(*ix);
+            .children(who.as_ref().map(|(_, name)| {
                 div()
                     .text_size(px(type_scale::UI))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(rgba_of(if name.starts_with("Speaker ") {
-                        c
-                    } else {
-                        t.text
-                    }))
+                    .text_color(rgba_of(if generic { colour } else { t.text }))
                     .child(SharedString::from(name.clone()))
             }))
+            .children(name_link)
             .child(time)
             .children(turn.overlap.then(|| {
                 div()
@@ -750,26 +865,60 @@ impl RecordingEditor {
                     .text_color(rgba_of(t.warning))
                     .child(tr_ctx!("transcript turn", "overlap"))
             }));
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(2.))
-            .children(turn.lines.iter().map(|&li| {
-                let line = &lines[li];
-                let is_active = active == Some(li);
-                let at = line.start;
-                div()
-                    .id(SharedString::from(format!("re-line-{row}-{li}")))
-                    .role(Role::Button)
-                    .aria_label(SharedString::from(line.text.clone()))
-                    .text_size(px(14.5))
-                    .line_height(px(22.))
-                    .text_color(rgba_of(if is_active { t.text } else { t.text_2 }))
-                    .cursor_pointer()
-                    .child(SharedString::from(line.text.replace('\n', " ")))
-                    .on_click(cx.listener(move |this, _, _, cx| this.voice_seek(at, cx)))
-            }));
-        let avatar_el = who.map(|(name, ix)| avatar(t, &name, speaker_colour(ix), 28.));
+        // The words: the transcript's own timing belongs to the original language only.
+        let no_words: &[cm_ai::transcribe::Word] = &[];
+        let words = if self.voice_ui.lang.is_some() {
+            no_words
+        } else {
+            &self.ai.words
+        };
+        let tt = tv::turn_text(lines, &turn.lines, words);
+        let along = live
+            .then(|| tv::read_along(&tt, (turn.start, turn.end), s.model.playhead))
+            .flatten();
+        let live = along.is_some();
+        let hsla = |c: crate::theme::Color| gpui::Hsla::from(rgba_of(c));
+        let mut styled = StyledText::new(SharedString::from(tt.text.clone()));
+        if let Some(a) = &along {
+            styled = styled.with_highlights(tv::shades(tt.text.len(), a).into_iter().map(
+                |(range, shade)| {
+                    let style = match shade {
+                        Shade::Played => HighlightStyle {
+                            color: Some(hsla(t.text)),
+                            ..Default::default()
+                        },
+                        Shade::Current => HighlightStyle {
+                            color: Some(hsla(t.text)),
+                            background_color: Some(hsla(colour.with_alpha(42))),
+                            ..Default::default()
+                        },
+                        Shade::Ahead => HighlightStyle {
+                            color: Some(hsla(t.mist)),
+                            ..Default::default()
+                        },
+                    };
+                    (range, style)
+                },
+            ));
+        }
+        let ranges: Vec<std::ops::Range<usize>> =
+            tt.clicks.iter().map(|(r, _)| r.clone()).collect();
+        let times: Vec<cm_core::MediaTime> = tt.clicks.iter().map(|(_, at)| *at).collect();
+        let entity = cx.entity();
+        let paragraph =
+            InteractiveText::new(SharedString::from(format!("re-turn-text-{row}")), styled)
+                .on_click(ranges, move |ix, _window, cx| {
+                    let Some(at) = times.get(ix).copied() else {
+                        return;
+                    };
+                    entity.update(cx, |this, cx| this.voice_play_from(at, cx));
+                });
+        let naming = self
+            .voice_ui
+            .naming
+            .filter(|n| n.row == row && self.vp.renaming == Some(n.speaker))
+            .map(|n| self.naming_popover(t, s, n, cx));
+        let avatar_el = who.as_ref().map(|(_, name)| avatar(t, name, colour, 28.));
         div()
             .id(SharedString::from(format!("re-turn-{row}")))
             .role(Role::ListItem)
@@ -779,9 +928,9 @@ impl RecordingEditor {
             .gap(px(12.))
             .border_b_1()
             .border_color(rgba_of(t.row_divider()))
-            .border_l_2()
+            .border_l(px(3.))
             .border_color(if live {
-                rgba_of(t.text)
+                rgba_of(colour)
             } else {
                 gpui::transparent_black().into()
             })
@@ -795,9 +944,201 @@ impl RecordingEditor {
                     .flex_col()
                     .gap(px(4.))
                     .child(head)
-                    .child(body),
+                    .children(naming)
+                    .child(
+                        div()
+                            .text_size(px(14.5))
+                            .line_height(px(22.))
+                            .text_color(rgba_of(if live { t.mist } else { t.text_2 }))
+                            .cursor_pointer()
+                            .child(paragraph),
+                    ),
             )
             .into_any_element()
+    }
+
+    /// Plays from `at` (a click on a word): the transcript follows again from there.
+    pub(super) fn voice_play_from(&mut self, at: cm_core::MediaTime, cx: &mut Context<Self>) {
+        self.voice_ui.follow_off.set(false);
+        self.voice_ui.followed.set(None);
+        if let Some(s) = self.session() {
+            s.model.seek(at);
+            s.model.playing = true;
+            s.pacer.stop();
+            s.geom.reveal(at);
+        }
+        cx.notify();
+    }
+
+    /// "Name this speaker": the field, the six colours, what a rename does and Cancel and Save
+    /// (AU-3). Saving is `set_speakers` with a rename, the same action an agent uses.
+    fn naming_popover(
+        &self,
+        t: &Theme,
+        s: &Session,
+        n: Naming,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (_, turns, _) = self.voice_turns(s);
+        let texts = naming_texts(turns_of_speaker(&turns, n.speaker));
+        let names = colour_names();
+        let swatches = (0..voice::SPEAKER_SLOTS).map(|slot| {
+            let on = slot == n.slot;
+            let c = speaker_colour(slot);
+            let focus = rgba_of(t.text);
+            div()
+                .id(SharedString::from(format!("re-naming-colour-{slot}")))
+                .role(Role::RadioButton)
+                .aria_label(SharedString::from(names[slot].clone()))
+                .aria_toggled(if on {
+                    gpui::Toggled::True
+                } else {
+                    gpui::Toggled::False
+                })
+                .focusable()
+                .tab_stop(true)
+                .size(px(22.))
+                .flex_none()
+                .rounded(px(11.))
+                .border_2()
+                .border_color(if on {
+                    rgba_of(t.text)
+                } else {
+                    gpui::transparent_black().into()
+                })
+                .cursor_pointer()
+                .focus_visible(move |st| st.border_color(focus))
+                .child(div().size_full().rounded(px(11.)).bg(rgba_of(c)))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(n) = this.voice_ui.naming.as_mut() {
+                        n.slot = slot;
+                    }
+                    cx.notify();
+                }))
+        });
+        let error = self.vp.rename_error.map(|e| {
+            div()
+                .text_size(px(type_scale::CAPTION))
+                .text_color(rgba_of(t.warning))
+                .child(match e {
+                    crate::recedit::voice_panels::NameError::Empty => tr!("Type a name."),
+                    crate::recedit::voice_panels::NameError::TooLong => {
+                        tr!("Use 60 characters or fewer.")
+                    }
+                    crate::recedit::voice_panels::NameError::Taken => {
+                        tr!("Another speaker already has that name.")
+                    }
+                })
+        });
+        let id = n.speaker;
+        div()
+            .id("re-naming")
+            .role(Role::Group)
+            .aria_label(SharedString::from(texts.heading.clone()))
+            .max_w(px(340.))
+            .p(px(12.))
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .rounded(px(scale::RADIUS_MD))
+            .border_1()
+            .border_color(rgba_of(t.border))
+            .bg(rgba_of(t.ground))
+            .child(
+                div()
+                    .text_size(px(type_scale::CAPTION))
+                    .text_color(rgba_of(t.text_2))
+                    .child(SharedString::from(texts.heading)),
+            )
+            .child(self.vp.rename.clone())
+            .children(error)
+            .child(div().flex().items_center().gap(px(8.)).children(swatches))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .id("re-naming-count")
+                            .role(Role::Status)
+                            .flex_1()
+                            .min_w(px(0.))
+                            .text_size(px(type_scale::CAPTION))
+                            .text_color(rgba_of(t.mist))
+                            .child(label_fill(SharedString::from(texts.renames))),
+                    )
+                    .child(
+                        button_with_icon(
+                            t,
+                            "re-naming-cancel",
+                            tr_ctx!("button", "Cancel"),
+                            ButtonKind::Secondary,
+                            None,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.naming_cancel(cx))),
+                    )
+                    .child(
+                        button_with_icon(
+                            t,
+                            "re-naming-save",
+                            tr_ctx!("button", "Save"),
+                            ButtonKind::Primary,
+                            None,
+                        )
+                        .on_click(
+                            cx.listener(move |this, _, _, cx| this.speaker_commit_rename(id, cx)),
+                        ),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// Opens "Name this speaker" under the turn `row`, with an empty field and the speaker's
+    /// colour picked.
+    pub(super) fn naming_open(
+        &mut self,
+        speaker: u32,
+        slot: usize,
+        row: usize,
+        cx: &mut Context<Self>,
+    ) {
+        self.speaker_start_rename(speaker, cx);
+        self.vp.rename.update(cx, |f, cx| {
+            f.load("", crate::ui::text_field::CaretAt::End, cx)
+        });
+        self.voice_ui.naming = Some(Naming { speaker, slot, row });
+        cx.notify();
+    }
+
+    /// Cancel and Esc.
+    pub(super) fn naming_cancel(&mut self, cx: &mut Context<Self>) {
+        self.voice_ui.naming = None;
+        self.vp.renaming = None;
+        self.vp.rename_error = None;
+        cx.notify();
+    }
+
+    /// The colour chosen when naming: kept for this recording as an app-only view setting (no
+    /// tool; the names themselves go through `set_speakers`).
+    pub(super) fn naming_apply_colour(
+        &mut self,
+        speaker: u32,
+        slot: usize,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self.id.clone() else { return };
+        let Some(s) = self.session() else { return };
+        s.voice.set_slot(speaker, slot);
+        let slots = s.voice.colour_slots.clone();
+        let current = self.app.read(cx).backend.settings.snapshot();
+        let value = voice::colours_into_setting(&current, &id, &slots);
+        let app = self.app.clone();
+        cx.defer(move |cx| {
+            crate::ui::app::set_setting(&app, voice::SETTING_SPEAKER_COLOURS, value, cx)
+        });
+        cx.notify();
     }
 
     /// One sound entry (M2i): the speaker heard over it and the time chip like a turn, the
@@ -812,7 +1153,7 @@ impl RecordingEditor {
     ) -> AnyElement {
         let who = sound
             .speaker
-            .map(|id| (s.voice.name_of(id), speaker_index(&s.voice.speakers, id)));
+            .map(|id| (s.voice.name_of(id), s.voice.slot_of(id)));
         let start = sound.start;
         let text = crate::ai::sounds::label(sound.kind);
         div()

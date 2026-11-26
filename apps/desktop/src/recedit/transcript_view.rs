@@ -14,6 +14,7 @@ use std::ops::Range;
 use cm_ai::caption::CaptionLine;
 use cm_ai::transcribe::Word;
 use cm_core::MediaTime;
+use cm_i18n::{tr, tr_ctx, trn};
 
 use super::voice::mid;
 
@@ -231,6 +232,68 @@ impl Follow {
     }
 }
 
+/// The words over the transcript while it is read (AU-2): the chip that says the view follows
+/// playback, and the hint beside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FollowTexts {
+    /// "Following playback" while it is playing and following, "Follow playback" (a button) after
+    /// the user scrolled away while it plays, nothing while it is stopped.
+    pub chip: Option<String>,
+    /// Whether the chip is a button that resumes following.
+    pub chip_resumes: bool,
+    pub hint: String,
+}
+
+pub fn follow_texts(follow: Follow, playing: bool) -> FollowTexts {
+    match (playing, follow) {
+        (true, Follow::On) => FollowTexts {
+            chip: Some(tr!("Following playback")),
+            chip_resumes: false,
+            hint: tr!("Scroll to stop following \u{00B7} click a word to play from there"),
+        },
+        (true, Follow::Off) => FollowTexts {
+            chip: Some(tr!("Follow playback")),
+            chip_resumes: true,
+            hint: tr!("Click a word to play from there"),
+        },
+        (false, _) => FollowTexts {
+            chip: None,
+            chip_resumes: false,
+            hint: tr!("Click a word to play from there"),
+        },
+    }
+}
+
+/// The names of the six speaker colours, in the order of the palette (the swatches' accessible
+/// names).
+pub fn colour_names() -> [String; 6] {
+    [
+        tr_ctx!("speaker colour", "Blue"),
+        tr_ctx!("speaker colour", "Green"),
+        tr_ctx!("speaker colour", "Amber"),
+        tr_ctx!("speaker colour", "Pink"),
+        tr_ctx!("speaker colour", "Violet"),
+        tr_ctx!("speaker colour", "Sky"),
+    ]
+}
+
+/// The words of "Name this speaker" (AU-3): what a rename does, counted in turns.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamingTexts {
+    pub link: String,
+    pub heading: String,
+    /// "Renames 41 turns".
+    pub renames: String,
+}
+
+pub fn naming_texts(turns: usize) -> NamingTexts {
+    NamingTexts {
+        link: tr!("Name this speaker"),
+        heading: tr!("Name this speaker"),
+        renames: trn!("Renames {n} turn", "Renames {n} turns", turns),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -385,5 +448,32 @@ mod tests {
     fn tokens_split_at_white_space_only() {
         assert_eq!(tokens("a  b\u{2019}c d"), vec![0..1, 3..8, 9..10]);
         assert!(tokens("   ").is_empty());
+    }
+
+    /// AU-2: the chip says "Following playback" only while it plays and follows, offers to follow
+    /// again after a scroll, and is gone while stopped.
+    #[test]
+    fn the_follow_chip_and_its_hint() {
+        let on = follow_texts(Follow::On, true);
+        assert_eq!(on.chip.as_deref(), Some("Following playback"));
+        assert!(!on.chip_resumes);
+        assert!(on.hint.starts_with("Scroll to stop following"));
+        let off = follow_texts(Follow::Off, true);
+        assert_eq!(off.chip.as_deref(), Some("Follow playback"));
+        assert!(off.chip_resumes);
+        let stopped = follow_texts(Follow::On, false);
+        assert_eq!(stopped.chip, None);
+        assert_eq!(stopped.hint, "Click a word to play from there");
+    }
+
+    /// AU-3: "Renames 41 turns", and the singular.
+    #[test]
+    fn naming_says_how_many_turns_it_renames() {
+        assert_eq!(naming_texts(41).renames, "Renames 41 turns");
+        assert_eq!(naming_texts(1).renames, "Renames 1 turn");
+        assert_eq!(naming_texts(2).heading, "Name this speaker");
+        let names = colour_names();
+        assert_eq!(names[0], "Blue");
+        assert_eq!(names[5], "Sky");
     }
 }

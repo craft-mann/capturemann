@@ -10,11 +10,15 @@
 
 mod ai_cards;
 #[cfg(test)]
+mod audio_states_tests;
+#[cfg(test)]
 mod audio_tests;
 mod audio_view;
 mod caption_panel;
 mod export_sheet;
 mod panels;
+mod pause_bar;
+mod player_row;
 mod report_left;
 pub(crate) use report_tab::template_name as report_template_name;
 mod report_tab;
@@ -785,6 +789,10 @@ impl RecordingEditor {
     }
 
     fn run(&mut self, cmd: Cmd, cx: &mut Context<Self>) {
+        // Play: the transcript follows the playhead again (AU-2).
+        if cmd == Cmd::PlayPause {
+            self.voice_ui.follow_off.set(false);
+        }
         let Some(s) = self.session() else { return };
         if cmd == Cmd::PlayPause && !s.model.playing && s.model.playhead >= s.model.list.end {
             s.model.seek(s.model.list.start);
@@ -1000,6 +1008,19 @@ impl RecordingEditor {
             return;
         }
         if self.session().is_some_and(|s| s.voice.audio) {
+            // AU-4: while the pause review is open it has Space, Tab, Enter and Esc, and after
+            // it Undo takes back what the review cut.
+            if self.review_key(&k.key, secondary, k.modifiers.shift, cx) {
+                cx.stop_propagation();
+                return;
+            }
+            // AU-5: "?" opens the list of keys.
+            if k.key == "?" || (k.key == "/" && k.modifiers.shift) {
+                self.voice_ui.shortcuts_open = !self.voice_ui.shortcuts_open;
+                cx.stop_propagation();
+                cx.notify();
+                return;
+            }
             let playing = self.session().is_some_and(|s| s.model.playing);
             match crate::recedit::voice::audio_key(
                 &k.key,

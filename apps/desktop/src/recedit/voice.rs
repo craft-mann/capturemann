@@ -487,6 +487,56 @@ impl Wave {
     }
 }
 
+/// AU-3: the speaker the microphone track belongs to, for the Mic lane's label (the name alone,
+/// never the device and never "'s mic"). With one speaker it is that speaker. With several it is
+/// the one whose speech is loudest on the microphone compared with the call (system) track, over
+/// everything that speaker said, by at least [`MIC_MARGIN`] of full scale on average; `None` when
+/// the tracks cannot tell (no system track to compare with, or nobody is clearly on the
+/// microphone), and the lane keeps its plain label.
+pub fn mic_owner(
+    speakers: &[Speaker],
+    segments: &[Segment],
+    mic: &Wave,
+    system: Option<&Wave>,
+) -> Option<u32> {
+    if let [only] = speakers {
+        return Some(only.id);
+    }
+    let system = system?;
+    let mean = |v: Vec<f32>| v.iter().sum::<f32>() / v.len().max(1) as f32;
+    // (speaker, the microphone's lead summed over the time, the time)
+    let mut score: Vec<(u32, f64, f64)> = Vec::new();
+    for seg in segments {
+        if seg.end <= seg.start {
+            continue;
+        }
+        let m = mean(mic.columns(seg.start, seg.end, 8));
+        let y = mean(system.columns(seg.start, seg.end, 8));
+        let weight = (seg.end - seg.start).as_secs_f64();
+        let add = f64::from(m - y) * weight;
+        match score.iter_mut().find(|(id, _, _)| *id == seg.speaker) {
+            Some((_, v, w)) => {
+                *v += add;
+                *w += weight;
+            }
+            None => score.push((seg.speaker, add, weight)),
+        }
+    }
+    let mut lead: Vec<(u32, f64)> = score
+        .into_iter()
+        .map(|(id, v, w)| (id, v / w.max(f64::EPSILON)))
+        .collect();
+    lead.sort_by(|a, b| b.1.total_cmp(&a.1));
+    // The microphone's owner leads, and leads the next speaker by a margin: when every speaker
+    // is about as loud on the microphone (a room, a shared microphone) nobody is named.
+    let (best, next) = (lead.first()?, lead.get(1).map_or(f64::MIN, |l| l.1));
+    (best.1 > MIC_MARGIN && best.1 - next > MIC_MARGIN).then_some(best.0)
+}
+
+/// How much louder (0 to 1 of full scale, on average) a speaker has to be on the microphone than
+/// on the call track, and than the next speaker is, to be named on the Mic lane.
+pub const MIC_MARGIN: f64 = 0.05;
+
 /// A bar's height in px for a peak: a quiet floor so silence is still a line, the rest scaled
 /// with a mild curve so speech does not all look the same.
 pub fn bar_height(peak: f32, max_h: f32) -> f32 {
@@ -1006,6 +1056,48 @@ mod tests {
         // No speakers at all: paragraphs by pause alone.
         let none = build_turns(&lines, &[], &[]);
         assert_eq!(none.len(), 2);
+    }
+
+    /// AU-3: the Mic lane is named after the speaker who is on the microphone: the one whose
+    /// words are loud there and quiet on the call track.
+    #[test]
+    fn the_mic_lane_belongs_to_the_speaker_loud_on_the_mic() {
+        let per = 1;
+        // 0-3 s: the mic is loud, the call quiet (speaker 1); 3-6 s: the other way round.
+        let mic = Wave {
+            per_sec: per,
+            peaks: vec![0.8, 0.8, 0.8, 0.05, 0.05, 0.05],
+        };
+        let sys = Wave {
+            per_sec: per,
+            peaks: vec![0.05, 0.05, 0.05, 0.7, 0.7, 0.7],
+        };
+        let speakers = vec![
+            Speaker {
+                id: 1,
+                name: "Du Fei Lian".into(),
+            },
+            Speaker {
+                id: 2,
+                name: "Speaker 2".into(),
+            },
+        ];
+        let seg = |a: i64, b: i64, s: u32| Segment {
+            start: t(a),
+            end: t(b),
+            speaker: s,
+            energy: 0.5,
+        };
+        let segments = vec![seg(0, 3_000, 1), seg(3_000, 6_000, 2)];
+        assert_eq!(mic_owner(&speakers, &segments, &mic, Some(&sys)), Some(1));
+        // Swap the tracks: the other speaker is on the mic.
+        assert_eq!(mic_owner(&speakers, &segments, &sys, Some(&mic)), Some(2));
+        // No call track to compare with and several speakers: the tracks cannot say.
+        assert_eq!(mic_owner(&speakers, &segments, &mic, None), None);
+        // One speaker owns the mic.
+        assert_eq!(mic_owner(&speakers[..1], &segments, &mic, None), Some(1));
+        // The same level on both: nobody is clearly on the mic.
+        assert_eq!(mic_owner(&speakers, &segments, &mic, Some(&mic)), None);
     }
 
     #[test]

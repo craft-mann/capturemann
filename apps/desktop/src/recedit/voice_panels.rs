@@ -36,6 +36,27 @@ pub fn talk_shares(speakers: &[Speaker], segments: &[Segment]) -> Vec<(u32, f32)
         .collect()
 }
 
+/// How long a speaker spoke: the sum of their segments.
+pub fn talk_time(segments: &[Segment], speaker: u32) -> MediaTime {
+    MediaTime::from_ticks(
+        segments
+            .iter()
+            .filter(|s| s.speaker == speaker)
+            .map(|s| (s.end.ticks() - s.start.ticks()).max(0))
+            .sum(),
+    )
+}
+
+/// What the Speakers panel says under each speaker (AU-3): the time they spoke and their share,
+/// `3:56 \u{B7} 64%`.
+pub fn share_label(time: MediaTime, fraction: f32) -> String {
+    format!(
+        "{} \u{00B7} {}%",
+        super::voice::clock(time),
+        percent(fraction)
+    )
+}
+
 /// A share as the whole percent the row shows (never "0%" for a speaker who did speak).
 pub fn percent(fraction: f32) -> u32 {
     if fraction <= 0.0 {
@@ -470,6 +491,30 @@ mod tests {
             speaker,
             energy: 0.0,
         }
+    }
+
+    /// AU-3: the Speakers panel lists each speaker's time and share.
+    #[test]
+    fn a_speaker_row_has_the_time_and_the_share() {
+        let tps = cm_core::TICKS_PER_SECOND;
+        let segs = [
+            seg(0, 236 * tps, 1),
+            seg(236 * tps, 370 * tps, 2),
+            seg(400 * tps, 410 * tps, 1),
+        ];
+        let speakers = [sp(1, "A"), sp(2, "B")];
+        assert_eq!(talk_time(&segs, 1), MediaTime::from_secs(246));
+        assert_eq!(talk_time(&segs, 9), MediaTime::ZERO);
+        let shares = talk_shares(&speakers, &segs);
+        assert_eq!(
+            share_label(talk_time(&segs, 1), shares[0].1),
+            "4:06 \u{B7} 65%"
+        );
+        assert_eq!(
+            share_label(talk_time(&segs, 2), shares[1].1),
+            "2:14 \u{B7} 35%"
+        );
+        assert_eq!(share_label(MediaTime::ZERO, 0.0), "0:00 \u{B7} 0%");
     }
 
     #[test]

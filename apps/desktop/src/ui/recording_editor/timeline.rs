@@ -23,7 +23,7 @@ use crate::ui::paint::{rgba_of, TextExt};
 /// Gap between the label column and the track area, px (the zoom lane uses the same).
 pub(super) const BODY_GAP: f32 = 12.0;
 /// Height of a toolbar button, px (R3: taller than the 32 px small button).
-const TOOL_H: f32 = 34.0;
+pub(super) const TOOL_H: f32 = 34.0;
 /// Spacing of the microphone bar's stripes, px.
 const STRIPE: f32 = 4.0;
 
@@ -106,6 +106,7 @@ impl RecordingEditor {
         label: Option<String>,
         enabled: bool,
         pressed: Option<bool>,
+        inline_key: bool,
     ) -> gpui::Stateful<gpui::Div> {
         let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
         let keys: Vec<String> = key.map(|k| vec![k.to_owned()]).unwrap_or_default();
@@ -144,7 +145,8 @@ impl RecordingEditor {
             .tooltip(crate::ui::tooltip::tip(tip_label, keys))
             .child(icon(glyph, 16., if is_on { t.text } else { t.text_2 }))
             .children(label)
-            .children(key.map(|k| {
+            // AU-5: the audio editor shows the key in the tooltip only, never twice.
+            .children(key.filter(|_| inline_key).map(|k| {
                 div()
                     .mono()
                     .text_size(px(11.))
@@ -160,6 +162,7 @@ impl RecordingEditor {
         enabled: bool,
         cmd: Cmd,
         t: &Theme,
+        inline_key: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (id, aria, glyph, tip_label, key) = spec;
@@ -173,6 +176,7 @@ impl RecordingEditor {
             None,
             enabled,
             None,
+            inline_key,
         );
         if enabled {
             b.on_click(cx.listener(move |this, _, _, cx| this.run(cmd, cx)))
@@ -188,6 +192,20 @@ impl RecordingEditor {
         t: &Theme,
         s: &Session,
         audio: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.toolbar_with(t, s, audio, Vec::new(), Vec::new(), cx)
+    }
+
+    /// [`Self::toolbar`] with the player row's own parts: `lead` goes before the tools (play and
+    /// the clock), `tail` after the zoom buttons (review and the shortcuts button).
+    pub(super) fn toolbar_with(
+        &self,
+        t: &Theme,
+        s: &Session,
+        audio: bool,
+        lead: Vec<AnyElement>,
+        tail: Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let m = &s.model;
@@ -215,6 +233,7 @@ impl RecordingEditor {
                 None,
                 enabled,
                 None,
+                true,
             );
             if enabled {
                 b.on_click(cx.listener(move |this, _, _, cx| this.run(cmd, cx)))
@@ -234,9 +253,10 @@ impl RecordingEditor {
             "magnet",
             tr_ctx!("timeline", "Snapping"),
             Some("N"),
-            Some(tr_ctx!("timeline", "Snap")),
+            (!audio).then(|| tr_ctx!("timeline", "Snap")),
             true,
             Some(m.snapping),
+            !audio,
         )
         .on_click(cx.listener(|this, _, _, cx| this.run(Cmd::ToggleSnap, cx)));
         let zoom_btn = |id: &'static str,
@@ -244,15 +264,25 @@ impl RecordingEditor {
                         glyph: &'static str,
                         f: f64,
                         cx: &mut Context<Self>| {
-            Self::tool_button(t, id, aria.clone(), glyph, aria, None, None, true, None).on_click(
-                cx.listener(move |this, _, _, cx| {
-                    if let Some(s) = this.session() {
-                        let head = s.model.playhead;
-                        crate::recedit::range::zoom_keeping_playhead(&mut s.geom, f, head);
-                    }
-                    cx.notify();
-                }),
+            Self::tool_button(
+                t,
+                id,
+                aria.clone(),
+                glyph,
+                aria,
+                None,
+                None,
+                true,
+                None,
+                true,
             )
+            .on_click(cx.listener(move |this, _, _, cx| {
+                if let Some(s) = this.session() {
+                    let head = s.model.playhead;
+                    crate::recedit::range::zoom_keeping_playhead(&mut s.geom, f, head);
+                }
+                cx.notify();
+            }))
         };
         let zoom_out = zoom_btn(
             "re-zoom-out",
@@ -293,6 +323,7 @@ impl RecordingEditor {
             .gap(px(2.))
             .px(px(12.))
             .py(px(8.))
+            .children(lead)
             .child(self.tool(
                 (
                     "re-in",
@@ -304,6 +335,7 @@ impl RecordingEditor {
                 true,
                 Cmd::SetIn,
                 t,
+                !audio,
                 cx,
             ))
             .child(self.tool(
@@ -317,6 +349,7 @@ impl RecordingEditor {
                 true,
                 Cmd::SetOut,
                 t,
+                !audio,
                 cx,
             ))
             .child(self.tool(
@@ -330,6 +363,7 @@ impl RecordingEditor {
                 true,
                 Cmd::Split,
                 t,
+                !audio,
                 cx,
             ))
             .child(self.tool(
@@ -343,6 +377,7 @@ impl RecordingEditor {
                 can_cut,
                 Cmd::Delete,
                 t,
+                !audio,
                 cx,
             ))
             .when(audio, |d| {
@@ -354,9 +389,10 @@ impl RecordingEditor {
                         "bookmark",
                         tr!("Add a marker at the playhead"),
                         Some("M"),
-                        Some(tr_ctx!("timeline", "Marker")),
+                        (!audio).then(|| tr_ctx!("timeline", "Marker")),
                         true,
                         None,
+                        !audio,
                     )
                     .on_click(cx.listener(|this, _, _, cx| this.add_marker_here(cx))),
                 )
@@ -372,6 +408,7 @@ impl RecordingEditor {
                 can_restore,
                 Cmd::Restore,
                 t,
+                !audio,
                 cx,
             ))
             .child(divider())
@@ -383,6 +420,7 @@ impl RecordingEditor {
             .children(zoom_note)
             .child(zoom_out)
             .child(zoom_in)
+            .children(tail)
             .into_any_element()
     }
 

@@ -341,3 +341,108 @@ fn tracks_still_add_up() {
     assert_eq!(none.samples.len(), 2 * RATE as usize);
     assert!(none.samples.iter().all(|v| *v == 0.0));
 }
+
+/// AU-4: a cut is joined by a crossfade that makes the output no longer or shorter, leaves the
+/// audio away from the join as it was, and does not dip at the join when both sides are the same
+/// (a join of identical material is not heard); with the crossfade off there is the old short
+/// dip at the join.
+#[test]
+fn au4_a_cut_is_crossfaded_without_changing_the_length_or_the_audio_away_from_it() {
+    let dc = vec![0.5_f32; 4 * RATE as usize];
+    let l = list(4, &[]).cut(&[Span::new(secs(1), secs(2))]).unwrap();
+    let tl = l.timeline();
+    let out = render_track(&track(&dc, 1), &[], &tl, &mono_params()).unwrap();
+    assert_eq!(out.len(), 3 * RATE as usize);
+    let join = RATE as usize;
+    // The whole crossfade (12 ms) around the join stays at the level: no dip, no bump.
+    let half = (RATE as usize * 12 / 1000) / 2;
+    for (i, v) in out[join - half - 4..join + half + 4].iter().enumerate() {
+        assert!((v - 0.5).abs() < 1e-3, "frame {i} of the join is {v}");
+    }
+    // Without it the join dips to silence (the 2 ms fade out and in).
+    let off = MixParams {
+        join_crossfade_ms: 0.0,
+        ..mono_params()
+    };
+    let dip = render_track(&track(&dc, 1), &[], &tl, &off).unwrap();
+    assert!(
+        dip[join - 1] < 0.05 && dip[join] < 0.05,
+        "{} {}",
+        dip[join - 1],
+        dip[join]
+    );
+    // Away from the join nothing differs from the version without the crossfade.
+    for i in (100..join - 2 * half).chain(join + 2 * half..out.len() - 100) {
+        assert_eq!(out[i], dip[i], "frame {i}");
+    }
+}
+
+/// AU-4: the two ends of a cut fade over each other: before the join the first side is heard
+/// and fades out, after it the second side is heard and has faded in.
+#[test]
+fn au4_the_crossfade_goes_from_the_first_side_to_the_second() {
+    // 0..1 s is 0.2, 1..2 s (cut away) is 0.5, 2..4 s is 0.8.
+    let rate = RATE as usize;
+    let x: Vec<f32> = (0..4 * rate)
+        .map(|i| match i / rate {
+            0 => 0.2,
+            1 => 0.5,
+            _ => 0.8,
+        })
+        .collect();
+    let l = list(4, &[]).cut(&[Span::new(secs(1), secs(2))]).unwrap();
+    let out = render_track(&track(&x, 1), &[], &l.timeline(), &mono_params()).unwrap();
+    let half = (rate * 12 / 1000) / 2;
+    // Well before the join: the first side; well after it: the second.
+    assert!((out[rate - half - 50] - 0.2).abs() < 1e-6);
+    assert!((out[rate + half + 50] - 0.8).abs() < 1e-6);
+    // The first frame of the crossfade is still (almost) the first side, the last (almost) the
+    // second.
+    assert!(
+        (out[rate - half] - 0.2).abs() < 0.02,
+        "{}",
+        out[rate - half]
+    );
+    assert!(
+        (out[rate + half - 1] - 0.8).abs() < 0.02,
+        "{}",
+        out[rate + half - 1]
+    );
+}
+
+/// A speed change is not a cut: it keeps the short fade, and a cut next to the start of the
+/// recording (nothing to read before it) falls back to it too.
+#[test]
+fn au4_only_cuts_at_normal_speed_are_crossfaded() {
+    let dc = vec![0.5_f32; 6 * RATE as usize];
+    let l = list(6, &[])
+        .set_speed(Span::new(secs(2), secs(4)), 2.0, false)
+        .unwrap();
+    let out = render_track(&track(&dc, 1), &[], &l.timeline(), &mono_params()).unwrap();
+    // Output 2 s is where the sped-up part starts: the old fade (a dip of 2 ms) is there.
+    let at = 2 * RATE as usize;
+    let dipped = out[at - 3..at + 3].iter().any(|v| *v < 0.45);
+    assert!(dipped, "{:?}", &out[at - 3..at + 3]);
+    // A cut at the very start leaves the first side with nothing before it to read.
+    let l = list(6, &[]).cut(&[Span::new(secs(0), secs(1))]).unwrap();
+    let out = render_track(&track(&dc, 1), &[], &l.timeline(), &mono_params()).unwrap();
+    assert_eq!(out.len(), 5 * RATE as usize);
+}
+
+/// AU-4: the editor's preview and the export are the same mix, crossfaded cuts included, so
+/// what is heard while reviewing pauses is what is exported.
+#[test]
+fn au4_the_preview_and_the_export_have_the_same_crossfade() {
+    let mic = sine(440.0, 0.3, 4.0);
+    let sys = sine(1500.0, 0.2, 4.0);
+    let l = list(4, &[]).cut(&[Span::new(secs(1), secs(2))]).unwrap();
+    let tl = l.timeline();
+    let export = mix_tracks(&[track(&mic, 1), track(&sys, 1)], &[], &tl, &mono_params()).unwrap();
+    let preview = MixParams {
+        preview: true,
+        ..mono_params()
+    };
+    let p = mix_tracks(&[track(&mic, 1), track(&sys, 1)], &[], &tl, &preview).unwrap();
+    assert_eq!(p.samples, export.samples);
+    assert_eq!(p.samples.len(), 3 * RATE as usize);
+}

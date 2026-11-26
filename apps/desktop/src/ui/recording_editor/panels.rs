@@ -115,8 +115,8 @@ impl RecordingEditor {
         self.last_selection = Some(s.model.selection);
         self.last_zoom = s.model.zoom_selected;
         self.tab = super::tabs::next_tab(self.tab, false, seg_changed, zoom_changed, has_camera);
-        if s.voice.audio && self.tab == Inspector::Captions {
-            self.tab = Inspector::Transcript;
+        if s.voice.audio && matches!(self.tab, Inspector::Captions | Inspector::Transcript) {
+            self.tab = Inspector::Speakers;
         }
     }
 
@@ -564,7 +564,8 @@ impl RecordingEditor {
             Inspector::Reframe => self.reframe_panel(t, s, cx),
             Inspector::Background => self.background_panel(t, s, cx),
             Inspector::Captions => self.captions_panel(t, s, cx),
-            Inspector::Transcript => self.transcript_panel(t, s, cx),
+            // The transcript is the main column of an audio page (AU-1), never a tab.
+            Inspector::Transcript => self.speakers_panel(t, s, cx),
             Inspector::Speakers => self.speakers_panel(t, s, cx),
             Inspector::Report => self.report_panel(t, s, cx),
             Inspector::Suggestions => self.suggest_panel(t, s, cx),

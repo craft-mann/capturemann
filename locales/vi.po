@@ -7676,12 +7676,6 @@ msgstr "Máy tính này chưa đặt trình duyệt web; hãy chọn một trìn
 msgid "Normalise to {lufs} LUFS, the level podcasts and players expect"
 msgstr "Chuẩn hoá về {lufs} LUFS, mức mà podcast và trình phát mong đợi"
 
-msgid "Now speaking"
-msgstr "Đang nói"
-
-msgid "Play to follow the words here."
-msgstr "Hãy phát để theo dõi lời nói ở đây."
-
 msgid "Put the speakers’ names in the SRT file"
 msgstr "Ghi tên người nói vào tệp SRT"
 
@@ -7697,12 +7691,6 @@ msgstr "Chạy nền; bạn có thể tiếp tục làm việc"
 msgid "Speaker names"
 msgstr "Tên người nói"
 
-msgid "Suggested cut: {detail} at {time}"
-msgstr "Gợi ý xoá đoạn: {detail} lúc {time}"
-
-msgid "Suggested cut: {detail} at {time} (and {more} more)"
-msgstr "Gợi ý xoá đoạn: {detail} lúc {time} (và {more} đoạn nữa)"
-
 msgid "Test the text model"
 msgstr "Thử mô hình văn bản"
 
@@ -7714,9 +7702,6 @@ msgstr "Bản xuất áp dụng cắt đầu cuối, xoá đoạn và tốc đ�
 
 msgid "The upload couldn’t start"
 msgstr "Không thể bắt đầu tải lên"
-
-msgid "The words appear here once the recording has a transcript."
-msgstr "Lời nói sẽ hiện ở đây khi bản ghi có bản chép lời."
 
 msgid "There are no lines in this language yet."
 msgstr "Chưa có dòng nào bằng ngôn ngữ này."
@@ -7744,12 +7729,6 @@ msgstr "Bản dịch đã sẵn sàng: {language}"
 
 msgid "What Export audio will produce"
 msgstr "Xuất âm thanh sẽ tạo ra gì"
-
-msgid "click a time to jump there"
-msgstr "nhấp vào thời gian để nhảy tới đó"
-
-msgid "{from} – {to} of {total}"
-msgstr "{from} – {to} trên {total}"
 
 msgid "{language} …"
 msgstr "{language} …"
@@ -7780,14 +7759,6 @@ msgstr "Hiện trong Finder"
 msgctxt "button"
 msgid "Upload"
 msgstr "Tải lên"
-
-msgctxt "editor shortcut"
-msgid "Marker"
-msgstr "Đánh dấu"
-
-msgctxt "editor shortcut"
-msgid "Shuttle"
-msgstr "Tua"
 
 msgctxt "export tracks"
 msgid "Mic only"
@@ -12652,3 +12623,246 @@ msgstr "Dừng quay, {time}, phím tắt {chord}"
 msgctxt "shortcut"
 msgid "Click Guide"
 msgstr "Hướng dẫn thao tác"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "After the review"
+msgstr "Sau khi xem lại"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Click a word to play from there"
+msgstr "Bấm vào một từ để phát từ đó"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Close the pause review"
+msgstr "Đóng phần xem lại quãng lặng"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Cut"
+msgstr "Xoá đoạn"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Cut all {n}"
+msgstr "Xoá cả {n}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Cuts are joined with a short crossfade; the transcript times move with them."
+msgstr "Các chỗ xoá được nối bằng hiệu ứng chuyển mờ ngắn; thời gian của bản chép lời dời theo."
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Follow playback"
+msgstr "Theo dõi khi phát"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Following playback"
+msgstr "Đang theo dõi khi phát"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Hear it"
+msgstr "Nghe thử"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Keep"
+msgstr "Giữ lại"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Name this speaker"
+msgstr "Đặt tên người nói"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "No pauses longer than {threshold}"
+msgstr "Không có quãng lặng nào dài hơn {threshold}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Pause review"
+msgstr "Xem lại quãng lặng"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Pause {i} of {n}"
+msgstr "Quãng lặng {i} trên {n}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Pauses longer than"
+msgstr "Quãng lặng dài hơn"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Player"
+msgstr "Trình phát"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Renames {n} turn"
+msgid_plural "Renames {n} turns"
+msgstr[0] "Đổi tên {n} lượt nói"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Review {n} pause"
+msgid_plural "Review {n} pauses"
+msgstr[0] "Xem lại {n} quãng lặng"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Scroll to stop following · click a word to play from there"
+msgstr "Cuộn để ngừng theo dõi · bấm vào một từ để phát từ đó"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{before} → {after}"
+msgstr "{before} → {after}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{cut}, {kept} kept · {shorter} shorter"
+msgstr "{cut}, giữ {kept} · ngắn hơn {shorter}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{length} at {time}"
+msgstr "{length} tại {time}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{now} of {total}"
+msgstr "{now} trên {total}"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{n} pause cut"
+msgid_plural "{n} pauses cut"
+msgstr[0] "{n} quãng lặng đã xoá"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "{n} turn"
+msgid_plural "{n} turns"
+msgstr[0] "{n} lượt nói"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Add a marker"
+msgstr "Thêm điểm đánh dấu"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Back {secs} s, pause, forward {secs} s"
+msgstr "Lùi {secs} giây, tạm dừng, tiến {secs} giây"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Cut the selection"
+msgstr "Xoá đoạn đã chọn"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "One frame"
+msgstr "Một khung hình"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "One second"
+msgstr "Một giây"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Play and pause"
+msgstr "Phát và tạm dừng"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Redo"
+msgstr "Làm lại"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Restore a cut"
+msgstr "Khôi phục đoạn đã xoá"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Set the In point"
+msgstr "Đặt điểm vào"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Set the Out point"
+msgstr "Đặt điểm ra"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Snapping on or off"
+msgstr "Bật hoặc tắt bám dính"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "This list"
+msgstr "Danh sách này"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "editor shortcut"
+msgid "Undo"
+msgstr "Hoàn tác"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "speaker colour"
+msgid "Amber"
+msgstr "Hổ phách"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "speaker colour"
+msgid "Blue"
+msgstr "Xanh dương"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "speaker colour"
+msgid "Green"
+msgstr "Xanh lá"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "speaker colour"
+msgid "Pink"
+msgstr "Hồng"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "speaker colour"
+msgid "Sky"
+msgstr "Xanh da trời"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgctxt "speaker colour"
+msgid "Violet"
+msgstr "Tím"

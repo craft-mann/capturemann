@@ -23,7 +23,6 @@ use super::voice_fields::SpeakerNote;
 use super::{RecordingEditor, Session};
 use crate::ai::jobs::VoiceJobKind;
 use crate::ai::voice::SpeakerCard;
-use crate::recedit::voice::speaker_colour;
 use crate::recedit::voice_panels::{self as rules, NameError, PEOPLE_CHOICES};
 use crate::theme::{scale, type_scale, Color, Theme};
 use crate::ui::components::{button_with_icon, icon, label_fill, shrink_text, switch, ButtonKind};
@@ -400,7 +399,7 @@ impl RecordingEditor {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = sp.id;
-        let colour: Color = speaker_colour(ix);
+        let colour: Color = s.voice.colour_of(sp.id);
         let generic = sp.name.starts_with("Speaker ");
         let renaming = self.vp.renaming == Some(id);
         let name_el: AnyElement = if renaming {
@@ -416,7 +415,6 @@ impl RecordingEditor {
                 .text_color(rgba_of(if generic { colour } else { t.text }))
                 .into_any_element()
         };
-        let pct = rules::percent(share);
         let can_play = s.voice.segments.iter().any(|g| g.speaker == id);
         let play = row_icon(
             t,
@@ -483,7 +481,10 @@ impl RecordingEditor {
                     .tnum()
                     .text_size(px(12.5))
                     .text_color(rgba_of(t.mist))
-                    .child(SharedString::from(format!("{pct}%"))),
+                    .child(SharedString::from(rules::share_label(
+                        rules::talk_time(&s.voice.segments, id),
+                        share,
+                    ))),
             )
             .child(play)
             .child(rename)
