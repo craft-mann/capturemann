@@ -6,6 +6,7 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 ## [Unreleased]
 
 ### Added
+- **Audio editor follows the design (AU-6 to AU-8, board A1 to A3):** a 330 px panel with Speakers and Minutes tabs (speaker cards, markers list), Save as and more drop-down menus, Speed in the player row, a pause review bar as drawn on the board, words the engine was unsure of marked with a line and fixed one by one or all at once, find and replace (Cmd/Ctrl+F), moving from word to word with the keyboard, and a Suggest title button that asks the local text model only when pressed.
 - **Agents and CLI (AU-7, AU-8):** the tools `fix_transcript_words` (`capturemann ai captions fix`), `replace_in_transcript` (`ai captions find-replace`) and `suggest_title` (`ai suggest title`), the agent side of the audio editor's misheard-word popover, find and replace and Suggest title button (93 tools).
 
 ## [0.3.7] - 2026-11-25
