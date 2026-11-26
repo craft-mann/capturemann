@@ -71,6 +71,7 @@ file(s) --FFmpeg--> MixStream --one pass--> LevelIndex (3.6 MB for 4 h)
   other. A waiting job can be cancelled; while it waits its progress callback is called every 200 ms and
   `heavy::is_waiting()` is true on its thread. `CM_AUDIO_JOBS=N` lets N steps run together (default 1), for
   measuring what the gate costs.
+* **A stream that fails.** A job now holds FFmpeg for as long as it runs. `WindowReader` (and the index pass, `index_of_open`) opens a stream again once when it fails and reads on from the range asked for; a second failure is the error. Two long runs of the measurement lost both jobs to an FFmpeg that ended without a message and the cause was not found, see the report.
 * **Cancel.** The progress callback of every piece, window and wait returns `false` -> the cancelled error;
   the `Job`, the windows, the `WindowReader` and the `FfmpegStream` are dropped as the error returns (FFmpeg is
   killed). Tests: `cancel_frees_the_windows_at_once`, `a_stream_run_can_be_cancelled_and_frees_its_audio`.
@@ -104,3 +105,11 @@ target/release/examples/measure der <dir>/tile4h.rttm.txt <dir>/run/diarization.
 
 Run the same example built from the 0.3.7 code (`git worktree add ../base a6d09967`) for the "before" figures;
 `CM_SPEAKERS_WHOLE=1` and `CM_AUDIO_JOBS=2` give the whole-file speaker run and the two jobs together on the new code.
+
+## Result (see the report for the tables and what it does not show)
+
+On the Apple M4 Pro with Medium: 4 h with speakers 5.73 GB before, 2.43 GB after (flat in the length: 2.50 GB at 1 h); WER +0.04 to +0.10
+points, DER -0.6 to -1.8 points on 1 h and 4 h tiles of public clips, identical on the 8 clips. With Large v3 the model alone is 3.1 GB, so
+the aim of 3 GB cannot hold; a Large v3 run of 1 h gained 4.3 WER points from one looping piece that started 80 ms later than in 0.3.7
+(Whisper's sensitivity to where a piece starts, not the windowing; for A3). The default of one heavy step at a time doubled the wall time of
+a 1 h recording with both jobs (607 s against 301 s) for 0.1 GB; `CM_AUDIO_JOBS=2` lets two steps run.
