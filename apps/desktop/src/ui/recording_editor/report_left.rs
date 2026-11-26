@@ -184,10 +184,7 @@ impl RecordingEditor {
             let l = &lines[i];
             let sp = speaker_of(i);
             let (name, colour) = match sp {
-                Some(id) => (
-                    s.voice.name_of(id),
-                    speaker_colour(speaker_index(&s.voice.speakers, id)),
-                ),
+                Some(id) => (s.voice.name_of(id), s.voice.colour_of(id)),
                 None => (String::new(), t.line),
             };
             let mut row = div()

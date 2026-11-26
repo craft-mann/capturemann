@@ -22,12 +22,12 @@ use crate::theme::Color;
 
 // ---- speakers ---------------------------------------------------------------------------
 
-/// The speaker colours of the board (never the status colours), repeating after the fourth.
-pub const SPEAKER_COLOURS: [u32; 4] = [0x8FB0FF, 0x7FD6C2, 0xF2B880, 0xC9A7F5];
+/// The number of speaker colours (AU-3).
+pub const SPEAKER_SLOTS: usize = crate::theme::speaker::COLOURS.len();
 
-/// The colour of the speaker at `index` in the speakers list.
-pub fn speaker_colour(index: usize) -> Color {
-    Color::rgb(SPEAKER_COLOURS[index % SPEAKER_COLOURS.len()])
+/// The colour of palette slot `slot` (it repeats after the sixth).
+pub fn speaker_colour(slot: usize) -> Color {
+    crate::theme::speaker::COLOURS[slot % SPEAKER_SLOTS]
 }
 
 /// Where speaker `id` is in the list (its colour follows the position); an unknown id counts by
@@ -64,7 +64,14 @@ pub fn clock(t: MediaTime) -> String {
     }
 }
 
-/// `m:ss.f` with the tenth (the transport readout).
+/// The two ends of a range as `m:ss` (AU-5): neither is past the total, so a range never reads
+/// "0:00 - 6:11" of a recording that is 6:10 long.
+pub fn clock_range(from: MediaTime, to: MediaTime, total: MediaTime) -> (String, String) {
+    let to = to.min(total);
+    (clock(from.min(to)), clock(to))
+}
+
+/// `m:ss.f` with the tenth (the transport readout, the only place a tenth is shown).
 pub fn clock_tenths(t: MediaTime) -> String {
     let ticks = t.ticks().max(0) as u64;
     let per = cm_core::TICKS_PER_SECOND as u64;
@@ -169,7 +176,7 @@ pub fn line_speaker(
     (best.map(|(s, _)| s), overlap)
 }
 
-fn mid(w: &Word) -> MediaTime {
+pub(crate) fn mid(w: &Word) -> MediaTime {
     MediaTime::from_ticks((w.start.ticks() + w.end.ticks()) / 2)
 }
 
@@ -205,6 +212,10 @@ pub fn line_speaker_by_segments(line: &CaptionLine, segments: &[Segment]) -> (Op
     (cover.first().map(|(id, _)| *id), overlap)
 }
 
+/// AU-2: a turn goes on across lines until the speaker changes or the speaker stops for longer
+/// than this. Turns are built from whole caption lines, so a sentence is never cut in two.
+pub const TURN_PAUSE: MediaTime = MediaTime::from_ticks(2 * cm_core::TICKS_PER_SECOND);
+
 fn group_turns(
     lines: &[CaptionLine],
     speaker_of: impl Fn(&CaptionLine) -> (Option<u32>, bool),
@@ -213,8 +224,9 @@ fn group_turns(
     for (i, line) in lines.iter().enumerate() {
         let (speaker, overlap) = speaker_of(line);
         match turns.last_mut() {
-            Some(t) if speaker.is_some() && t.speaker == speaker => {
-                t.end = line.end;
+            // The same speaker (or nobody identified yet) and no long pause: the same turn.
+            Some(t) if t.speaker == speaker && line.start - t.end <= TURN_PAUSE => {
+                t.end = line.end.max(t.end);
                 t.lines.push(i);
                 t.overlap |= overlap;
             }
@@ -228,6 +240,14 @@ fn group_turns(
         }
     }
     turns
+}
+
+/// The turn the playhead is in: the last one that began, while the playhead is not past its end.
+pub fn turn_at(turns: &[Turn], playhead: MediaTime) -> Option<usize> {
+    let i = turns
+        .partition_point(|t| t.start <= playhead)
+        .checked_sub(1)?;
+    (playhead <= turns[i].end).then_some(i)
 }
 
 /// What the transcript list shows, top to bottom.
@@ -584,6 +604,9 @@ pub struct VoiceData {
     pub people: Option<u32>,
     pub has_mic: bool,
     pub has_system: bool,
+    /// Colours the user chose when naming a speaker (speaker id, palette slot); a speaker not in
+    /// the list has the colour of its position (AU-3). An app-only view setting.
+    pub colour_slots: Vec<(u32, usize)>,
     /// When the recording was made (the date in the file tags).
     pub created: Option<time::OffsetDateTime>,
     /// Counts the reads, so a cache keyed on it knows the data changed.
@@ -620,6 +643,7 @@ impl VoiceData {
                 .filter(|n| (1..=8).contains(n)),
             has_mic: present("mic"),
             has_system: present("system"),
+            colour_slots: Vec::new(),
             created: Some(m.created),
             rev: 0,
         }
@@ -664,6 +688,82 @@ impl VoiceData {
     pub fn name_of(&self, id: u32) -> String {
         cm_ai::speakers::name_of(&self.speakers, id)
     }
+
+    /// The palette slot of a speaker: the one chosen when naming, else its position in the list.
+    pub fn slot_of(&self, id: u32) -> usize {
+        self.colour_slots
+            .iter()
+            .find(|(s, _)| *s == id)
+            .map_or_else(|| speaker_index(&self.speakers, id), |(_, slot)| *slot)
+            % SPEAKER_SLOTS
+    }
+
+    /// The colour of a speaker (AU-3): the same on the avatar, the name, the transcript edge and
+    /// the Speakers lane.
+    pub fn colour_of(&self, id: u32) -> Color {
+        speaker_colour(self.slot_of(id))
+    }
+
+    /// Sets the palette slot of a speaker (kept in view only).
+    pub fn set_slot(&mut self, id: u32, slot: usize) {
+        let slot = slot % SPEAKER_SLOTS;
+        match self.colour_slots.iter_mut().find(|(s, _)| *s == id) {
+            Some(e) => e.1 = slot,
+            None => self.colour_slots.push((id, slot)),
+        }
+    }
+}
+
+/// How many turns a rename of speaker `id` changes: the turns of that speaker in the transcript
+/// (AU-3, "Renames 41 turns").
+pub fn turns_of_speaker(turns: &[Turn], id: u32) -> usize {
+    turns.iter().filter(|t| t.speaker == Some(id)).count()
+}
+
+/// The app-only setting that holds the colours chosen per recording: an object of capture id to
+/// an object of speaker id to palette slot.
+pub const SETTING_SPEAKER_COLOURS: &str = "ai.speaker_colours";
+
+/// The chosen colours of one recording from the settings.
+pub fn colours_from_setting(
+    settings: &serde_json::Map<String, serde_json::Value>,
+    capture_id: &str,
+) -> Vec<(u32, usize)> {
+    let Some(map) = settings
+        .get(SETTING_SPEAKER_COLOURS)
+        .and_then(|v| v.get(capture_id))
+        .and_then(serde_json::Value::as_object)
+    else {
+        return Vec::new();
+    };
+    let mut out: Vec<(u32, usize)> = map
+        .iter()
+        .filter_map(|(k, v)| {
+            let slot = usize::try_from(v.as_u64()?).ok()?;
+            Some((k.parse::<u32>().ok()?, slot % SPEAKER_SLOTS))
+        })
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+/// The setting with the colours of one recording replaced (the other recordings are kept).
+pub fn colours_into_setting(
+    settings: &serde_json::Map<String, serde_json::Value>,
+    capture_id: &str,
+    slots: &[(u32, usize)],
+) -> serde_json::Value {
+    let mut all = settings
+        .get(SETTING_SPEAKER_COLOURS)
+        .and_then(serde_json::Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let one: serde_json::Map<String, serde_json::Value> = slots
+        .iter()
+        .map(|(id, slot)| (id.to_string(), serde_json::json!(slot)))
+        .collect();
+    all.insert(capture_id.to_owned(), serde_json::Value::Object(one));
+    serde_json::Value::Object(all)
 }
 
 /// The name of a language in that language (the switcher's chips), the code in capitals when it
@@ -784,15 +884,139 @@ mod tests {
         }
     }
 
-    /// V4: the four speaker colours of the board, repeating, none of them a status colour.
+    /// AU-3: six calm colours in order (blue, green, amber, pink, violet, sky), repeating after the
+    /// sixth, none of them the recording red.
     #[test]
-    fn speaker_colours_repeat_and_avoid_status_colours() {
-        assert_eq!(speaker_colour(0), Color::rgb(0x8FB0FF));
-        assert_eq!(speaker_colour(3), Color::rgb(0xC9A7F5));
-        assert_eq!(speaker_colour(4), speaker_colour(0));
-        for status in [0xFF4F3A, 0x3DD68C, 0xF5B84A] {
-            assert!(!SPEAKER_COLOURS.contains(&status));
-        }
+    fn six_speaker_colours_in_order_repeat_and_are_never_the_recording_red() {
+        let hex: Vec<u32> = (0..6)
+            .map(|i| {
+                let c = speaker_colour(i);
+                u32::from(c.r()) << 16 | u32::from(c.g()) << 8 | u32::from(c.b())
+            })
+            .collect();
+        assert_eq!(
+            hex,
+            [0x8FB0FF, 0x7FD3B4, 0xF5B84A, 0xF49AC1, 0xC4A7FF, 0x7DD3FC]
+        );
+        assert_eq!(speaker_colour(6), speaker_colour(0));
+        assert_eq!(speaker_colour(7), speaker_colour(1));
+        assert!(!hex.contains(&0xFF4F3A));
+    }
+
+    /// AU-3: a colour chosen when naming wins over the position, for that speaker only, and it
+    /// survives a round trip through the setting.
+    #[test]
+    fn a_chosen_colour_wins_and_is_kept_per_recording() {
+        let mut d = VoiceData {
+            speakers: vec![
+                Speaker {
+                    id: 1,
+                    name: "A".into(),
+                },
+                Speaker {
+                    id: 2,
+                    name: "B".into(),
+                },
+            ],
+            ..VoiceData::default()
+        };
+        assert_eq!((d.slot_of(1), d.slot_of(2)), (0, 1));
+        d.set_slot(2, 4);
+        assert_eq!((d.slot_of(1), d.slot_of(2)), (0, 4));
+        assert_eq!(d.colour_of(2), speaker_colour(4));
+        d.set_slot(2, 7);
+        assert_eq!(d.slot_of(2), 1);
+        d.set_slot(2, 4);
+        let mut settings = serde_json::Map::new();
+        settings.insert(
+            SETTING_SPEAKER_COLOURS.into(),
+            colours_into_setting(&settings, "rec_a", &d.colour_slots),
+        );
+        // Another recording's choices are not touched.
+        let other = colours_into_setting(&settings, "rec_b", &[(1, 3)]);
+        settings.insert(SETTING_SPEAKER_COLOURS.into(), other);
+        assert_eq!(colours_from_setting(&settings, "rec_a"), vec![(2, 4)]);
+        assert_eq!(colours_from_setting(&settings, "rec_b"), vec![(1, 3)]);
+        assert!(colours_from_setting(&settings, "rec_c").is_empty());
+    }
+
+    /// AU-3: "Renames 41 turns" counts the turns of that speaker.
+    #[test]
+    fn a_rename_counts_the_turns_of_the_speaker() {
+        let turn = |s: Option<u32>| Turn {
+            speaker: s,
+            start: t(0),
+            end: t(1),
+            lines: vec![0],
+            overlap: false,
+        };
+        let turns = vec![turn(Some(1)), turn(Some(2)), turn(Some(1)), turn(None)];
+        assert_eq!(turns_of_speaker(&turns, 1), 2);
+        assert_eq!(turns_of_speaker(&turns, 2), 1);
+        assert_eq!(turns_of_speaker(&turns, 9), 0);
+    }
+
+    /// AU-5: a range never ends past the total, and no time has a leading zero.
+    #[test]
+    fn a_range_never_ends_past_the_total() {
+        let total = t(6 * 60_000 + 10_800);
+        assert_eq!(
+            clock_range(t(0), t(6 * 60_000 + 11_400), total),
+            ("0:00".to_owned(), "6:10".to_owned())
+        );
+        assert_eq!(clock_range(t(52_000), t(52_000), total).0, "0:52");
+        assert_eq!(clock(t(3_600_000)), "1:00:00");
+        assert_eq!(clock_tenths(total), "6:10.8");
+    }
+
+    /// AU-2: a turn goes on for the same speaker until a pause longer than 2 s; another speaker
+    /// always starts a new turn.
+    #[test]
+    fn a_turn_ends_when_the_speaker_changes_or_after_a_pause_over_two_seconds() {
+        let lines = vec![
+            line(0, 4_000, "One."),
+            line(4_500, 8_000, "Two, half a second later."),
+            line(10_000, 12_000, "Three, exactly two seconds later."),
+            line(14_500, 16_000, "Four, two and a half seconds later."),
+            line(16_100, 17_000, "Five, someone else."),
+        ];
+        let words: Vec<Word> = lines
+            .iter()
+            .map(|l| word(l.start.as_millis_floor(), l.end.as_millis_floor(), "x"))
+            .collect();
+        let labels = vec![
+            label(Some(1), false),
+            label(Some(1), false),
+            label(Some(1), false),
+            label(Some(1), false),
+            label(Some(2), false),
+        ];
+        let turns = build_turns(&lines, &words, &labels);
+        let shape: Vec<(Option<u32>, Vec<usize>)> =
+            turns.iter().map(|t| (t.speaker, t.lines.clone())).collect();
+        assert_eq!(
+            shape,
+            vec![
+                (Some(1), vec![0, 1, 2]),
+                (Some(1), vec![3]),
+                (Some(2), vec![4])
+            ]
+        );
+        assert_eq!((turns[0].start, turns[0].end), (t(0), t(12_000)));
+        // No speakers at all: paragraphs by pause alone.
+        let none = build_turns(&lines, &[], &[]);
+        assert_eq!(none.len(), 2);
+    }
+
+    #[test]
+    fn the_turn_under_the_playhead() {
+        let lines = vec![line(0, 4_000, "a"), line(9_000, 12_000, "b")];
+        let turns = build_turns(&lines, &[], &[]);
+        assert_eq!(turns.len(), 2);
+        assert_eq!(turn_at(&turns, t(1_000)), Some(0));
+        assert_eq!(turn_at(&turns, t(5_000)), None);
+        assert_eq!(turn_at(&turns, t(12_000)), Some(1));
+        assert_eq!(turn_at(&[], t(0)), None);
     }
 
     #[test]
@@ -909,15 +1133,15 @@ mod tests {
         assert_eq!(turns[2].speaker, None);
     }
 
+    /// AU-2: with nobody identified the lines still read as paragraphs: a new turn starts only
+    /// after a pause longer than 2 s (these lines follow each other without one).
     #[test]
-    fn without_diarization_every_line_is_its_own_turn() {
+    fn without_diarization_lines_run_together_until_a_long_pause() {
         let (lines, words, _) = sample();
         let labels: Vec<WordLabel> = words.iter().map(|_| label(None, false)).collect();
         let turns = build_turns(&lines, &words, &labels);
-        assert_eq!(turns.len(), 4);
-        assert!(turns
-            .iter()
-            .all(|t| t.speaker.is_none() && t.lines.len() == 1));
+        assert_eq!(turns.len(), 1);
+        assert!(turns[0].speaker.is_none() && turns[0].lines.len() == 4);
     }
 
     #[test]

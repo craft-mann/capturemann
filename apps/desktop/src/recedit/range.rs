@@ -18,10 +18,10 @@ pub fn is_zoomed(g: &Geom) -> bool {
     g.zoom > 1.0 + 1e-9
 }
 
-/// `m:ss` for a time, rounded to the nearest second.
+/// `m:ss` for a time, whole seconds cut off like every other time of the editor (AU-5: one time
+/// format, and a range never ends past the total, which rounding up could do).
 pub fn clock(t: MediaTime) -> String {
-    let s = t.as_secs_f64().max(0.0).round() as u64;
-    format!("{}:{:02}", s / 60, s % 60)
+    super::voice::clock(t)
 }
 
 /// The two ends of the label, `("0:00", "0:30")`.

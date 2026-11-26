@@ -549,12 +549,8 @@ impl RecordingEditor {
             .and_then(|n| n.speaker)
             .map(|id| speaker_index(&s.voice.speakers, id));
         let who: Option<(String, Color)> = now.as_ref().and_then(|n| {
-            n.speaker.map(|id| {
-                (
-                    s.voice.name_of(id),
-                    speaker_colour(speaker_index(&s.voice.speakers, id)),
-                )
-            })
+            n.speaker
+                .map(|id| (s.voice.name_of(id), s.voice.colour_of(id)))
         });
         let _ = speaker_ix;
         let head = div()
