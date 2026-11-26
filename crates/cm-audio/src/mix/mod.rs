@@ -66,7 +66,17 @@ pub struct MixParams {
     /// for 88 minutes of speech, and until the mix was ready Play was silent. The exporter leaves
     /// this off.
     pub preview: bool,
+    /// Length of the crossfade at a cut, ms (AU-4, 0.3.8): the two sides of a cut are joined by a
+    /// crossfade centred on the join, made from the material on both sides of the cut, so the
+    /// output is exactly as long as before and the transcript and the picture keep their times.
+    /// It applies to the preview and to the export alike, because both are this mix. 0 gives the
+    /// short fade out and in of every join that earlier versions had. Speed changes and joins of
+    /// pieces that follow each other in the source keep that short fade (or none).
+    pub join_crossfade_ms: f64,
 }
+
+/// The crossfade a cut gets unless the caller says otherwise.
+pub const JOIN_CROSSFADE_MS: f64 = 12.0;
 
 impl Default for MixParams {
     fn default() -> Self {
@@ -76,6 +86,7 @@ impl Default for MixParams {
             loudness_lufs: None,
             true_peak_dbtp: TRUE_PEAK_CEILING_DBTP,
             preview: false,
+            join_crossfade_ms: JOIN_CROSSFADE_MS,
         }
     }
 }
@@ -271,6 +282,7 @@ pub fn render_track(
         return Ok(out);
     }
     let pieces = timeline.pieces();
+    let xfade = crossfade_joins(pieces, gaps, params);
     for (i, piece) in pieces.iter().enumerate() {
         if !piece.audio {
             continue;
@@ -298,12 +310,15 @@ pub fn render_track(
             }
             let mut buf = render_range(track, gaps, (*a, *b), n1 - n0, out_channels);
             let whole = parts.len() == 1;
+            // A cut that is crossfaded is faded by the crossfade, not by the short fade.
+            let xf_prev = xfade.get(i).copied().unwrap_or(false);
+            let xf_next = xfade.get(i + 1).copied().unwrap_or(false);
             fade(
                 &mut buf,
                 out_channels,
                 rate,
-                !(whole && joins_prev),
-                !(whole && joins_next),
+                !(whole && joins_prev) && !xf_prev,
+                !(whole && joins_next) && !xf_next,
             );
             for (o, v) in out[n0 * out_channels..n1 * out_channels]
                 .iter_mut()
@@ -313,7 +328,105 @@ pub fn render_track(
             }
         }
     }
+    // The cuts: each join is a crossfade centred on it.
+    let half = crossfade_half_frames(rate, params);
+    for (i, on) in xfade.iter().enumerate() {
+        if !*on || i == 0 {
+            continue;
+        }
+        let (a, b) = (&pieces[i - 1], &pieces[i]);
+        let join = frames_at(b.out_start.ticks(), rate).max(0) as usize;
+        let a_len = frames_at(a.out_len.ticks(), rate).max(0) as usize;
+        let b_len = frames_at(b.out_len.ticks(), rate).max(0) as usize;
+        let h = half
+            .min(join)
+            .min(total.saturating_sub(join))
+            .min(a_len / 2)
+            .min(b_len / 2);
+        if h == 0 {
+            continue;
+        }
+        let dur = MediaTime::from_ticks(
+            (h as f64 / f64::from(rate) * TICKS_PER_SECOND as f64).round() as i64,
+        );
+        // Nothing to read before the start of the recording.
+        if b.source.from < dur {
+            continue;
+        }
+        // What the first piece would have played had the cut not been made, and what the second
+        // would have played before it began.
+        let a_ext = render_range(
+            track,
+            gaps,
+            (a.source.to, a.source.to + dur),
+            h,
+            out_channels,
+        );
+        let b_pre = render_range(
+            track,
+            gaps,
+            (b.source.from - dur, b.source.from),
+            h,
+            out_channels,
+        );
+        for k in 0..2 * h {
+            // Raised cosine: the two gains add up to one, so a join between identical material
+            // is not heard at all.
+            let x = (k as f32 + 0.5) / (2 * h) as f32;
+            let g_in = 0.5 - 0.5 * (std::f32::consts::PI * x).cos();
+            let g_out = 1.0 - g_in;
+            let frame = join - h + k;
+            for c in 0..out_channels {
+                let at = frame * out_channels + c;
+                let (from_a, from_b) = if k < h {
+                    (out[at], b_pre[k * out_channels + c] * gain)
+                } else {
+                    (a_ext[(k - h) * out_channels + c] * gain, out[at])
+                };
+                out[at] = from_a * g_out + from_b * g_in;
+            }
+        }
+    }
     Ok(out)
+}
+
+/// Half the crossfade, in frames.
+fn crossfade_half_frames(rate: u32, params: &MixParams) -> usize {
+    if params.join_crossfade_ms.is_finite() && params.join_crossfade_ms > 0.0 {
+        (f64::from(rate) * params.join_crossfade_ms / 1000.0 / 2.0).round() as usize
+    } else {
+        0
+    }
+}
+
+/// For each piece, whether its start is a cut that gets a crossfade: both sides play audio at
+/// normal speed, the source jumps (a cut, not two pieces that follow each other), no pause gap
+/// splits either of them, and the output is contiguous. Index 0 is never a join.
+fn crossfade_joins(
+    pieces: &[cm_core::edit::Piece],
+    gaps: &[PauseGap],
+    params: &MixParams,
+) -> Vec<bool> {
+    let enabled = crossfade_half_frames(params.sample_rate, params) > 0;
+    let whole =
+        |p: &cm_core::edit::Piece| outside_gaps(gaps, p.source.from, p.source.to).len() == 1;
+    pieces
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            enabled && i > 0 && {
+                let a = &pieces[i - 1];
+                a.audio
+                    && b.audio
+                    && a.source.to != b.source.from
+                    && (a.factor - 1.0).abs() < 1e-9
+                    && (b.factor - 1.0).abs() < 1e-9
+                    && a.out_start + a.out_len == b.out_start
+                    && whole(a)
+                    && whole(b)
+            }
+        })
+        .collect()
 }
 
 /// Mixes `tracks` on the output timeline, then normalises to `params.loudness_lufs` (if set) and

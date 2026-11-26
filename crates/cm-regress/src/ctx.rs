@@ -34,6 +34,18 @@ pub struct Options {
     pub speech_audio: Option<PathBuf>,
     /// A folder with the two speaker models (`CM_SPEAKER_MODELS_DIR` for the programs), given with `--speaker-models`.
     pub speaker_models: Option<PathBuf>,
+    /// The audio quality gate (`--tier audio`): the folder of sets (with `manifest.json`), the
+    /// runner program (`gate_run`, an example of `cm-ai`), the stored baseline to compare with, and
+    /// where the fresh run is written. `docs/development/audio-gate.md`.
+    pub audio_gate_sets: Option<PathBuf>,
+    pub audio_gate_runner: Option<PathBuf>,
+    pub audio_gate_baseline: Option<PathBuf>,
+    pub audio_gate_out: Option<PathBuf>,
+    /// `--audio-gate-make-baseline a.json,b.json,c.json`: write a baseline from fresh runs to
+    /// `--audio-gate-out` and exit. `--audio-gate-compare <fresh.json>` compares one fresh run
+    /// with `--audio-gate-baseline` and exits (1 when a number is worse than its margin).
+    pub audio_gate_make_baseline: Vec<PathBuf>,
+    pub audio_gate_compare: Option<PathBuf>,
     pub soak_minutes: u32,
     pub timeout_scale: f64,
     pub verdict: String,

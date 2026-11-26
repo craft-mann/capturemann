@@ -144,6 +144,13 @@ pub const ACTIONS: &[ActionSpec] = &[
     spec("set_captions", Tier::Free, true),
     // AI-6a: find and replace over the caption lines, one undo step. The transcript is untouched.
     spec("replace_in_captions", Tier::Free, true),
+    // AU-7: fix a misheard word (one place or all) and find and replace with one match or all;
+    // the same kind of edit as `set_captions`: Free, one undo step.
+    spec("fix_transcript_words", Tier::Free, true),
+    spec("replace_in_transcript", Tier::Free, true),
+    // AU-8: a title suggested by the built-in text model from the transcript. It only reads;
+    // `rename_capture` applies it.
+    spec("suggest_title", Tier::Free, false),
     spec("export_captions", Tier::Free, true),
     // AI-5: a `translate` job writing `translations/<lang>.json`. Free with Whisper or the
     // built-in text model.

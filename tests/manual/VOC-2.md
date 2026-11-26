@@ -140,3 +140,89 @@ real people.
 
 Store the screenshots (window at 720 x 480 and at the default size, 3 and 10 speakers) in
 `verification/` with the report.
+
+## 0.3.8: the transcript-first editor (AU-1 to AU-5)
+
+Not seen by eye when it was built; this is the first look. Use a recording with a transcript, two
+speakers, a microphone and a system track, and a few pauses of 1.5 s or more. Sample names only in
+screenshots. Store the report in `verification/` (template in its README).
+
+1. Open the recording: the transcript fills the page, the panel on the right opens on Speakers,
+   one player row sits above the tracks (play, `0:00.0 / 6:10.8`, tools, zoom, the keyboard
+   button), there is no caption card, and nothing is empty below the timeline. The toolbar icons
+   show no key letters; hovering one shows its key in the tooltip.
+2. Press Space: the turn being played has the speaker's colour on its left edge, the words said
+   are bright, the word being said is marked, the rest is dimmer, "Following playback" shows and
+   the list scrolls by itself. Scroll the list by hand: the chip becomes "Follow playback" and the
+   list stays put; Space (pause, play) or the chip follows again. Click a word: it plays from
+   that word.
+3. Every turn shows its start time; a click on it jumps there. A new turn starts only when the
+   speaker changes or after a pause longer than 2 s.
+4. A turn named "Speaker 2" has "Name this speaker": type a name, pick a colour, the form says
+   "Renames N turns" (N is the number of that speaker's turns), Save: every turn, the Speakers
+   panel (with `3:56 · 64%` style times) and the Speakers lane show the new name and colour; the
+   Mic lane reads the name of the person on the microphone alone (no "'s mic"). The same name
+   is in the recording's manifest (`speakers`), where an agent reading the speakers finds it.
+5. Pauses are shaded on the waveform. "Review N pauses" opens the bar: Pause 1 of N with its
+   length and time, the timeline zooms to the pause. Space plays it with a second either side,
+   Tab keeps and moves on, Enter cuts, "Cut all N" cuts the rest, a threshold of 1, 1.5, 2 or 3 s
+   changes N. After the last pause the bar says how many were cut and kept, how much shorter the
+   recording is and `6:10.8 → 6:03.5`; the player clock and the times of the turns now follow the
+   cuts. Undo (⌘Z / Ctrl+Z) takes all of it back. Listen to a cut: no click at the join.
+6. Times: no time has a leading zero (`0:52`, `6:10`, `1:02:03` past an hour); only the player
+   clock has a tenth; no range label ends past the total. Red appears only while recording: the
+   focus ring of Play and the selection on the lanes are neutral.
+7. The keyboard button and "?" open the list of keys in this system's chord style (⌘Z on a Mac,
+   Ctrl+Z elsewhere); nothing is listed twice; Esc closes it. Space, J K L, M, I, O and Backspace
+   do what they did before. Tab reaches every button, the time chips, "Name this speaker" and the
+   colours; each has a name a screen reader reads.
+8. Repeat 1 to 5 with `CAPTUREMANN_PSEUDO_LOCALE=1` and in Vietnamese: nothing is cut off, the
+   bar wraps to a second line instead of overflowing.
+
+## 0.3.8: panel, menus, misheard words, find and replace, Suggest title (AU-6 to AU-8)
+
+Not seen by eye when it was built; this is the first look, against board A1 and A2 of the design
+page "0.3.8 Audio". Use a recording with a transcript that has a few words the engine was unsure
+of, two speakers, a marker and a text model installed (and once without one). Sample names only in
+screenshots. Store the report in `verification/`.
+
+1. The panel is 330 px wide behind a thin divider with two tabs along its top, Speakers and
+   Minutes; there is no vertical rail and no "Ask AI" tab. Speakers shows a card per speaker (the
+   avatar in their colour, the name, `3:56 . 64%`, a thin bar in their colour, "Name this speaker"
+   while the name is generic) and under them MARKERS with each label and time and "M to add";
+   click a marker: the playhead jumps. Minutes shows the report as before, flat, no card around it.
+2. The transcript header is one row: "Transcript", `English . 2 speakers . 6:10`, the language
+   group with Translate... inside it, a search button, Save as and the three dots. Under it the
+   "Following playback" pill and its hint (with "words with a dotted line may be misheard" when
+   there are such words). Compare the sizes with the board: 17 px text, 26 px avatars, no dividers
+   between turns, the playing turn on a soft ground with the speaker's colour on its edge.
+3. Save as opens a menu under its button: TXT, SRT, VTT and Audio file.... Pick SRT: the file is
+   written and a toast shows where; Audio file... opens the Export audio sheet. Esc closes the
+   menu; a click outside closes it. The three dots open Re-generate... and Speaker names in SRT;
+   Re-generate... opens the panel that says what is replaced (the words and times) and what is kept
+   (speaker names, and your fixes where the same words are heard again) and has Cancel.
+4. The Speed button in the player row opens a menu above it with the speeds and Keep audio; pick a
+   segment on the timeline first. Suggested pauses are only "Review N pauses" (see the 0.3.8 steps
+   above); there is no Suggestions or Output tab and nothing is missing: Export audio... is in the
+   header.
+5. Words with a low confidence have a line under them. Click one: the small editor opens under
+   the paragraph with "Might be misheard", the word, Play 2:14, Fix this one and Fix all N. Play
+   plays the word with a second either side and stops. Type the right word and Fix this one: the
+   transcript changes, the line goes, a toast says how many words changed; Export SRT and VTT:
+   the fix is in both; the audio file is unchanged. Undo (the toolbar or Cmd/Ctrl+Z) brings the old
+   word back. Do it again with Fix all N: every occurrence changes in one undo step.
+6. Cmd/Ctrl+F (or the search button) opens the find bar: type a word, the matches are marked and
+   the count reads "1 of N"; the arrows (and Enter in the field) go to the next and previous match
+   and wrap; type a replacement and Replace all: N words change, one undo step. Esc closes the bar.
+7. Keyboard only: Tab to the transcript, Right and Left move from word to word (a mark follows,
+   the list scrolls), Cmd/Ctrl+Alt+Down jumps to the next misheard word, Enter on it opens the
+   editor with the field focused, Enter in the field fixes this one, Esc closes it; Enter on a
+   sure word plays from it. A screen reader says the word, its time and whether it might be
+   misheard.
+8. Suggest title: next to the title. Opening the page runs nothing. Press it: "Reading the
+   transcript...", then the suggestion in a field; edit it, press Use this title: the title in the
+   header changes (and in the library). Cancel or Esc leaves the title as it was. With no text
+   model the popover says "Suggest title needs a text model" and Open AI page goes to the AI page.
+   The same suggestion from the CLI: `capturemann ai suggest title <id>` prints it and renames nothing.
+9. Repeat 1 to 8 with `CAPTUREMANN_PSEUDO_LOCALE=1` and in Vietnamese: nothing is cut off and the
+   popovers wrap.

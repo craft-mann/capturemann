@@ -697,6 +697,22 @@ struct LongMeta {
     direction: Direction,
 }
 
+/// Lets the stitcher on this thread see the run's cancel token for as long as it lives.
+struct JoinCancel;
+
+impl JoinCancel {
+    fn set(token: &cm_capture::CancelToken) -> JoinCancel {
+        cm_capture::long_shot::set_cancel(Some(token.clone()));
+        JoinCancel
+    }
+}
+
+impl Drop for JoinCancel {
+    fn drop(&mut self) {
+        cm_capture::long_shot::set_cancel(None);
+    }
+}
+
 impl Inner {
     pub(crate) async fn capture_long(
         &self,
@@ -772,6 +788,10 @@ impl Inner {
         );
         let out = self
             .store_capture_ex(actor, p.copy_to_clipboard, p.title, None, move || {
+                // Stop and Esc reach a join search that is still running, not only the loop
+                // between frames (macOS, Chrome, Nov 26, 2026: a 4K window's search ran for
+                // minutes and the HUD could not be closed).
+                let _cancel = JoinCancel::set(&token);
                 // The delay, in steps so Esc cancels it.
                 let end = std::time::Instant::now() + delay;
                 while std::time::Instant::now() < end {

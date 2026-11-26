@@ -1,6 +1,6 @@
 # CaptureMann command-line reference
 
-`capturemann` is the command-line client of CaptureMann (107 commands and subcommands: the 105 of version 0.3.4 and `presets`, `presets list`, added for 0.3.6, listed below in the order of `capturemann --help`). It was written from the built binary (`--help` of every command) and the source of the 0.3.4 build. The same actions are available to AI agents as MCP tools; see [mcp.md](mcp.md) and the machine-readable [tools.json](tools.json). How these files were made: [README.md](README.md).
+`capturemann` is the command-line client of CaptureMann (110 commands and subcommands: the 105 of version 0.3.4, `presets`, `presets list`, added for 0.3.6, and `ai captions fix`, `ai captions find-replace`, `ai suggest title`, added for 0.3.8, listed below in the order of `capturemann --help`). It was written from the built binary (`--help` of every command) and the source of the 0.3.4 build. The same actions are available to AI agents as MCP tools; see [mcp.md](mcp.md) and the machine-readable [tools.json](tools.json). How these files were made: [README.md](README.md).
 
 Wording: nothing here is "verified" in the sense of the repository's `verification/` reports. Outputs shown under a command were produced by running that command against a headless `cm-daemon` with an empty throw-away library (one small picture imported); commands that record, capture the screen, need a speech or text model, a recording, or an account were not run, and their examples are marked as such. **Long Shot** (`capture screenshot --long`) and **Click Guide** (`guide ...`) are Preview features: they may still change.
 
@@ -2742,6 +2742,8 @@ Subcommands:
 - `capturemann ai captions get`: Print the caption lines: the edited ones, else lines built from the transcript (`get_captions`)
 - `capturemann ai captions set`: Replace the caption lines from a JSON file, `-` for stdin: an array of `{ "start": 1.5, "end": 3, "text": "..." }` (seconds or `t:<ticks>`; at most 2 rows of 42 characters and 7 s per line). One undo...
 - `capturemann ai captions replace`: Find and replace text across all caption lines (`replace_in_captions`): the same matching as the editor's find (Unicode, Vietnamese diacritics exact, NFC and NFD equal). Give `--find` and...
+- `capturemann ai captions fix`: Fix a misheard word in the caption lines (`fix_transcript_words`): with `--at` only the occurrence that starts at that time, else every whole-word occurrence (case-insensitive)...
+- `capturemann ai captions find-replace`: Find and replace in the caption lines, all matches or only one (`replace_in_transcript`): `--occurrence N` is the match to replace, counted from 1 over all lines...
 - `capturemann ai captions options`: Show or hide the captions on the video, and choose whether exports burn them in by default (`set_caption_options`). Give at least one option. One undo step
 
 #### `capturemann ai captions get`
@@ -2850,6 +2852,64 @@ Not run here (syntax only):
 capturemann ai captions replace rec_06GYEVMCKZSRHR46 --find "cube control" --replace kubectl
 ```
 
+#### `capturemann ai captions fix`
+
+Fix a misheard word in the caption lines (`fix_transcript_words`): with `--at` only the occurrence that starts at that time, else every whole-word occurrence (case-insensitive). The audio and the original transcript are not changed. One undo step
+
+- **MCP tool:** `fix_transcript_words`, Free, can be set to Ask first
+- **Asks on screen:** No, unless the user set the tool to Ask first in Settings > Agents & CLI.
+
+Synopsis:
+
+```text
+capturemann ai captions fix [OPTIONS] --word <WORD> --to <TEXT> <ID>
+```
+
+Options (plus the [global flags](#global-flags)):
+
+| Flag | Value | Allowed values | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--word` | `<WORD>` |  |  | The word as the transcript has it |
+| `--to` | `<TEXT>` |  |  | What it should say |
+| `--at` | `<TIME>` |  |  | Fix only the occurrence that starts at this time (seconds or `t:<ticks>`) |
+| `--language` | `<LANG>` |  |  | Work on this translation instead of the original captions |
+
+Not run here (syntax only):
+
+```sh
+capturemann ai captions fix rec_06GYEVMCKZSRHR46 --word Bemeto --to Altus --at 134.2
+```
+
+#### `capturemann ai captions find-replace`
+
+Find and replace in the caption lines, all matches or only one (`replace_in_transcript`): `--occurrence N` is the match to replace, counted from 1 over all lines (the editor's `k of N`); without it every match is replaced. One undo step
+
+- **MCP tool:** `replace_in_transcript`, Free, can be set to Ask first
+- **Asks on screen:** No, unless the user set the tool to Ask first in Settings > Agents & CLI.
+
+Synopsis:
+
+```text
+capturemann ai captions find-replace [OPTIONS] --find <TEXT> --replace <TEXT> <ID>
+```
+
+Options (plus the [global flags](#global-flags)):
+
+| Flag | Value | Allowed values | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--find` | `<TEXT>` |  |  | Text to find |
+| `--replace` | `<TEXT>` |  |  | Replacement text (may be empty to delete the match) |
+| `--match-case` | switch |  |  | Match upper and lower case exactly |
+| `--whole-word` | switch |  |  | Match whole words only |
+| `--occurrence` | `<N>` |  |  | Replace only this match (1 is the first) |
+| `--language` | `<LANG>` |  |  | Work on this translation instead of the original captions |
+
+Not run here (syntax only):
+
+```sh
+capturemann ai captions find-replace rec_06GYEVMCKZSRHR46 --find Altos --replace Altus --occurrence 2
+```
+
 #### `capturemann ai captions options`
 
 Show or hide the captions on the video, and choose whether exports burn them in by default (`set_caption_options`). Give at least one option. One undo step
@@ -2938,6 +2998,7 @@ Subcommands:
 
 - `capturemann ai suggest zooms`: Zoom regions from clicks and cursor activity; apply with `edit zoom`
 - `capturemann ai suggest cuts`: Silences and filler words to cut; apply with `edit cut`
+- `capturemann ai suggest title`: A title from the transcript, made by the built-in text model on this computer (`suggest_title`); nothing is renamed: apply it with `rename`
 
 #### `capturemann ai suggest zooms`
 
@@ -2991,6 +3052,31 @@ Not run here (syntax only):
 
 ```sh
 capturemann ai suggest cuts rec_06GYEVMCKZSRHR46
+```
+
+#### `capturemann ai suggest title`
+
+A title from the transcript, made by the built-in text model on this computer (`suggest_title`); nothing is renamed: apply it with `rename`
+
+- **MCP tool:** `suggest_title`, Free, read-only
+- **Asks on screen:** No.
+
+Synopsis:
+
+```text
+capturemann ai suggest title [OPTIONS] <ID>
+```
+
+Options (plus the [global flags](#global-flags)):
+
+| Flag | Value | Allowed values | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--language` | `<LANG>` |  |  | Write the title in this language (a code such as `vi`); default the transcript's |
+
+Not run here (needs a recording with a transcript and a text model):
+
+```sh
+capturemann ai suggest title rec_06GYEVMCKZSRHR46
 ```
 
 #### `capturemann ai text-model`

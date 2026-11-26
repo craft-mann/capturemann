@@ -624,7 +624,7 @@ impl RecordingEditor {
         .detach();
     }
 
-    fn ai_suggest_cuts(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn ai_suggest_cuts(&mut self, cx: &mut Context<Self>) {
         let (Some(id), Some(client)) = (self.id.clone(), ai::client_of(&self.app, cx)) else {
             return;
         };

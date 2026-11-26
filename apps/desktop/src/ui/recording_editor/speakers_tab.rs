@@ -23,7 +23,6 @@ use super::voice_fields::SpeakerNote;
 use super::{RecordingEditor, Session};
 use crate::ai::jobs::VoiceJobKind;
 use crate::ai::voice::SpeakerCard;
-use crate::recedit::voice::speaker_colour;
 use crate::recedit::voice_panels::{self as rules, NameError, PEOPLE_CHOICES};
 use crate::theme::{scale, type_scale, Color, Theme};
 use crate::ui::components::{button_with_icon, icon, label_fill, shrink_text, switch, ButtonKind};
@@ -159,12 +158,20 @@ impl RecordingEditor {
                 .into_any_element(),
             );
         }
-        if has_speakers {
+        if has_speakers && s.voice.audio {
+            // Board A1: a card per speaker, then the markers.
+            body.push(self.speaker_cards(t, s, cx));
+            body.push(self.markers_list(t, s, cx));
+            body.push(self.people_row(t, s, cx));
+        } else if has_speakers {
             body.push(self.speaker_list(t, s, cx));
             // Find again can use another count.
             body.push(self.people_row(t, s, cx));
         } else {
             body.push(empty_card(t));
+            if s.voice.audio {
+                body.push(self.markers_list(t, s, cx));
+            }
             body.push(self.people_row(t, s, cx));
         }
         // The notice: what Find speakers needs, or why a run failed.
@@ -400,9 +407,10 @@ impl RecordingEditor {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = sp.id;
-        let colour: Color = speaker_colour(ix);
+        let colour: Color = s.voice.colour_of(sp.id);
         let generic = sp.name.starts_with("Speaker ");
-        let renaming = self.vp.renaming == Some(id);
+        // One field, two places: while "Name this speaker" holds it the panel row does not draw it.
+        let renaming = self.vp.renaming == Some(id) && self.voice_ui.naming.is_none();
         let name_el: AnyElement = if renaming {
             div()
                 .flex_1()
@@ -416,7 +424,6 @@ impl RecordingEditor {
                 .text_color(rgba_of(if generic { colour } else { t.text }))
                 .into_any_element()
         };
-        let pct = rules::percent(share);
         let can_play = s.voice.segments.iter().any(|g| g.speaker == id);
         let play = row_icon(
             t,
@@ -483,7 +490,10 @@ impl RecordingEditor {
                     .tnum()
                     .text_size(px(12.5))
                     .text_color(rgba_of(t.mist))
-                    .child(SharedString::from(format!("{pct}%"))),
+                    .child(SharedString::from(rules::share_label(
+                        rules::talk_time(&s.voice.segments, id),
+                        share,
+                    ))),
             )
             .child(play)
             .child(rename)
@@ -528,7 +538,7 @@ impl RecordingEditor {
     }
 
     /// "Merge into [speaker]  Merge": the chips are the other speakers.
-    fn merge_row(
+    pub(super) fn merge_row(
         &self,
         t: &Theme,
         s: &Session,

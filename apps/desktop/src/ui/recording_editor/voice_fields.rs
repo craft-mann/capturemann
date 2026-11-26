@@ -25,6 +25,13 @@ pub(super) enum FieldId {
     Rename,
     Attendee,
     Competency,
+    /// The correct word in the misheard-word editor (AU-7).
+    Fix,
+    /// Find and replace (AU-7).
+    Find,
+    Replace,
+    /// The suggested title, to accept or edit (AU-8).
+    Suggest,
 }
 
 /// What the Speakers tab says after a run or a failed start.
@@ -53,6 +60,10 @@ pub(super) struct VoicePanels {
     pub role: Entity<TextField>,
     pub competency: Entity<TextField>,
     pub markdown: Entity<TextField>,
+    pub fix: Entity<TextField>,
+    pub find: Entity<TextField>,
+    pub replace: Entity<TextField>,
+    pub suggest: Entity<TextField>,
     // ---- speakers
     /// The speaker being renamed.
     pub renaming: Option<u32>,
@@ -127,6 +138,42 @@ impl VoicePanels {
                 .without_icon()
                 .multiline(12, 24)
         });
+        let fix = cx.new(|cx| {
+            TextField::new(
+                crate::recedit::transcript_tools::misheard_texts("", 0).field_label,
+                tr!("The word as it should read"),
+                cx,
+            )
+            .without_icon()
+            .height(36.)
+        });
+        let find = cx.new(|cx| {
+            TextField::new(
+                crate::recedit::transcript_tools::find_texts().find_label,
+                tr!("Find"),
+                cx,
+            )
+            .without_icon()
+            .height(32.)
+        });
+        let replace = cx.new(|cx| {
+            TextField::new(
+                crate::recedit::transcript_tools::find_texts().replace_label,
+                tr!("Replace with"),
+                cx,
+            )
+            .without_icon()
+            .height(32.)
+        });
+        let suggest = cx.new(|cx| {
+            TextField::new(
+                crate::recedit::transcript_tools::title_texts().field_label,
+                tr!("Title"),
+                cx,
+            )
+            .without_icon()
+            .height(36.)
+        });
         let sub = |id: FieldId, f: &Entity<TextField>, cx: &mut Context<RecordingEditor>| {
             cx.subscribe(f, move |this, _f, ev: &TextFieldEvent, cx| {
                 this.voice_field_event(id, ev, cx)
@@ -136,6 +183,10 @@ impl VoicePanels {
             sub(FieldId::Rename, &rename, cx),
             sub(FieldId::Attendee, &attendee, cx),
             sub(FieldId::Competency, &competency, cx),
+            sub(FieldId::Fix, &fix, cx),
+            sub(FieldId::Find, &find, cx),
+            sub(FieldId::Replace, &replace, cx),
+            sub(FieldId::Suggest, &suggest, cx),
         ];
         VoicePanels {
             rename,
@@ -145,6 +196,10 @@ impl VoicePanels {
             role,
             competency,
             markdown,
+            fix,
+            find,
+            replace,
+            suggest,
             renaming: None,
             rename_error: None,
             merging: None,
@@ -180,6 +235,10 @@ impl VoicePanels {
             &self.role,
             &self.competency,
             &self.markdown,
+            &self.fix,
+            &self.find,
+            &self.replace,
+            &self.suggest,
         ] {
             f.update(cx, |f, cx| f.clear(cx));
         }
@@ -214,6 +273,10 @@ impl VoicePanels {
             &self.role,
             &self.competency,
             &self.markdown,
+            &self.fix,
+            &self.find,
+            &self.replace,
+            &self.suggest,
         ]
         .iter()
         .any(|f| f.read(cx).focus.is_focused(window))
@@ -307,12 +370,24 @@ impl RecordingEditor {
             (FieldId::Rename, TextFieldEvent::Escaped) => {
                 self.vp.renaming = None;
                 self.vp.rename_error = None;
+                self.voice_ui.naming = None;
                 cx.notify();
             }
             (FieldId::Rename, TextFieldEvent::Changed(_)) => {
                 self.vp.rename_error = None;
                 cx.notify();
             }
+            (FieldId::Fix, TextFieldEvent::Submitted) => self.misheard_fix(false, cx),
+            (FieldId::Fix, TextFieldEvent::Escaped) => self.misheard_close(cx),
+            (FieldId::Fix, TextFieldEvent::Changed(_)) => cx.notify(),
+            (FieldId::Find, TextFieldEvent::Changed(_)) => self.find_changed(cx),
+            (FieldId::Find, TextFieldEvent::Submitted) => self.find_step(true, cx),
+            (FieldId::Find | FieldId::Replace, TextFieldEvent::Escaped) => self.find_close(cx),
+            (FieldId::Replace, TextFieldEvent::Changed(_)) => cx.notify(),
+            (FieldId::Replace, TextFieldEvent::Submitted) => {}
+            (FieldId::Suggest, TextFieldEvent::Submitted) => self.title_accept(cx),
+            (FieldId::Suggest, TextFieldEvent::Escaped) => self.title_close(cx),
+            (FieldId::Suggest, TextFieldEvent::Changed(_)) => cx.notify(),
             (FieldId::Attendee, TextFieldEvent::Submitted) => {
                 let text = self.vp.attendee.read(cx).text().to_owned();
                 if rules::add_chip(
@@ -401,6 +476,7 @@ impl RecordingEditor {
     pub(super) fn speaker_start_rename(&mut self, id: u32, cx: &mut Context<Self>) {
         let Some(s) = self.session() else { return };
         let name = s.voice.name_of(id);
+        self.voice_ui.naming = None;
         self.vp.renaming = Some(id);
         self.vp.rename_error = None;
         self.vp.merging = None;
@@ -412,6 +488,10 @@ impl RecordingEditor {
 
     /// Enter in the rename field: `set_speakers { rename }`.
     pub(super) fn speaker_commit_rename(&mut self, id: u32, cx: &mut Context<Self>) {
+        // The colour picked in "Name this speaker" goes with the name (AU-3).
+        if let Some(n) = self.voice_ui.naming.filter(|n| n.speaker == id) {
+            self.naming_apply_colour(id, n.slot, cx);
+        }
         let typed = self.vp.rename.read(cx).text().to_owned();
         let Some(s) = self.session() else { return };
         match rules::checked_name(&typed, id, &s.voice.speakers) {
@@ -421,11 +501,13 @@ impl RecordingEditor {
             }
             Ok(None) => {
                 self.vp.renaming = None;
+                self.voice_ui.naming = None;
                 cx.notify();
             }
             Ok(Some(name)) => {
                 self.vp.renaming = None;
                 self.vp.rename_error = None;
+                self.voice_ui.naming = None;
                 self.speakers_apply(vec![(id, name)], Vec::new(), cx);
             }
         }

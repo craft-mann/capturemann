@@ -134,14 +134,12 @@ pub struct Reference {
 }
 
 impl Reference {
-    /// `None` when the audio has too few frames that are not silent, or speech and room are less than [`MIN_RANGE_DB`] apart.
-    pub fn new(samples: &[f32]) -> Option<Reference> {
-        Reference::from_levels(&crate::audio::LevelIndex::from_samples(samples))
-    }
-
-    /// [`Reference::new`] from the level index of the audio (one streaming pass, A1): the same
-    /// numbers, without the samples of the whole recording.
-    pub fn from_levels(idx: &crate::audio::LevelIndex) -> Option<Reference> {
+    /// The levels of `samples` and the room (10th percentile of the frames that are not digital
+    /// silence), with the range between speech (90th percentile) and room, and the seconds of
+    /// frames that are not digital silence. `None` with fewer than [`MIN_AUDIO_SECS`] of them.
+    /// One streaming pass of the audio (A1) makes the index; no samples of the whole recording are
+    /// needed.
+    fn build_levels(idx: &crate::audio::LevelIndex) -> Option<(Reference, f32)> {
         let db: Vec<f32> = idx
             .mean_squares()
             .iter()
@@ -165,12 +163,40 @@ impl Reference {
         sorted.sort_by(f32::total_cmp);
         let floor = sorted[sorted.len() / 10];
         let speech = sorted[sorted.len() * 9 / 10];
+        Some((Reference { db, floor }, speech - floor))
+    }
+
+    /// `None` when the audio has too few frames that are not silent, or speech and room are less than [`MIN_RANGE_DB`] apart.
+    pub fn new(samples: &[f32]) -> Option<Reference> {
+        Self::new_levels(&crate::audio::LevelIndex::from_samples(samples))
+    }
+
+    /// [`Reference::new`] from the level index.
+    pub fn new_levels(idx: &crate::audio::LevelIndex) -> Option<Reference> {
+        let (reference, range) = Self::build_levels(idx)?;
         let wanted = if (idx.total() as f64) < SHORT_AUDIO_SECS * f64::from(SAMPLE_RATE) {
             MIN_RANGE_SHORT_DB
         } else {
             MIN_RANGE_DB
         };
-        (speech - floor >= wanted).then_some(Reference { db, floor })
+        (range >= wanted).then_some(reference)
+    }
+
+    /// The reference of the room-level rule ([`drop_room_level`]): the room is known and no
+    /// separation between speech and room is asked for, because a recording with no speech in
+    /// it has none. Only for audio of [`SHORT_AUDIO_SECS`] or more; a shorter one needs the
+    /// separation of [`Reference::new`], since its percentiles rest on few frames and a short
+    /// clip of steady speech could otherwise pass for room.
+    pub fn room_only(samples: &[f32]) -> Option<Reference> {
+        Self::room_only_levels(&crate::audio::LevelIndex::from_samples(samples))
+    }
+
+    /// [`Reference::room_only`] from the level index.
+    pub fn room_only_levels(idx: &crate::audio::LevelIndex) -> Option<Reference> {
+        if (idx.total() as f64) < SHORT_AUDIO_SECS * f64::from(SAMPLE_RATE) {
+            return Self::new_levels(idx);
+        }
+        Self::build_levels(idx).map(|(r, _)| r)
     }
 
     /// How far (dB) the 80th percentile level between `a` and `b` seconds is over the room.
@@ -255,7 +281,7 @@ pub fn drop_doubtful(
     drop_doubtful_with(words, Reference::new(samples).as_ref(), base)
 }
 
-/// [`drop_doubtful`] with the room reference already made (from the level index).
+/// [`drop_doubtful`] with the reference already made (from the level index).
 pub fn drop_doubtful_with(
     words: Vec<Word>,
     reference: Option<&Reference>,
@@ -304,6 +330,122 @@ pub fn is_unsupported(words: &[Word], base: MediaTime, reference: &Reference) ->
         || (words.len() >= SURE_MIN_WORDS && lowest >= SURE && margin < SURE_MARGIN_DB)
 }
 
+/// A line is room-level when its 80th percentile level is less than this many dB over the room
+/// (AI-1.AC17). Measured on `verification/benchmarks/hallucination-rule-0.3.8-2026-11-26.md`.
+pub const ROOM_LEVEL_DB: f32 = 5.0;
+/// Words (with a letter or digit) a line needs for [`is_room_level`]: a single word at room
+/// level is often a real "yes" or "no" said softly, and the measurement cost real words there.
+pub const ROOM_LEVEL_MIN_WORDS: usize = 2;
+
+/// Whether the line `words` (audio starts at `base`) is text over audio that is no louder than
+/// the room (AI-1.AC17): two or more words whose 80th percentile level is under
+/// [`ROOM_LEVEL_DB`] over the room. Nothing about the language or the text is read; real speech,
+/// even soft, rises over the room it is spoken in.
+pub fn is_room_level(words: &[Word], base: MediaTime, reference: &Reference) -> bool {
+    let real = |w: &&Word| w.text.chars().any(char::is_alphanumeric);
+    let (Some(first), Some(last)) = (words.iter().find(real), words.iter().rev().find(real)) else {
+        return false;
+    };
+    if words.iter().filter(real).count() < ROOM_LEVEL_MIN_WORDS {
+        return false;
+    }
+    let (a, b) = (
+        (first.start - base).as_secs_f64(),
+        (last.end - base).as_secs_f64(),
+    );
+    reference
+        .margin(a, b)
+        .is_some_and(|margin| margin < ROOM_LEVEL_DB)
+}
+
+/// The room-level lines of `words` (AI-1.AC17) written as `[noise]` sounds, for every language:
+/// their words are taken out of the transcript and each line is kept in the dropped list with
+/// [`DropReason::Unsupported`]. Without a reference ([`Reference::room_only`]) everything stays.
+pub fn drop_room_level(
+    words: Vec<Word>,
+    samples: &[f32],
+    base: MediaTime,
+) -> (Vec<Word>, Vec<crate::transcribe::Sound>, Vec<DroppedLine>) {
+    drop_room_level_with(words, Reference::room_only(samples).as_ref(), base)
+}
+
+/// [`drop_room_level`] with the reference already made (from the level index).
+pub fn drop_room_level_with(
+    words: Vec<Word>,
+    reference: Option<&Reference>,
+    base: MediaTime,
+) -> (Vec<Word>, Vec<crate::transcribe::Sound>, Vec<DroppedLine>) {
+    let Some(reference) = reference else {
+        return (words, Vec::new(), Vec::new());
+    };
+    let mut drop = vec![false; words.len()];
+    let (mut sounds, mut out) = (Vec::new(), Vec::new());
+    for r in lines(&words) {
+        if is_room_level(&words[r.clone()], base, reference) {
+            let line = dropped(&words, r.clone(), DropReason::Unsupported);
+            sounds.push(crate::transcribe::Sound {
+                kind: crate::transcribe::SoundKind::Noise,
+                start: line.start,
+                end: line.end,
+            });
+            out.push(line);
+            drop[r].iter_mut().for_each(|d| *d = true);
+        }
+    }
+    if out.is_empty() {
+        return (words, sounds, out);
+    }
+    (without(words, &drop), sounds, out)
+}
+
+/// Every check of the transcript's text against the audio, in one place (`recording.rs` and the
+/// audio gate call it): the Vietnamese-only shape checks ([`drop_unsupported`], [`drop_doubtful`],
+/// [`applies_to`]), then the room-level rule for every language. Returns the words kept, the
+/// sounds written instead (`[noise]`, `[unclear]`) and the lines dropped, sorted by time.
+pub fn check_lines(
+    words: Vec<Word>,
+    samples: &[f32],
+    base: MediaTime,
+    language: &str,
+) -> (Vec<Word>, Vec<crate::transcribe::Sound>, Vec<DroppedLine>) {
+    check_lines_levels(
+        words,
+        &crate::audio::LevelIndex::from_samples(samples),
+        base,
+        language,
+    )
+}
+
+/// [`check_lines`] from the level index of the audio: the batch job never holds the samples (A1).
+pub fn check_lines_levels(
+    words: Vec<Word>,
+    idx: &crate::audio::LevelIndex,
+    base: MediaTime,
+    language: &str,
+) -> (Vec<Word>, Vec<crate::transcribe::Sound>, Vec<DroppedLine>) {
+    // The Vietnamese shape checks come first so that a line the decoder doubts keeps its
+    // `[unclear]` (AC12b); the room-level rule then takes what is left at room level.
+    let (mut sounds, mut dropped) = (Vec::new(), Vec::new());
+    let words = if applies_to(language) {
+        let reference = Reference::new_levels(idx);
+        let (kept, more) = drop_unsupported_with(words, reference.as_ref(), base);
+        dropped.extend(more);
+        let (kept, more_sounds, doubtful) = drop_doubtful_with(kept, reference.as_ref(), base);
+        sounds.extend(more_sounds);
+        dropped.extend(doubtful);
+        kept
+    } else {
+        words
+    };
+    let (words, more_sounds, more) =
+        drop_room_level_with(words, Reference::room_only_levels(idx).as_ref(), base);
+    sounds.extend(more_sounds);
+    dropped.extend(more);
+    sounds.sort_by_key(|s| s.start);
+    dropped.sort_by_key(|d| d.start);
+    (words, sounds, dropped)
+}
+
 fn dropped(words: &[Word], r: Range<usize>, reason: DropReason) -> DroppedLine {
     DroppedLine {
         start: words[r.start].start,
@@ -331,7 +473,7 @@ pub fn drop_unsupported(
     drop_unsupported_with(words, Reference::new(samples).as_ref(), base)
 }
 
-/// [`drop_unsupported`] with the room reference already made (from the level index).
+/// [`drop_unsupported`] with the reference already made (from the level index).
 pub fn drop_unsupported_with(
     words: Vec<Word>,
     reference: Option<&Reference>,
@@ -480,6 +622,65 @@ mod tests {
                 a * ((i as f32) * 0.37).sin()
             })
             .collect()
+    }
+
+    /// AI-1.AC17: 60 s of room only (no speech in it, so speech and room are not apart).
+    fn room_only(secs: usize) -> Vec<f32> {
+        (0..secs * 16_000)
+            .map(|i| 0.003 * ((i as f32) * 0.37).sin() * (1.0 + 0.2 * ((i as f32) * 0.0011).sin()))
+            .collect()
+    }
+
+    #[test]
+    fn a_line_over_room_only_audio_becomes_noise_in_any_language() {
+        for lang in ["en", "vi", "de"] {
+            let words = say("thanks for watching see you next time", 30.0, 0.99);
+            let (kept, sounds, dropped) = check_lines(words, &room_only(60), MediaTime::ZERO, lang);
+            assert!(kept.is_empty(), "{lang}");
+            assert_eq!(sounds.len(), 1, "{lang}");
+            assert_eq!(sounds[0].kind, crate::transcribe::SoundKind::Noise);
+            assert_eq!(dropped.len(), 1);
+            assert_eq!(dropped[0].reason, DropReason::Unsupported);
+            assert_eq!(dropped[0].words, 7);
+        }
+    }
+
+    #[test]
+    fn a_single_word_over_the_room_is_kept() {
+        let words = say("yes", 30.0, 0.99);
+        let (kept, sounds, dropped) = check_lines(words, &room_only(60), MediaTime::ZERO, "en");
+        assert_eq!(kept.len(), 1);
+        assert!(sounds.is_empty() && dropped.is_empty());
+    }
+
+    /// The regression test of the measurement: speech-only audio loses no word, in English and
+    /// in Vietnamese, whether the rule is the room-level one or the shape checks.
+    #[test]
+    fn speech_over_the_room_loses_no_word_in_any_language() {
+        for lang in ["en", "vi", "fr"] {
+            let mut words = say("so the numbers look fine this quarter.", 5.0, 0.99);
+            words.extend(say("and then we move to the next item.", 45.0, 0.99));
+            let n = words.len();
+            let (kept, sounds, dropped) = check_lines(words, &audio(), MediaTime::ZERO, lang);
+            assert_eq!(kept.len(), n, "{lang}");
+            assert!(sounds.is_empty() && dropped.is_empty(), "{lang}");
+        }
+    }
+
+    #[test]
+    fn a_short_flat_clip_is_not_judged_by_the_room_level_rule() {
+        // 10 s of steady sound with no separation between speech and room: too short to know.
+        let words = say("one two three four five six", 2.0, 0.99);
+        let (kept, ..) = check_lines(words, &room_only(10), MediaTime::ZERO, "en");
+        assert_eq!(kept.len(), 6);
+    }
+
+    #[test]
+    fn digital_silence_counts_no_room() {
+        // A muted recording has no frames to take a room from: nothing is judged.
+        let words = say("thanks for watching see you next time", 30.0, 0.99);
+        let (kept, ..) = check_lines(words, &vec![0.0; 60 * 16_000], MediaTime::ZERO, "en");
+        assert_eq!(kept.len(), 7);
     }
 
     #[test]

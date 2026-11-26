@@ -15,7 +15,7 @@ use super::audio_view::avatar;
 use super::tabs::Inspector;
 use super::{RecordingEditor, Session};
 use crate::recedit::keys::Cmd;
-use crate::recedit::voice::{clock_tenths, speaker_colour, speaker_index};
+use crate::recedit::voice::clock_tenths;
 use crate::recedit::voice_panels::{self as rules, TickKind};
 use crate::theme::{scale, type_scale, Color, Theme};
 use crate::ui::components::{button_with_icon, dot, icon, label_fill, shrink_text, ButtonKind};
@@ -184,10 +184,7 @@ impl RecordingEditor {
             let l = &lines[i];
             let sp = speaker_of(i);
             let (name, colour) = match sp {
-                Some(id) => (
-                    s.voice.name_of(id),
-                    speaker_colour(speaker_index(&s.voice.speakers, id)),
-                ),
+                Some(id) => (s.voice.name_of(id), s.voice.colour_of(id)),
                 None => (String::new(), t.line),
             };
             let mut row = div()
@@ -325,7 +322,8 @@ impl RecordingEditor {
                     Some("captions"),
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.tab = Inspector::Transcript;
+                    // The report's own column goes; the transcript is the page again.
+                    this.tab = Inspector::Speakers;
                     cx.notify();
                 })),
             );

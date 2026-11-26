@@ -98,7 +98,11 @@ fn reasoned(e: CmError) -> DaemonError {
     }
 }
 
-fn load_translation(dir: &Path, id: &str, language: &str) -> Result<Translation, CmError> {
+pub(super) fn load_translation(
+    dir: &Path,
+    id: &str,
+    language: &str,
+) -> Result<Translation, CmError> {
     tr::read_translation(dir, language)?.ok_or_else(|| {
         CmError::not_found(format!(
             "`{id}` has no `{language}` translation; run `translate_captions` with \
@@ -458,7 +462,7 @@ impl Inner {
 }
 
 /// Stores an edited translation as one revision and one undo step, and re-indexes the bundle.
-fn commit_translation(
+pub(super) fn commit_translation(
     lib: &mut cm_library::Library,
     dir: &Path,
     old: &Translation,
@@ -480,7 +484,11 @@ fn translation_rel(language: &str) -> String {
     format!("{}/{language}.json", tr::TRANSLATIONS_DIR)
 }
 
-fn publish_revised(events: &EventBus, id: &str, out: &cm_library::rec_edit::EditOutcome) {
+pub(super) fn publish_revised(
+    events: &EventBus,
+    id: &str,
+    out: &cm_library::rec_edit::EditOutcome,
+) {
     events.publish(
         events::CAPTURE_REVISED,
         json!({

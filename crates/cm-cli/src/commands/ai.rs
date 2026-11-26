@@ -162,6 +162,33 @@ pub(super) async fn ai(cx: &mut Ctx<'_>, cmd: AiCmd) -> Result<(), CliError> {
         }
         AiCmd::Captions {
             cmd:
+                CaptionsCmd::Fix {
+                    id,
+                    word,
+                    to,
+                    at,
+                    language,
+                },
+        } => captions_fix(cx, id, word, to, at, language).await,
+        AiCmd::Captions {
+            cmd:
+                CaptionsCmd::FindReplace {
+                    id,
+                    find,
+                    replace,
+                    match_case,
+                    whole_word,
+                    occurrence,
+                    language,
+                },
+        } => {
+            captions_find_replace(
+                cx, id, find, replace, match_case, whole_word, occurrence, language,
+            )
+            .await
+        }
+        AiCmd::Captions {
+            cmd:
                 CaptionsCmd::Options {
                     id,
                     show,
@@ -176,6 +203,9 @@ pub(super) async fn ai(cx: &mut Ctx<'_>, cmd: AiCmd) -> Result<(), CliError> {
         AiCmd::Suggest {
             cmd: SuggestCmd::Cuts { id },
         } => suggest(cx, id, false).await,
+        AiCmd::Suggest {
+            cmd: SuggestCmd::Title { id, language },
+        } => suggest_title(cx, id, language).await,
         AiCmd::Speakers(a) => speakers(cx, a).await,
         AiCmd::TextModel { cmd: None } => text_model_show(cx).await,
         AiCmd::TextModel {
@@ -1276,6 +1306,108 @@ async fn captions_replace(
                 plain(&r["capture_id"])
             )
         }
+    });
+    Ok(())
+}
+
+/// What `fix_transcript_words` and `replace_in_transcript` answered, in one sentence.
+fn fix_summary(r: &Value) -> String {
+    let id = plain(&r["capture_id"]);
+    if r["changed"] != json!(true) {
+        return format!(
+            "Nothing changed in the captions of {id} ({} matches)",
+            plain(&r["matches"])
+        );
+    }
+    if r["language"].is_string() {
+        return format!(
+            "Changed {} of {} matches in the `{}` translation of {id}",
+            plain(&r["replacements"]),
+            plain(&r["matches"]),
+            plain(&r["language"]),
+        );
+    }
+    format!(
+        "Changed {} of {} matches in {id} (revision {})\n  undo with `capturemann undo {id}`",
+        plain(&r["replacements"]),
+        plain(&r["matches"]),
+        plain(&r["revision"]),
+    )
+}
+
+/// `ai captions fix`: `fix_transcript_words`.
+async fn captions_fix(
+    cx: &mut Ctx<'_>,
+    id: String,
+    word: String,
+    to: String,
+    at: Option<String>,
+    language: Option<String>,
+) -> Result<(), CliError> {
+    let mut p = json!({ "capture_id": id, "word": word, "replacement": to });
+    if let Some(at) = at {
+        // A bare number is seconds; `t:<ticks>` is passed as it is.
+        p["at"] = match at.parse::<f64>() {
+            Ok(n) => json!(n),
+            Err(_) => json!(at),
+        };
+    }
+    if let Some(l) = &language {
+        p["language"] = json!(l);
+    }
+    let params = cx.mutating(p, "");
+    let mut c = cx.client().await?;
+    let r = c.call("fix_transcript_words", params).await?;
+    cx.emit(&r, fix_summary);
+    Ok(())
+}
+
+/// `ai captions find-replace`: `replace_in_transcript`.
+#[allow(clippy::too_many_arguments)]
+async fn captions_find_replace(
+    cx: &mut Ctx<'_>,
+    id: String,
+    find: String,
+    replace: String,
+    match_case: bool,
+    whole_word: bool,
+    occurrence: Option<u32>,
+    language: Option<String>,
+) -> Result<(), CliError> {
+    let mut p = json!({ "capture_id": id, "find": find, "replace": replace,
+                        "match_case": match_case, "whole_word": whole_word });
+    if let Some(n) = occurrence {
+        p["occurrence"] = json!(n);
+    }
+    if let Some(l) = &language {
+        p["language"] = json!(l);
+    }
+    let params = cx.mutating(p, "");
+    let mut c = cx.client().await?;
+    let r = c.call("replace_in_transcript", params).await?;
+    cx.emit(&r, fix_summary);
+    Ok(())
+}
+
+/// `ai suggest title`: `suggest_title`. Reads only; prints the suggestion and how to apply it.
+async fn suggest_title(
+    cx: &mut Ctx<'_>,
+    id: String,
+    language: Option<String>,
+) -> Result<(), CliError> {
+    let mut p = json!({ "capture_id": id });
+    if let Some(l) = &language {
+        p["language"] = json!(l);
+    }
+    let mut c = cx.client().await?;
+    let r = c.call("suggest_title", p).await?;
+    cx.emit(&r, |r| {
+        format!(
+            "{}\nNothing was renamed. Apply it with `capturemann rename {} \"{}\"`.",
+            plain(&r["title"]),
+            plain(&r["capture_id"]),
+            plain(&r["title"]).replace('"', "'"),
+        )
     });
     Ok(())
 }

@@ -383,6 +383,49 @@ impl Inner {
                 self.replace_in_translation(actor, capture_id, language, replacements)
                     .await
             }
+            AiOp::FixTranscriptWords {
+                capture_id,
+                word,
+                replacement,
+                at,
+                language,
+            } => {
+                let spec = transcript_fix::FixSpec {
+                    find: word,
+                    with: replacement,
+                    match_case: false,
+                    whole_word: true,
+                    which: at.map_or(transcript_fix::Which::All, transcript_fix::Which::At),
+                    tool: "fix_transcript_words",
+                };
+                self.edit_transcript_words(actor, capture_id, language, spec)
+                    .await
+            }
+            AiOp::ReplaceInTranscript {
+                capture_id,
+                find,
+                replace,
+                match_case,
+                whole_word,
+                occurrence,
+                language,
+            } => {
+                let spec = transcript_fix::FixSpec {
+                    find,
+                    with: replace,
+                    match_case,
+                    whole_word,
+                    which: occurrence
+                        .map_or(transcript_fix::Which::All, transcript_fix::Which::Nth),
+                    tool: "replace_in_transcript",
+                };
+                self.edit_transcript_words(actor, capture_id, language, spec)
+                    .await
+            }
+            AiOp::SuggestTitle {
+                capture_id,
+                language,
+            } => self.suggest_title(capture_id, language).await,
             AiOp::ExportCaptions {
                 capture_id,
                 format,

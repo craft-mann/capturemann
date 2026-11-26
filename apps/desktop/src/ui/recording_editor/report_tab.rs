@@ -28,7 +28,7 @@ use super::tabs::{micro, panel, Inspector};
 use super::voice_fields::ReportNote;
 use super::{RecordingEditor, Session};
 use crate::ai::jobs::VoiceJobKind;
-use crate::recedit::voice::{language_name, speaker_colour, TRANSLATE_TARGETS};
+use crate::recedit::voice::{language_name, TRANSLATE_TARGETS};
 use crate::recedit::voice_panels::{self as rules, ItemView, SectionView};
 use crate::theme::{scale, type_scale, Color, Theme};
 use crate::ui::components::{button_with_icon, dot, icon, label_fill, shrink_text, ButtonKind};
@@ -1167,8 +1167,8 @@ impl RecordingEditor {
                 .voice
                 .speakers
                 .iter()
-                .position(|sp| sp.name.eq_ignore_ascii_case(name))
-                .map(speaker_colour);
+                .find(|sp| sp.name.eq_ignore_ascii_case(name))
+                .map(|sp| s.voice.colour_of(sp.id));
             div()
                 .flex_none()
                 .flex()

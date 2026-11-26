@@ -68,15 +68,11 @@ impl Inspector {
         Inspector::Output,
     ];
 
-    /// The rail of an audio recording (board `set="audio"`, 6 tabs).
-    pub const AUDIO: [Inspector; 6] = [
-        Inspector::Speed,
-        Inspector::Transcript,
-        Inspector::Speakers,
-        Inspector::Report,
-        Inspector::Suggestions,
-        Inspector::Output,
-    ];
+    /// The tabs of an audio recording (AU-6, 0.3.8): the transcript is the main column of the
+    /// page, and the panel beside it has Speakers and Minutes (the report), as named tabs along
+    /// its top, not a rail. What the old rail held has moved: Speed to the player row, the
+    /// suggested pauses to "Review N pauses", Output to Export audio... and the Save as menu.
+    pub const AUDIO: [Inspector; 2] = [Inspector::Speakers, Inspector::Report];
 
     /// The rail for a recording of the given kind.
     pub fn set(audio: bool) -> &'static [Inspector] {
@@ -328,6 +324,21 @@ pub(crate) fn tab_rail(
 
 // ---- the panel card ------------------------------------------------------------------------
 
+thread_local! {
+    /// The panels built inside [`flat_panels`] are flat (the audio editor's side panel, AU-6).
+    static FLAT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Builds what `f` returns with every [`panel`] drawn flat: no card around it, no title (the
+/// tab above it already names it), only the scope line, the body and the foot. Drawing is
+/// synchronous, so a panel built inside `f` is the only kind that sees the flag.
+pub(crate) fn flat_panels<R>(f: impl FnOnce() -> R) -> R {
+    let before = FLAT.with(|c| c.replace(true));
+    let out = f();
+    FLAT.with(|c| c.set(before));
+    out
+}
+
 /// A panel card: title 16/600 and a scope line, the controls (scrolling when they do not fit),
 /// and the panel's own actions pinned at the foot.
 pub(crate) fn panel(
@@ -337,6 +348,9 @@ pub(crate) fn panel(
     body: Vec<AnyElement>,
     foot: Vec<AnyElement>,
 ) -> AnyElement {
+    if FLAT.with(std::cell::Cell::get) {
+        return flat_panel(t, tab, scope.into(), body, foot);
+    }
     let title = tab.label();
     div()
         .id(SharedString::from(format!("re-panel-{}", tab.id())))
@@ -393,6 +407,61 @@ pub(crate) fn panel(
                     .px(px(20.))
                     .pb(px(20.))
                     .pt(px(12.))
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .children(foot),
+            )
+        })
+        .into_any_element()
+}
+
+/// The panel of the audio editor's side (board A1): one flat surface with thin dividers. The
+/// scope line is a quiet caption, the body scrolls, the foot sits under a hairline.
+fn flat_panel(
+    t: &Theme,
+    tab: Inspector,
+    scope: SharedString,
+    body: Vec<AnyElement>,
+    foot: Vec<AnyElement>,
+) -> AnyElement {
+    let title = tab.label();
+    div()
+        .id(SharedString::from(format!("re-panel-{}", tab.id())))
+        .role(Role::Group)
+        .aria_label(SharedString::from(tr!("{title} panel", title = title)))
+        .flex_1()
+        .min_w(px(0.))
+        .min_h(px(0.))
+        .flex()
+        .flex_col()
+        .child(
+            div()
+                .id(SharedString::from(format!("re-panel-body-{}", tab.id())))
+                .flex_1()
+                .min_h(px(0.))
+                .overflow_y_scroll()
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .when(!scope.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(rgba_of(t.mist))
+                            .child(scope.clone()),
+                    )
+                })
+                .children(body),
+        )
+        .when(!foot.is_empty(), |d| {
+            d.child(
+                div()
+                    .flex_none()
+                    .pt(px(12.))
+                    .mt(px(8.))
+                    .border_t_1()
+                    .border_color(rgba_of(t.row_divider()))
                     .flex()
                     .items_center()
                     .gap(px(10.))
@@ -715,21 +784,19 @@ mod tests {
         assert_distinct(&Inspector::VIDEO);
     }
 
-    /// UiInspectorTabs `set="audio"`: Speed, Transcript, Speakers, Report, Suggestions, Output.
+    /// AU-1, AU-6: the audio editor has two tabs, Speakers and Report (shown as "Minutes"); the
+    /// transcript is the main column of the page, not a tab, and Speed, Suggestions and Output
+    /// are no longer rail tabs.
     #[test]
-    fn six_audio_tabs_in_the_boards_order() {
+    fn two_audio_tabs_and_the_transcript_is_the_page() {
         let names: Vec<_> = Inspector::AUDIO.iter().map(|t| t.label()).collect();
-        assert_eq!(
-            names,
-            [
-                "Speed",
-                "Transcript",
-                "Speakers",
-                "Report",
-                "Suggestions",
-                "Output"
-            ]
-        );
+        assert_eq!(names, ["Speakers", "Report"]);
+        let shown: Vec<_> = Inspector::AUDIO
+            .iter()
+            .map(|t| super::super::audio_tools::side_tab_label(*t))
+            .collect();
+        assert_eq!(shown, ["Speakers", "Minutes"]);
+        assert!(!Inspector::AUDIO.contains(&Inspector::Transcript));
         assert_distinct(&Inspector::AUDIO);
         assert_eq!(Inspector::set(true), &Inspector::AUDIO);
         assert_eq!(Inspector::set(false), &Inspector::VIDEO);
@@ -744,9 +811,9 @@ mod tests {
         ] {
             assert!(!Inspector::AUDIO.contains(&gone));
         }
-        assert!(Inspector::ALL
-            .iter()
-            .all(|t| Inspector::VIDEO.contains(t) || Inspector::AUDIO.contains(t)));
+        assert!(Inspector::ALL.iter().all(|t| *t == Inspector::Transcript
+            || Inspector::VIDEO.contains(t)
+            || Inspector::AUDIO.contains(t)));
     }
 
     /// V4: the wide tabs are the text editors: captions, transcript, speakers and report.

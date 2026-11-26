@@ -29,8 +29,8 @@ pub use run::{
     PageOffset,
 };
 pub use stitch::{
-    limit_kind, Direction, EndReason, LimitKind, Limits, PushOutcome, Stitched, Stitcher,
-    MAX_LONG_SIDE, MAX_PIXELS,
+    limit_kind, set_cancel, Direction, EndReason, LimitKind, Limits, PushOutcome, Stitched,
+    Stitcher, MAX_LONG_SIDE, MAX_PIXELS,
 };
 
 use crate::Frame;

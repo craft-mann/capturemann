@@ -120,6 +120,8 @@ async fn call(r: &Rig, who: Actor, method: &str, mut p: Value) -> Result<Value, 
             | "get_captions"
             | "set_captions"
             | "replace_in_captions"
+            | "fix_transcript_words"
+            | "replace_in_transcript"
             | "set_caption_options"
             | "export_captions"
             | "suggest_zooms"
@@ -1607,6 +1609,129 @@ async fn ai_6a_replace_in_captions() {
     ] {
         let e = user(&r, "replace_in_captions", bad).await.unwrap_err();
         assert_eq!(code(&e), ErrorCode::InvalidInput);
+    }
+    assert_eq!(
+        std::fs::read(r.dir.join("transcript.json")).unwrap(),
+        transcript_before,
+        "the original transcript is not modified"
+    );
+}
+
+/// AU-7: `fix_transcript_words` changes one occurrence by its time or all of them, and
+/// `replace_in_transcript` one match by its number or all; both count the matches, are one undo
+/// step tagged with the caller, leave `transcript.json` alone and write nothing when nothing
+/// matched.
+#[tokio::test]
+async fn au_7_fix_words_and_replace_in_transcript() {
+    let r = rig(FakeAi::new().with_small_installed(), Decision::Approve).await;
+    r.ai.set_words(six_words("Drive"));
+    let t = user(&r, "transcribe", json!({})).await.unwrap();
+    job_done(&r, t["job_id"].as_str().unwrap()).await;
+    let transcript_before = std::fs::read(r.dir.join("transcript.json")).unwrap();
+    let lines = user(&r, "get_captions", json!({})).await.unwrap();
+    assert_eq!(lines["lines"][0]["text"], "Open Logo Drive");
+    let revisions = |r: &Rig| manifest(&r.dir)["revisions"].as_array().unwrap().len();
+
+    // One occurrence by its time: the "Logo" that starts at 1.5 s; the agent is tagged.
+    let p = json!({"word": "logo", "replacement": "Google", "at": 1.5, "request_id": "fix1"});
+    let one = call(&r, agent("claude"), "fix_transcript_words", p.clone())
+        .await
+        .unwrap();
+    assert_eq!(one["matches"], 1);
+    assert_eq!(one["replacements"], 1);
+    assert_eq!(one["changed"], true);
+    assert_eq!(one["by"], "agent:claude");
+    let lines = user(&r, "get_captions", json!({})).await.unwrap();
+    assert_eq!(lines["source"], "edited");
+    assert_eq!(lines["lines"][0]["text"], "Open Google Drive");
+    // The same request id changes nothing more.
+    let revs = revisions(&r);
+    let again = call(&r, agent("claude"), "fix_transcript_words", p)
+        .await
+        .unwrap();
+    assert_eq!(again["revision"], one["revision"]);
+    assert_eq!(revisions(&r), revs);
+    // One undo step puts the word back.
+    user(&r, "undo", json!({})).await.unwrap();
+    let lines = user(&r, "get_captions", json!({})).await.unwrap();
+    assert_eq!(lines["source"], "generated");
+
+    // All occurrences of a word, whole word, any case.
+    let all = user(
+        &r,
+        "fix_transcript_words",
+        json!({"word": "LOGO", "replacement": "Google"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(all["replacements"], 1);
+    assert_eq!(all["by"], "user");
+    // Find and replace: the match number counts over all lines in reading order.
+    let m = user(
+        &r,
+        "replace_in_transcript",
+        json!({"find": "e", "replace": "E", "match_case": true, "occurrence": 2}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(m["replacements"], 1, "{m}");
+    assert!(m["matches"].as_u64().unwrap() >= 2);
+    let every = user(
+        &r,
+        "replace_in_transcript",
+        json!({"find": "E", "replace": "e", "match_case": true}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(every["replacements"], every["matches"]);
+    // Nothing found: no revision, no error. A time with no such word: the same.
+    let revs = revisions(&r);
+    let none = user(
+        &r,
+        "replace_in_transcript",
+        json!({"find": "zzz", "replace": "y"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(none["changed"], false);
+    assert_eq!(none["matches"], 0);
+    let far = user(
+        &r,
+        "fix_transcript_words",
+        json!({"word": "save", "replacement": "keep", "at": 90}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(far["changed"], false);
+    assert_eq!(revisions(&r), revs);
+    // A result over two rows of 42 characters is refused and changes nothing.
+    let e = user(
+        &r,
+        "fix_transcript_words",
+        json!({"word": "save", "replacement": "word ".repeat(30)}),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+    assert_eq!(revisions(&r), revs);
+    // Input checks.
+    for (m, bad) in [
+        (
+            "fix_transcript_words",
+            json!({"word": "", "replacement": "x"}),
+        ),
+        ("fix_transcript_words", json!({"word": "a"})),
+        (
+            "replace_in_transcript",
+            json!({"find": "a", "replace": "b", "occurrence": 0}),
+        ),
+        (
+            "replace_in_transcript",
+            json!({"find": "a", "replace": "b", "regex": true}),
+        ),
+    ] {
+        let e = user(&r, m, bad).await.unwrap_err();
+        assert_eq!(code(&e), ErrorCode::InvalidInput, "{m}");
     }
     assert_eq!(
         std::fs::read(r.dir.join("transcript.json")).unwrap(),

@@ -1737,6 +1737,14 @@ impl EditorState {
     /// Enter on the canvas: a default-sized op of the active tool centered at `center`, so the
     /// whole editor works without a pointer.
     pub fn place_default(&mut self, center: Pt) -> Vec<Edit> {
+        // Enter in the Crop tool with a crop set applies it: the tool closes and the canvas shows
+        // the cropped image. It never replaces the crop the user drew with a default one (found
+        // Nov 26, 2026: Enter moved the crop to a centred 80 % rectangle and nothing looked
+        // cropped, because the Crop tool shows the whole image).
+        if self.tool == Tool::Crop && self.crop_rect().is_some() {
+            self.set_tool(Tool::Select);
+            return Vec::new();
+        }
         // Enter on a selected text box, callout or step label edits it again (text-fields
         // spec, "Selected, not editing") instead of placing a new one.
         if self.text.is_none() && self.selected_kind().is_some_and(geom::is_text_like) {
@@ -2895,6 +2903,28 @@ mod tests {
             .all(|o| !matches!(o.kind, OpKind::Crop { .. })));
         assert!(s.clear_crop().is_some());
         assert_eq!(s.crop_rect(), None);
+    }
+
+    /// Enter in the Crop tool applies the crop the user drew: the tool closes, the canvas shows the
+    /// cropped image and the crop is the rectangle that was drawn, not a default one. With no crop
+    /// yet, Enter still places the default crop (the keyboard-only way in).
+    #[test]
+    fn enter_in_the_crop_tool_applies_the_crop_that_was_drawn() {
+        let mut s = st();
+        s.set_tool(Tool::Crop);
+        let none = s.place_default(Pt::new(500.0, 400.0));
+        assert_eq!(none.len(), 1, "no crop yet: the default one is placed");
+        s.clear_crop();
+        drag(&mut s, (100.0, 100.0), (500.0, 300.0), NONE);
+        let drawn = s.crop_rect().expect("a crop was drawn");
+        assert!(s.place_default(Pt::new(500.0, 400.0)).is_empty());
+        assert_eq!(s.tool, Tool::Select, "the Crop tool closed");
+        assert_eq!(s.crop_rect(), Some(drawn), "the drawn crop is kept");
+        assert_eq!(
+            s.content_rect(),
+            drawn,
+            "the canvas shows the cropped image"
+        );
     }
 
     #[test]

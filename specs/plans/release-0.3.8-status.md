@@ -7,13 +7,14 @@ Plan: `release-0.3.8-plan.md`. Updated as work lands; "done" means committed wit
 | 1.4 `list_library` kind `guide` with status | Bugfix | Done: no code change was needed, tests added for the daemon, MCP and CLI | `6dee7e97` |
 | 1.3 Long Shot first step (F-9) | Bugfix | Closed: first step joins, the overshoot of the second step is recovered by the scroll-back; a moderate-step try was reverted | `verification/QA-0.3.8-windows-long-shot-edge-2026-11-26-claude.md` |
 | 1.3 Edge second tab (P-3) | Bugfix | Closed: 5 of 6 runs reached the end, the one stop came from Edge's own first-run pop-up | same report |
-| 1.5 Long Shot HUD Stop and Esc hang (macOS, Chrome, Auto scroll, seen once) | Bugfix | Open: needs a repeat run on the Mac | plan 1.5 |
+| 1.5 Long Shot HUD Stop and Esc hang (macOS, Chrome, Auto scroll) | Bugfix | Fixed (cause: the join search ignored Stop for minutes on a 4K window; now bounded and cancellable); needs a hand retest in the app | commit below |
+| 1.6 Screenshot crop: Enter moved the crop, nothing looked cropped | Bugfix | Fixed in code with a test; in the dev bundle of Nov 26 15:30; needs a look by hand | |
 | 1.2 Wayland placement | Bugfix | Open: needs the ThinkPad on Ubuntu | |
-| A3 hallucination rule (D4) | Bugfix | Waits for A2 (its probes give X and Y) | |
+| A3 hallucination rule (D4) | Bugfix | Done and merged under the ship rule: level-only rule AC17 for every language, Silero X not measured; invented words per hour en 178 to 30, vi 1823 to 648; gate PASS; music beds still leak (known limit) | `a1e1b14b` |
 | Last word of a piece | Bugfix | Open: long real recording on all three systems (consent given for the ThinkPad) | |
 | A1 windowed audio | Feature | In progress (worktree agent, branch `track/a1-windowed-audio`) | |
-| A6 audio editor AU-1 to AU-5 | Feature | In progress (worktree agent, branch `track/a6-audio-editor`); AU-6 to AU-8 moved to 0.3.9 | |
-| A2 audio quality gate | Others | In progress (worktree agent, branch `track/a2-audio-gate`) | |
+| A6 audio editor AU-1 to AU-8 | Feature | Built and merged, tested with fakes, not seen by eye: flat A1 structure, 330 px panel with Speakers and Minutes tabs, speaker cards and markers, Save as and ⋯ drop-downs, misheard words (wavy amber line, not dotted: gpui has no dotted underline), find and replace, Suggest title, per-word keyboard access, pause bar per A3; three new tools (`fix_transcript_words`, `replace_in_transcript`, `suggest_title`): **93 MCP tools** (CLAUDE.md to update at release); open: lane label column 100 px (board 118) and ruler 24 px (board 14) shared with the video timeline, Markers lane kept, drop-downs and positions unchecked by eye | `5deeec11`, `787e66b2`, `8938a899` |
+| A2 audio quality gate | Others | Done: runner, sets, `cm-regress --tier audio`, margins from three runs, baseline report (D4 measured: Vietnamese probes 900 to 2940 invented words per hour); speed margins wide (busy machine), to re-baseline quiet | `dce6ce85` |
 | A4 spec hygiene | Others | Done | `b1db1b2c` |
 | A5 live-mode hardware gate | Others | Open: ThinkPad Windows and Linux approved; macOS asks first | |
 | 3e Vietnamese strings | Others | Done: 16 translated as drafts, 100 % (391 drafts), review list `locales/vi-review-0.3.8.md` | `189c82cd` |

@@ -3,6 +3,7 @@
 use crate::model::Case;
 
 mod annotate;
+mod audio;
 mod board;
 pub mod common;
 mod daemon;
@@ -38,6 +39,7 @@ pub fn all() -> Vec<Case> {
     v.extend(desktop::cases());
     v.extend(linux::cases());
     v.extend(regress::cases());
+    v.extend(audio::cases());
     v
 }
 

@@ -291,6 +291,23 @@ impl Theme {
     }
 }
 
+/// AU-3 (0.3.8): the six speaker colours of the audio editor, in the order they are given out:
+/// blue, green, amber, pink, violet, sky. One colour per speaker on the avatar, the name, the
+/// transcript edge and the Speakers lane. Calm and light enough for ink on top of them.
+pub mod speaker {
+    use super::Color;
+
+    /// The palette in order (the design page "0.3.8 Audio", board A2).
+    pub const COLOURS: [Color; 6] = [
+        Color::rgb(0x8FB0FF),
+        Color::rgb(0x7FD3B4),
+        Color::rgb(0xF5B84A),
+        Color::rgb(0xF49AC1),
+        Color::rgb(0xC4A7FF),
+        Color::rgb(0x7DD3FC),
+    ];
+}
+
 /// Colors the floating surfaces derive from the dark tokens (kit: "96% surface", "agent at 45%",
 /// ...). Every raw color of the UI lives in this file, so a palette change is one edit.
 pub mod derived {

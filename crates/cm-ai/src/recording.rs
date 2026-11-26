@@ -426,21 +426,18 @@ fn run_recording(
     };
     // The shape check against text nobody said (AI-1.AC12): on the words in file time, with the
     // levels of the audio they were read from. The lines it drops are kept in the transcript.
-    if opts.drop_unsupported_lines && !translate && crate::guard::applies_to(&t.language) {
-        let reference = crate::guard::Reference::from_levels(&levels);
-        let (kept, mut dropped) = crate::guard::drop_unsupported_with(
+    if opts.drop_unsupported_lines && !translate {
+        // The room-level rule for every language, then the Vietnamese shape checks; lines the
+        // decoder doubts over audio that is not speech-like become `[unclear]` sounds.
+        let (kept, sounds, dropped) = crate::guard::check_lines_levels(
             std::mem::take(&mut t.words),
-            reference.as_ref(),
+            &levels,
             base,
+            &t.language,
         );
-        // Lines the decoder doubts over audio that is not speech-like become `[unclear]` sounds.
-        let (kept, sounds, doubtful) =
-            crate::guard::drop_doubtful_with(kept, reference.as_ref(), base);
         t.words = kept;
         t.sounds.extend(sounds);
         t.sounds.sort_by_key(|s| s.start);
-        dropped.extend(doubtful);
-        dropped.sort_by_key(|d| d.start);
         t.dropped = dropped
             .into_iter()
             .map(|d| crate::guard::DroppedLine {

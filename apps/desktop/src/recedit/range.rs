@@ -18,10 +18,10 @@ pub fn is_zoomed(g: &Geom) -> bool {
     g.zoom > 1.0 + 1e-9
 }
 
-/// `m:ss` for a time, rounded to the nearest second.
+/// `m:ss` for a time, whole seconds cut off like every other time of the editor (AU-5: one time
+/// format, and a range never ends past the total, which rounding up could do).
 pub fn clock(t: MediaTime) -> String {
-    let s = t.as_secs_f64().max(0.0).round() as u64;
-    format!("{}:{:02}", s / 60, s % 60)
+    super::voice::clock(t)
 }
 
 /// The two ends of the label, `("0:00", "0:30")`.
@@ -154,5 +154,22 @@ mod tests {
         assert_eq!(clock(secs(0)), "0:00");
         assert_eq!(clock(secs(75)), "1:15");
         assert_eq!(clock(MediaTime::from_ticks(-5)), "0:00");
+    }
+
+    /// AU-5: a range never ends past the total: a recording of 6:10.8 reads "0:00 - 6:10" whole
+    /// and zoomed, never "6:11".
+    #[test]
+    fn a_range_never_ends_past_the_total() {
+        let total = MediaTime::from_millis(6 * 60_000 + 10_800);
+        let mut g = Geom::new(1000.0, total);
+        assert_eq!(
+            range_label_parts(&g),
+            ("0:00".to_owned(), "6:10".to_owned())
+        );
+        g.zoom = 4.0;
+        g.scroll = total;
+        g.pan(0.0);
+        let (_, to) = range_label_parts(&g);
+        assert_eq!(to, "6:10");
     }
 }

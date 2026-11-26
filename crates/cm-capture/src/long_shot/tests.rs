@@ -3391,3 +3391,35 @@ fn lsreal_frames_that_do_not_overlap_are_not_joined() {
     let got = s.push(&load("frame-3.png"), Some(699));
     assert_eq!(got, PushOutcome::NoOverlap, "{:?}", s.last_refusal());
 }
+
+/// macOS, Chrome, Auto scroll (Nov 26, 2026): a join search on a 4K window ran for minutes and the
+/// HUD's Stop and Esc did nothing, because the run only looks at them between frames. A cancelled
+/// run token now ends the search at once: the push is a refusal with its own plain reason, and
+/// without the token the same pair joins.
+#[test]
+fn a_cancelled_token_ends_a_running_join_search() {
+    let page = SyntheticPage::new(300, 5 * 300, 300);
+    let (first, second) = (page.frame_at(0), page.frame_at(100));
+
+    let mut free = Stitcher::new(Direction::Vertical, Limits::default());
+    free.push(&first, None);
+    assert!(matches!(
+        free.push(&second, Some(100)),
+        PushOutcome::Added { .. }
+    ));
+
+    let token = crate::CancelToken::new();
+    token.cancel();
+    set_cancel(Some(token));
+    let mut cancelled = Stitcher::new(Direction::Vertical, Limits::default());
+    cancelled.push(&first, None);
+    let outcome = cancelled.push(&second, Some(100));
+    set_cancel(None);
+    assert_eq!(outcome, PushOutcome::NoOverlap);
+    assert_eq!(
+        cancelled.plain_refusal(),
+        Some("the page was too large to line up in time")
+    );
+    // The frames joined before it are kept.
+    assert_eq!(cancelled.frames(), 1);
+}

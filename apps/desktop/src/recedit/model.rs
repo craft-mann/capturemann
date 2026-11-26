@@ -519,19 +519,47 @@ impl EditorModel {
 
     /// The playhead on the output timeline (the nearest kept time if it sits in a cut).
     pub fn output_position(&self) -> MediaTime {
-        let tl = self.played().timeline();
-        let mut t = self.playhead.max(self.list.start);
-        while t < self.list.end {
-            if let Some(o) = tl.source_to_output(t) {
+        self.output_of(self.playhead)
+    }
+
+    /// Where source time `at` is on the output timeline (cuts, pauses and speed folded in): in a
+    /// cut it is where the next kept piece begins, past the last piece the end. AU-4: the times of
+    /// the transcript move with the cuts, so they are shown through this.
+    pub fn output_of(&self, at: MediaTime) -> MediaTime {
+        self.output_map().of(at)
+    }
+
+    /// [`Self::output_of`] for many times: the timeline is built once.
+    pub fn output_map(&self) -> OutputMap {
+        OutputMap {
+            tl: self.played().timeline(),
+            start: self.list.start,
+            end: self.list.end,
+        }
+    }
+}
+
+/// Source time to output time for one edit list (see [`EditorModel::output_map`]).
+pub struct OutputMap {
+    tl: cm_core::edit::Timeline,
+    start: MediaTime,
+    end: MediaTime,
+}
+
+impl OutputMap {
+    pub fn of(&self, at: MediaTime) -> MediaTime {
+        let mut t = at.max(self.start);
+        while t < self.end {
+            if let Some(o) = self.tl.source_to_output(t) {
                 return o;
             }
             // In a cut: look at the next piece start.
-            match tl.pieces().iter().find(|p| p.source.from > t) {
+            match self.tl.pieces().iter().find(|p| p.source.from > t) {
                 Some(p) => t = p.source.from,
                 None => break,
             }
         }
-        tl.duration()
+        self.tl.duration()
     }
 }
 
@@ -627,6 +655,19 @@ mod tests {
         assert!(m.set_output_time(16.0));
         assert_eq!(m.playhead, secs(22));
         assert!(!m.set_output_time(1_000.0));
+    }
+
+    /// AU-4: the times of the transcript move with the cuts: a source time after a cut of 5 s is
+    /// 5 s earlier on the output, a time inside the cut is where the next piece begins.
+    #[test]
+    fn output_of_moves_times_with_the_cuts() {
+        let m = with(|l| l.cut(&[Span::new(secs(10), secs(15))]).unwrap());
+        let map = m.output_map();
+        assert_eq!(map.of(secs(4)), secs(4));
+        assert_eq!(map.of(secs(20)), secs(15));
+        assert_eq!(map.of(secs(12)), secs(10));
+        assert_eq!(m.output_of(secs(20)), secs(15));
+        assert_eq!(map.of(secs(10_000)), m.output_duration());
     }
 
     /// The model keeps the note as a value, so a note still on the strip follows a language switch.

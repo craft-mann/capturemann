@@ -135,7 +135,7 @@ Everything runs on your device. Models download only when you press Download.
 
 ## 10. For AI agents and scripts
 
-- **90 MCP tools** plus resources and prompts, and an identical **`capturemann` command-line tool**: every feature in
+- **93 MCP tools** plus resources and prompts, and an identical **`capturemann` command-line tool**: every feature in
   the app is also available to your agent and your scripts, with the same results, undo and confirmations.
 - **You stay in control:** anything that records you, publishes or deletes needs an on-screen confirmation; you can set
   any tool to "ask first" in Settings; each agent change is one undo step and appears live.

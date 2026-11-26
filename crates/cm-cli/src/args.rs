@@ -581,6 +581,50 @@ pub enum CaptionsCmd {
         #[arg(long, value_name = "LANG")]
         language: Option<String>,
     },
+    /// Fix a misheard word in the caption lines (`fix_transcript_words`): with `--at` only the
+    /// occurrence that starts at that time, else every whole-word occurrence (case-insensitive).
+    /// The audio and the original transcript are not changed. One undo step.
+    Fix {
+        /// Capture id of a recording.
+        id: String,
+        /// The word as the transcript has it.
+        #[arg(long, value_name = "WORD")]
+        word: String,
+        /// What it should say.
+        #[arg(long, value_name = "TEXT")]
+        to: String,
+        /// Fix only the occurrence that starts at this time (seconds or `t:<ticks>`).
+        #[arg(long, value_name = "TIME")]
+        at: Option<String>,
+        /// Work on this translation instead of the original captions.
+        #[arg(long, value_name = "LANG")]
+        language: Option<String>,
+    },
+    /// Find and replace in the caption lines, all matches or only one
+    /// (`replace_in_transcript`): `--occurrence N` is the match to replace, counted from 1 over
+    /// all lines (the editor's `k of N`); without it every match is replaced. One undo step.
+    FindReplace {
+        /// Capture id of a recording.
+        id: String,
+        /// Text to find.
+        #[arg(long, value_name = "TEXT")]
+        find: String,
+        /// Replacement text (may be empty to delete the match).
+        #[arg(long, value_name = "TEXT")]
+        replace: String,
+        /// Match upper and lower case exactly.
+        #[arg(long)]
+        match_case: bool,
+        /// Match whole words only.
+        #[arg(long)]
+        whole_word: bool,
+        /// Replace only this match (1 is the first).
+        #[arg(long, value_name = "N")]
+        occurrence: Option<u32>,
+        /// Work on this translation instead of the original captions.
+        #[arg(long, value_name = "LANG")]
+        language: Option<String>,
+    },
     /// Show or hide the captions on the video, and choose whether exports burn them in by
     /// default (`set_caption_options`). Give at least one option. One undo step.
     #[command(group(ArgGroup::new("what").required(true).multiple(true).args(["show", "hide", "burn", "no_burn"])))]
@@ -613,6 +657,15 @@ pub enum SuggestCmd {
     Cuts {
         /// Capture id of a recording.
         id: String,
+    },
+    /// A title from the transcript, made by the built-in text model on this computer
+    /// (`suggest_title`); nothing is renamed: apply it with `rename`.
+    Title {
+        /// Capture id of a recording.
+        id: String,
+        /// Write the title in this language (a code such as `vi`); default the transcript's.
+        #[arg(long, value_name = "LANG")]
+        language: Option<String>,
     },
 }
 
