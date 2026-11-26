@@ -415,7 +415,12 @@ fn a_run_goes_on_from_its_checkpoint_and_gives_the_same_transcript() {
         &mut |c| checkpoints.push(c.clone()),
         None,
         &mut |p| {
-            // Every piece reports 4 steps; stop in the third piece.
+            // Every piece reports 4 steps; stop in the third piece. (A call made while waiting for
+            // the other job's turn at the audio gate, which tests running side by side can cause,
+            // is not a step.)
+            if crate::audio::heavy::is_waiting() {
+                return true;
+            }
             started += 1;
             let _ = p;
             started < 10
