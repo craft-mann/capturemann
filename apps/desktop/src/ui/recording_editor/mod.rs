@@ -1014,7 +1014,13 @@ impl RecordingEditor {
                 cx.stop_propagation();
                 return;
             }
-            // AU-5: "?" opens the list of keys.
+            // AU-5: Esc closes the list of keys, "?" opens and closes it.
+            if k.key == "escape" && self.voice_ui.shortcuts_open {
+                self.voice_ui.shortcuts_open = false;
+                cx.stop_propagation();
+                cx.notify();
+                return;
+            }
             if k.key == "?" || (k.key == "/" && k.modifiers.shift) {
                 self.voice_ui.shortcuts_open = !self.voice_ui.shortcuts_open;
                 cx.stop_propagation();

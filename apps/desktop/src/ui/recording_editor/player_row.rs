@@ -192,6 +192,18 @@ impl RecordingEditor {
                     .into_any_element(),
             );
         }
+        // With the automatic look for pauses switched off the list is made on request.
+        if self.ai.cuts.is_none()
+            && !self.ai.asking_cuts
+            && self.app.read(cx).ai.auto_suggest_cuts_off
+        {
+            tail.push(
+                small_button_with_icon(t, "re-find-pauses", &tr!("Find pauses"), Some("scissors"))
+                    .ml(px(8.))
+                    .on_click(cx.listener(|this, _, _, cx| this.ai_suggest_cuts(cx)))
+                    .into_any_element(),
+            );
+        }
         tail.push(self.shortcuts_button(t, cx));
         let notes: Vec<String> = [s.sound_line(), m.note.map(|n| n.to_string())]
             .into_iter()

@@ -12866,3 +12866,8 @@ msgstr "Xanh da trời"
 msgctxt "speaker colour"
 msgid "Violet"
 msgstr "Tím"
+
+# Draft (0.3.8, Claude, A6 audio editor): owner review required
+#, fuzzy
+msgid "Find pauses"
+msgstr "Tìm quãng lặng"

@@ -401,7 +401,8 @@ impl RecordingEditor {
         let id = sp.id;
         let colour: Color = s.voice.colour_of(sp.id);
         let generic = sp.name.starts_with("Speaker ");
-        let renaming = self.vp.renaming == Some(id);
+        // One field, two places: while "Name this speaker" holds it the panel row does not draw it.
+        let renaming = self.vp.renaming == Some(id) && self.voice_ui.naming.is_none();
         let name_el: AnyElement = if renaming {
             div()
                 .flex_1()

@@ -50,10 +50,13 @@ fn hsla(c: Color) -> Hsla {
     Hsla::from(rgba_of(c))
 }
 
+/// Edits of the caption lines, reads of the bundle, the language shown, the sounds.
+type TurnKey = (u64, u64, Option<String>, u64);
+
 /// What the transcript list was built from; the key says when it is stale.
 pub(super) struct TurnCache {
     /// Edits of the caption lines, reads of the bundle, the language shown.
-    key: (u64, u64, Option<String>, u64),
+    key: TurnKey,
     pub lines: Rc<Vec<CaptionLine>>,
     pub turns: Rc<Vec<Turn>>,
     pub rows: Rc<Vec<Row>>,
@@ -86,6 +89,9 @@ pub(super) struct VoiceUi {
     /// The overview strip as painted last frame.
     pub overview: Rc<Cell<Bounds<Pixels>>>,
     pub cache: RefCell<Option<TurnCache>>,
+    /// The words of every turn placed in its text, kept like the turns (AU-2): built once, not
+    /// every frame while it plays.
+    pub texts: RefCell<Option<(TurnKey, Rc<Vec<crate::recedit::transcript_view::TurnText>>)>>,
     /// AU-2: the user scrolled the transcript by hand, so it stops following playback until they
     /// press play again or click "Follow".
     pub follow_off: Rc<Cell<bool>>,
@@ -130,6 +136,7 @@ impl VoiceUi {
             sheet: None,
             overview: Rc::default(),
             cache: RefCell::new(None),
+            texts: RefCell::new(None),
             follow_off: Rc::default(),
             shortcuts_open: false,
             naming: None,
@@ -1280,6 +1287,40 @@ impl RecordingEditor {
             return Vec::new();
         }
         crate::ai::sounds::visible(&self.ai.sounds, lines, &s.voice.segments)
+    }
+
+    /// The text of every turn with its words placed in it. The transcript's own timing belongs to
+    /// the original language only, so a translation has none.
+    pub(super) fn voice_turn_texts(
+        &self,
+        s: &Session,
+        lines: &[CaptionLine],
+        turns: &[Turn],
+    ) -> Rc<Vec<crate::recedit::transcript_view::TurnText>> {
+        let key = (
+            self.ai.rev,
+            s.voice.rev,
+            self.voice_ui.lang.clone(),
+            self.ai.sound_epoch,
+        );
+        if let Some((k, t)) = self.voice_ui.texts.borrow().as_ref() {
+            if *k == key && t.len() == turns.len() {
+                return t.clone();
+            }
+        }
+        let words: &[cm_ai::transcribe::Word] = if self.voice_ui.lang.is_some() {
+            &[]
+        } else {
+            &self.ai.words
+        };
+        let texts: Rc<Vec<_>> = Rc::new(
+            turns
+                .iter()
+                .map(|t| crate::recedit::transcript_view::turn_text(lines, &t.lines, words))
+                .collect(),
+        );
+        *self.voice_ui.texts.borrow_mut() = Some((key, texts.clone()));
+        texts
     }
 
     pub(super) fn voice_turns(&self, s: &Session) -> TurnsOf {

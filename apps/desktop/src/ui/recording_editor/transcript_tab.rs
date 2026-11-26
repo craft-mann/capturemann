@@ -212,6 +212,7 @@ impl RecordingEditor {
 
         // ---- the rows
         let out = s.model.output_map();
+        let texts = self.voice_turn_texts(s, &lines, &turns);
         let list_rows: Vec<AnyElement> = rows
             .iter()
             .enumerate()
@@ -224,7 +225,7 @@ impl RecordingEditor {
                 Row::Turn(i) => {
                     let turn = &turns[*i];
                     let live = live_turn == Some(*i);
-                    self.turn_row(t, s, ri, turn, &lines, live, &out, cx)
+                    self.turn_row(t, s, ri, turn, &texts[*i], live, &out, cx)
                 }
             })
             .collect();
@@ -782,7 +783,7 @@ impl RecordingEditor {
         s: &Session,
         row: usize,
         turn: &voice::Turn,
-        lines: &[cm_ai::caption::CaptionLine],
+        tt: &tv::TurnText,
         live: bool,
         out: &crate::recedit::model::OutputMap,
         cx: &mut Context<Self>,
@@ -828,7 +829,7 @@ impl RecordingEditor {
                 .focusable()
                 .tab_stop(true)
                 .text_size(px(12.))
-                .text_color(rgba_of(t.agent))
+                .text_color(rgba_of(t.text_2))
                 .cursor_pointer()
                 .hover(move |st| st.text_color(hover))
                 .focus_visible(move |st| st.text_color(focus))
@@ -865,16 +866,8 @@ impl RecordingEditor {
                     .text_color(rgba_of(t.warning))
                     .child(tr_ctx!("transcript turn", "overlap"))
             }));
-        // The words: the transcript's own timing belongs to the original language only.
-        let no_words: &[cm_ai::transcribe::Word] = &[];
-        let words = if self.voice_ui.lang.is_some() {
-            no_words
-        } else {
-            &self.ai.words
-        };
-        let tt = tv::turn_text(lines, &turn.lines, words);
         let along = live
-            .then(|| tv::read_along(&tt, (turn.start, turn.end), s.model.playhead))
+            .then(|| tv::read_along(tt, (turn.start, turn.end), s.model.playhead))
             .flatten();
         let live = along.is_some();
         let hsla = |c: crate::theme::Color| gpui::Hsla::from(rgba_of(c));

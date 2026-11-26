@@ -140,3 +140,41 @@ real people.
 
 Store the screenshots (window at 720 x 480 and at the default size, 3 and 10 speakers) in
 `verification/` with the report.
+
+## 0.3.8: the transcript-first editor (AU-1 to AU-5)
+
+Not seen by eye when it was built; this is the first look. Use a recording with a transcript, two
+speakers, a microphone and a system track, and a few pauses of 1.5 s or more. Sample names only in
+screenshots. Store the report in `verification/` (template in its README).
+
+1. Open the recording: the transcript fills the page, the panel on the right opens on Speakers,
+   one player row sits above the tracks (play, `0:00.0 / 6:10.8`, tools, zoom, the keyboard
+   button), there is no caption card, and nothing is empty below the timeline. The toolbar icons
+   show no key letters; hovering one shows its key in the tooltip.
+2. Press Space: the turn being played has the speaker's colour on its left edge, the words said
+   are bright, the word being said is marked, the rest is dimmer, "Following playback" shows and
+   the list scrolls by itself. Scroll the list by hand: the chip becomes "Follow playback" and the
+   list stays put; Space (pause, play) or the chip follows again. Click a word: it plays from
+   that word.
+3. Every turn shows its start time; a click on it jumps there. A new turn starts only when the
+   speaker changes or after a pause longer than 2 s.
+4. A turn named "Speaker 2" has "Name this speaker": type a name, pick a colour, the form says
+   "Renames N turns" (N is the number of that speaker's turns), Save: every turn, the Speakers
+   panel (with `3:56 · 64%` style times) and the Speakers lane show the new name and colour; the
+   Mic lane reads the name of the person on the microphone alone (no "'s mic"). The same name
+   is in the recording's manifest (`speakers`), where an agent reading the speakers finds it.
+5. Pauses are shaded on the waveform. "Review N pauses" opens the bar: Pause 1 of N with its
+   length and time, the timeline zooms to the pause. Space plays it with a second either side,
+   Tab keeps and moves on, Enter cuts, "Cut all N" cuts the rest, a threshold of 1, 1.5, 2 or 3 s
+   changes N. After the last pause the bar says how many were cut and kept, how much shorter the
+   recording is and `6:10.8 → 6:03.5`; the player clock and the times of the turns now follow the
+   cuts. Undo (⌘Z / Ctrl+Z) takes all of it back. Listen to a cut: no click at the join.
+6. Times: no time has a leading zero (`0:52`, `6:10`, `1:02:03` past an hour); only the player
+   clock has a tenth; no range label ends past the total. Red appears only while recording: the
+   focus ring of Play and the selection on the lanes are neutral.
+7. The keyboard button and "?" open the list of keys in this system's chord style (⌘Z on a Mac,
+   Ctrl+Z elsewhere); nothing is listed twice; Esc closes it. Space, J K L, M, I, O and Backspace
+   do what they did before. Tab reaches every button, the time chips, "Name this speaker" and the
+   colours; each has a name a screen reader reads.
+8. Repeat 1 to 5 with `CAPTUREMANN_PSEUDO_LOCALE=1` and in Vietnamese: nothing is cut off, the
+   bar wraps to a second line instead of overflowing.
