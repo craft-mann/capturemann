@@ -38,7 +38,9 @@ Specs: `specs/features/07-ai.md` (AI-1, AI-8). The "Known open items after 0.3.7
 ## 1.3 Windows (3c)
 
 - **Long Shot first step.** The first scroll step of Long Shot on Windows is not lost. The scroll-back that recovers it stays. (Windows F-9.)
+  **Closed (maintainer, Nov 26, 2026).** Measured on the ThinkPad (`verification/QA-0.3.8-windows-long-shot-edge-2026-11-26-claude.md`): the first step joins; the second step overshoots by about 19 % and the scroll-back recovers it in every run, with no content lost. A moderate second step was tried and broke two repeating-content tests, so it was reverted; the existing test `lsreal_a_first_step_that_overshoots_is_scrolled_back_and_joined` covers the recovery.
 - **Edge second tab (P-3).** A maximised Edge window with a second tab no longer ends Long Shot after 2 frames. It is tried again with the traces kept (`refused-NN.txt`, `trace.txt`); if it does not reproduce, the item is closed with the traces named in the report. (P-3, not reproduced in 0.3.7.)
+  **Closed (maintainer, Nov 26, 2026).** 5 of 6 runs reached the end; the one `no_overlap` came from Edge's own first-run pop-up dimming the window and closing mid-run, so the stop with its reason is the designed result. Traces and report: `verification/QA-0.3.8-windows-long-shot-edge-2026-11-26-claude.md`.
 
 ## 1.4 Library and the daemon (3d)
 
