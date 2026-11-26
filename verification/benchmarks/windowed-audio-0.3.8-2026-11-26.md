@@ -119,3 +119,45 @@ So: Whisper Large v3 loops on this piece when it starts at one place and not at 
 - **Ships in 0.3.8** by the plan's rule ("only if the measured numbers are better than the 0.3.7 baseline"): memory is better in every cell (2.43 against 5.73 GB at 4 h, flat in the length), DER is better or equal, WER is equal within 0.1 point for Medium and the clips. The Large v3 loop above is a risk that is not windowing and that the plan's A3 should take (a sentence written three times over a piece, caught by shape, not by phrase).
 - **Open for the maintainer:** the default of one heavy step at a time doubles the wall time of a recording that is transcribed and diarized at the same time (607 s against 301 s for 1 h) for a memory saving of 0.1 GB; with both jobs windowed, running them together is no longer "full size". `CM_AUDIO_JOBS=2` (or a setting) gives the faster behaviour; I kept 1 because the plan says "in sequence or share one window". Measured both.
 - **Open:** a 4 h run with Large v3 and a real recording on a 16 GB machine (the numbers above do not say it fits); a cause for the two lost runs; the A2 gate should carry the long case (`a1_long_audio`).
+
+## 7. Follow-up, Nov 26, 2026 (evening): the Large v3 loop
+
+**What was changed.** A piece is also bad when too many of its 8-word groups repeat an earlier one over the whole piece (`Badness::too_repeated`, `DUPLICATE_SHARE` = 10 %, at least 200 groups). The existing path then runs (read again from the other audio when there is one, else cut in half at a quiet spot and each half read again, up to three levels; what still repeats has its later repeats dropped, now also when no dense stretch exists). Before, only an exact run of 4 or more repeats or a dense stretch (30 of 60 groups) counted, and a piece in which every sentence is written three times had neither. The limit comes from the shares of all the transcripts of this report, not from the one file: loop pieces 22 % to 35 % of the groups, every clean 5 minutes at most 2 % (`dup` column below), the soft loops of Oct 28 10.8 %. No phrase is read.
+
+**1. Offsets, Large v3, the same 405 s piece started 160 ms earlier to 160 ms later** (`a1_offsets`, the in-memory path, one piece; 0.3.7 = built at `a6d09967`; words and the share of repeated groups, `dup`):
+
+| offset (ms) | -160 | -80 | -40 | 0 | +40 | +80 | +160 |
+|---|---|---|---|---|---|---|---|
+| 0.3.7 words / dup | 1028 / .04 | 972 / 0 | 972 / 0 | 978 / 0 | 954 / 0 | **2398 / .32** | 953 / 0 |
+| new words / dup | 1053 / .04 | 972 / 0 | 982 / 0 | 979 / 0 | 982 / 0 | 988 / 0 | 953 / 0 |
+
+So **0.3.7 has the same fragility**: the loop is at +80 ms for 0.3.7 and at the 80 ms later cut of the index for the new code before the change; one start in seven loops. After the change none of the seven loops (the +80 piece is cut three times and read again, 988 words).
+
+**2. The 8 clips (about 5 minutes, one piece each), Large v3, WER % by start offset** (positive: that much dropped from the start, negative: that much digital silence put before it; 0.3.7 then new, "-" is not finished):
+
+| clip | -160 | -80 | -40 | 0 | +40 | +80 | +160 |
+|---|---|---|---|---|---|---|---|
+| IS1009a | 27.9 / 27.9 | 29.4 / 29.4 | 28.3 / 28.3 | 30.0 / 30.0 | 30.0 / 30.0 | 33.7 / 33.7 | 29.3 / 29.3 |
+| IS1009b | 29.6 / 29.6 | 31.4 / 31.4 | 30.5 / 30.5 | 29.6 / 29.8 | 30.9 / 30.9 | 29.6 / 29.6 | 30.9 / 30.9 |
+| IS1009d | 20.0 / 19.7 | 19.7 / 19.3 | 19.7 / 19.7 | 20.4 / 19.3 | 19.6 / 19.3 | 19.6 / 18.8 | 25.0 / 25.0 |
+| TS3003b | 26.5 / 26.5 | 27.0 / 27.0 | 26.9 / 26.9 | 28.9 / 28.9 | 27.9 / 27.9 | 28.7 / 28.7 | 27.3 / 27.3 |
+| primock day2 | 25.3 / 25.3 | 24.9 / 24.9 | 23.4 / 22.1 | 24.5 / 24.5 | 24.5 / 24.5 | 24.7 / 24.7 | 22.7 / 22.7 |
+| primock day3 | 17.7 / 17.4 | **24.6** / 17.1 | 16.8 / 16.8 | **39.9** / 16.6 | 17.3 / 17.5 | 25.2 / 25.2 | 17.5 / 17.0 |
+| primock day4 | 16.0 / 16.0 | 14.4 / 14.4 | 13.7 / 13.9 | 15.4 / 15.4 | 13.4 / 13.4 | 13.3 / 13.3 | 14.1 / 14.1 |
+| primock day5 | 15.3 / 15.3 | **21.0** / 12.2 | 11.9 / 12.3 | 12.7 / 12.7 | 12.1 / 12.1 | 14.7 / 14.7 | 10.7 / 10.4 |
+| mean | 22.29 / 22.22 | 24.07 / 21.98 | 21.41 / 21.32 | 25.18 / 22.16 | 21.95 / 20.44 | 23.68 / 21.75 | 22.21 / 20.80 |
+
+(the "+40" and later means of the new column include day5 up to the runs that finished; the full lines are in `~/cm-a1-data/runs/off-clips-*.jsonl`, outside the repository.) 0.3.7 loops on the clip `day3` at offset 0 (WER 39.9 %, 933 words, 10.7 % repeated groups) and has a worse reading at -80 on `day3` and `day5`; the new code reads those cleanly (16.6 %, 17.1 %, 12.2 %). The cells that differ elsewhere by 0.2 to 1.3 points are the split of a piece at a quiet spot (found in the index now). **Not fixed: `day3` at +80 (25.2 % in both, 714 words, no repeats)**: a different failure, a stretch the model leaves out, which the repetition check cannot see.
+
+**3. The 1 h tile again** (the same harness as section 3, transcript and speakers started together, code `aa198c3a`):
+
+| | WER | DER | peak | wall |
+|---|---|---|---|---|
+| Large v3, 0.3.7 | 28.15 % | 10.07 % | 4.95 GB | 526 s |
+| Large v3, the new code before this change | 32.45 % | 9.45 % | 4.30 GB | 772 s |
+| **Large v3, now** | **28.43 % (+0.28)** | **9.45 %** | 4.27 GB | 786 s |
+| Medium, 0.3.7 | 27.76 % | 10.07 % | 3.24 GB | 688 s |
+| Medium, before this change | 27.80 % | 9.45 % | 2.50 GB | 607 s |
+| **Medium, now** | **27.81 %** | **9.45 %** | 2.52 GB | 361 s (the machine was quieter) |
+
+**What this shows and does not.** The loop of the 1 h tile is gone and the number is inside 0.5 point of 0.3.7 with DER better; Medium does not change. It shows the repetition shares separate loops (22 to 35 %) from every clean reading (at most 2 %, `day3` 0.3.7 loop 10.7 % just over the line) on this data only: English, Large v3 and Medium, AMI and PriMock; **a Vietnamese or noisy recording with more natural repetition could have a share nearer 10 %**, and was not measured (the private files were not used). The offsets are 7 per file and the clips are one piece each, so this says nothing about longer pieces. The `day3` +80 miss shows a second kind of fragility the share does not touch. One run per cell, a shared machine; the unit tests added: a piece with every sentence three times is bad, the same sentences once and a few repeated lines are not, a short piece is never judged by the share, and the last resort drops the repeats.
