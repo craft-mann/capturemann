@@ -83,14 +83,10 @@ impl JobHandler for DiarizeHandler {
         let background = super::jobs::background_priority(self.settings.all().ok().as_ref());
         let joined = tokio::task::spawn_blocking(move || {
             let _low = cm_platform::priority::lower_current_thread(background);
-            let mut last = -1.0_f32;
+            let mut line = super::jobs::LongJobLine::new();
             service.diarize(&req, &mut |p| {
-                if p >= 1.0 || p - last >= 0.01 {
-                    last = p;
-                    reporter.report(
-                        f64::from(p),
-                        Some(format!("Finding the speakers {}%", (p * 100.0) as u32)),
-                    );
+                if let Some(text) = line.line("Finding the speakers", p) {
+                    reporter.report(f64::from(p), Some(text));
                 }
                 !run_flag.load(Ordering::SeqCst)
             })

@@ -64,6 +64,71 @@ pub fn auto_speaker_count(people: Option<u32>, preset: Option<&str>) -> u32 {
         })
 }
 
+// ---- the progress line of a long audio job (A1) ----------------------------------------------
+
+/// What a long transcription or speaker job says about itself: its stage, the percent, the time
+/// left and the memory the app holds, in the `message` of the job (so the CLI, MCP and the app all
+/// get it from the job events) as `Stage (about 35 min left, 1.2 GB in use) 42%`. The time left is the rate since the first report of this attempt,
+/// said only once 2 % of the audio has been done, and it is rounded: "about 35 min left".
+pub(super) struct LongJobLine {
+    started: std::time::Instant,
+    first: Option<f32>,
+    last_reported: f32,
+    waiting: bool,
+}
+
+impl LongJobLine {
+    pub(super) fn new() -> LongJobLine {
+        LongJobLine {
+            started: std::time::Instant::now(),
+            first: None,
+            last_reported: -1.0,
+            waiting: false,
+        }
+    }
+
+    /// The line to report for `stage` at `p`, or `None` when nothing worth saying changed (less
+    /// than one percent and not a change between waiting and working).
+    pub(super) fn line(&mut self, stage: &str, p: f32) -> Option<String> {
+        let waiting = cm_ai::audio::heavy::is_waiting();
+        if p < 1.0 && (p - self.last_reported) < 0.01 && waiting == self.waiting {
+            return None;
+        }
+        self.waiting = waiting;
+        self.last_reported = self.last_reported.max(p);
+        let first = *self.first.get_or_insert(p);
+        let mut extra: Vec<String> = Vec::new();
+        let done = p - first;
+        if waiting {
+            extra.push("waiting for the other audio job to finish a step".to_owned());
+        } else if done >= 0.02 && p < 1.0 {
+            let secs = self.started.elapsed().as_secs_f64() / f64::from(done) * f64::from(1.0 - p);
+            extra.push(format!("{} left", left_text(secs)));
+        }
+        if let Some(rss) = cm_platform::memory::current_rss_bytes() {
+            extra.push(format!("{:.1} GB in use", rss as f64 / 1e9));
+        }
+        // "Stage (extras) NN%": the percent stays the last word, so a reader that takes the stage
+        // from everything before it (the app does) still works.
+        let pct = (p * 100.0) as u32;
+        Some(if extra.is_empty() {
+            format!("{stage} {pct}%")
+        } else {
+            format!("{stage} ({}) {pct}%", extra.join(", "))
+        })
+    }
+}
+
+/// "about 35 min", "about 2 h 10 min", "under a minute".
+pub(super) fn left_text(secs: f64) -> String {
+    let mins = (secs / 60.0).round() as u64;
+    match mins {
+        0 => "under a minute".to_owned(),
+        1..=59 => format!("about {mins} min"),
+        _ => format!("about {} h {:02} min", mins / 60, mins % 60),
+    }
+}
+
 // ---- jobs ----------------------------------------------------------------------------------
 
 pub(super) fn no_model_error() -> DaemonError {
@@ -353,7 +418,7 @@ impl JobHandler for TranscribeHandler {
         }
         let joined = tokio::task::spawn_blocking(move || {
             let _low = cm_platform::priority::lower_current_thread(req.background);
-            let mut last = -1.0_f32;
+            let mut line = LongJobLine::new();
             service.transcribe_resumable(
                 &req,
                 // A failed save only costs the resume, never the run.
@@ -363,18 +428,14 @@ impl JobHandler for TranscribeHandler {
                     super::transcripts::refresh_partial(l, e, id, d, &checkpoint, g);
                 },
                 &mut |p| {
-                    if p >= 1.0 || p - last >= 0.01 {
-                        last = p;
-                        // After the first reading of a piece the job re-reads suspect stretches;
-                        // the bar moves through that too (see `cm_ai::pieces::Phase`).
-                        let what = match cm_ai::pieces::progress_phase() {
-                            cm_ai::pieces::Phase::Reading => "Transcribing",
-                            cm_ai::pieces::Phase::Checking => "Checking the transcript",
-                        };
-                        reporter.report(
-                            f64::from(p),
-                            Some(format!("{what} {}%", (p * 100.0) as u32)),
-                        );
+                    // After the first reading of a piece the job re-reads suspect stretches; the
+                    // bar moves through that too (see `cm_ai::pieces::Phase`).
+                    let what = match cm_ai::pieces::progress_phase() {
+                        cm_ai::pieces::Phase::Reading => "Transcribing",
+                        cm_ai::pieces::Phase::Checking => "Checking the transcript",
+                    };
+                    if let Some(text) = line.line(what, p) {
+                        reporter.report(f64::from(p), Some(text));
                     }
                     !run_flag.load(Ordering::SeqCst)
                 },
@@ -597,4 +658,29 @@ pub(super) fn enqueue_transcribe(
                 "by": by, "auto": auto, "original_audio": original_audio }),
     ))?;
     Ok((job, false))
+}
+
+#[cfg(test)]
+mod long_line_tests {
+    use super::*;
+
+    #[test]
+    fn the_time_left_is_rounded_and_worded() {
+        assert_eq!(left_text(20.0), "under a minute");
+        assert_eq!(left_text(35.0 * 60.0), "about 35 min");
+        assert_eq!(left_text(130.0 * 60.0), "about 2 h 10 min");
+    }
+
+    /// The percent stays the last word, the stage the first, and a change under 1 % says nothing.
+    #[test]
+    fn the_line_keeps_stage_first_and_percent_last() {
+        let mut l = LongJobLine::new();
+        let first = l.line("Transcribing", 0.10).unwrap();
+        assert!(first.starts_with("Transcribing"), "{first}");
+        assert!(first.ends_with(" 10%"), "{first}");
+        assert!(l.line("Transcribing", 0.103).is_none());
+        let later = l.line("Transcribing", 0.5).unwrap();
+        assert!(later.ends_with(" 50%"), "{later}");
+        assert!(l.line("Transcribing", 1.0).unwrap().ends_with(" 100%"));
+    }
 }

@@ -28,7 +28,9 @@ pub use live::{LiveCheckpoint, LiveTranscription};
 use cm_core::CmError;
 use serde::{Deserialize, Serialize};
 
-use crate::audio::SAMPLE_RATE;
+use std::sync::Arc;
+
+use crate::audio::{AudioSource, LevelIndex, SliceSource, Window, SAMPLE_RATE};
 use crate::transcribe::{media_secs, Pcm16k, Transcriber, Transcript, Word, TRANSCRIPT_VERSION};
 
 /// The target length of a piece, in seconds.
@@ -41,52 +43,32 @@ const SEARCH_SECS: f64 = 20.0;
 pub const MAX_SPLIT_DEPTH: usize = 3;
 /// A piece shorter than this is not cut in half again, in seconds.
 const MIN_SPLIT_SECS: f64 = 20.0;
-/// The energy frame used to find quiet spots (100 ms).
-const FRAME: usize = (SAMPLE_RATE as usize) / 10;
 
 fn samples_of(secs: f64) -> usize {
     (secs * f64::from(SAMPLE_RATE)).round() as usize
 }
 
-/// The start of the quietest 100 ms of `samples[lo..hi]` (smoothed over three frames), its centre.
-fn quietest(samples: &[f32], lo: usize, hi: usize) -> usize {
-    let hi = hi.min(samples.len());
-    let lo = lo.min(hi);
-    let frames: Vec<f64> = samples[lo..hi]
-        .chunks(FRAME)
-        .filter(|c| c.len() == FRAME)
-        .map(|c| c.iter().map(|s| f64::from(*s) * f64::from(*s)).sum::<f64>() / FRAME as f64)
-        .collect();
-    if frames.len() < 3 {
-        return lo + (hi - lo) / 2;
-    }
-    let mut best = (f64::MAX, 1usize);
-    for i in 1..frames.len() - 1 {
-        let e = (frames[i - 1] + frames[i] + frames[i + 1]) / 3.0;
-        if e < best.0 {
-            best = (e, i);
-        }
-    }
-    lo + best.1 * FRAME + FRAME / 2
-}
-
 /// Where a recording is cut: the pieces, in order, covering the whole audio without a gap or an
 /// overlap. Audio up to [`LONG_AUDIO_SECS`] is a single piece; longer audio is cut at the quietest
 /// spot within [`SEARCH_SECS`] of every [`PIECE_SECS`], so every piece is between half and one and
-/// a half piece long.
+/// a half piece long. (The cut is found in the level index, see [`LevelIndex::quietest`].)
 pub fn plan(samples: &[f32]) -> Vec<Range<usize>> {
-    let total = samples.len();
-    if total <= samples_of(LONG_AUDIO_SECS) {
+    plan_in(&LevelIndex::from_samples(samples), 0..samples.len())
+}
+
+/// [`plan`] over the part `span` of an indexed recording; the ranges are absolute.
+fn plan_in(idx: &LevelIndex, span: Range<usize>) -> Vec<Range<usize>> {
+    if span.len() <= samples_of(LONG_AUDIO_SECS) {
         #[allow(clippy::single_range_in_vec_init)]
-        return vec![0..total];
+        return vec![span];
     }
     let mut out = Vec::new();
-    let mut from = 0usize;
-    while let Some(cut) = plan_cut(samples, from) {
+    let mut from = span.start;
+    while let Some(cut) = cut_in(idx, from, span.end) {
         out.push(from..cut);
         from = cut;
     }
-    out.push(from..total);
+    out.push(from..span.end);
     out
 }
 
@@ -130,42 +112,48 @@ pub fn zero_runs(samples: &[f32]) -> Vec<Range<usize>> {
 /// stay in file time). Audio without such a run is planned exactly as [`plan`]; audio that is all
 /// silence has no piece.
 pub fn plan_spans(samples: &[f32]) -> Vec<Range<usize>> {
-    let runs = zero_runs(samples);
+    plan_index(&LevelIndex::from_samples(samples))
+}
+
+/// [`plan_spans`] from the level index of the recording, built in one streaming pass: the way a
+/// long file is planned without holding it.
+pub fn plan_index(idx: &LevelIndex) -> Vec<Range<usize>> {
+    let runs = idx.zero_runs();
     if runs.is_empty() {
-        return plan(samples);
+        return plan_in(idx, 0..idx.total());
     }
     let mut spans = Vec::new();
     let mut at = 0usize;
-    for r in &runs {
+    for r in runs {
         spans.push(at..r.start);
         at = r.end;
     }
-    spans.push(at..samples.len());
+    spans.push(at..idx.total());
     let min = samples_of(MIN_SPAN_SECS);
-    let mut out = Vec::new();
-    for span in spans.into_iter().filter(|s| s.len() >= min) {
-        let offset = span.start;
-        out.extend(
-            plan(&samples[span])
-                .into_iter()
-                .map(|r| r.start + offset..r.end + offset),
-        );
-    }
-    out
+    spans
+        .into_iter()
+        .filter(|s| s.len() >= min)
+        .flat_map(|s| plan_in(idx, s))
+        .collect()
 }
 
-/// Where the piece that starts at `from` ends, when more than one and a half pieces remain in
-/// `samples` (the rule of [`plan`]): the quietest spot within [`SEARCH_SECS`] of the target.
-/// `None`: the rest is the last piece. Only the first one and a half pieces' worth of audio after
-/// `from` plus the search distance matter, which is why the live path can use it on a prefix.
-fn plan_cut(samples: &[f32], from: usize) -> Option<usize> {
+/// Where the piece that starts at `from` ends, when more than one and a half pieces remain before
+/// `end` (the rule of [`plan`]): the quietest spot within [`SEARCH_SECS`] of the target. `None`:
+/// the rest is the last piece.
+fn cut_in(idx: &LevelIndex, from: usize, end: usize) -> Option<usize> {
     let (piece, search) = (samples_of(PIECE_SECS), samples_of(SEARCH_SECS));
-    if samples.len().saturating_sub(from) > piece + piece / 2 {
+    if end.saturating_sub(from) > piece + piece / 2 {
         let target = from + piece;
-        Some(quietest(samples, target - search, target + search))
+        Some(idx.quietest(target - search, (target + search).min(end)))
     } else {
         None
     }
+}
+
+/// [`cut_in`] over a whole index: the live path asks it on the part of the file written so far,
+/// which is why only the audio after `from` plus the search distance matters.
+pub(crate) fn plan_cut_idx(idx: &LevelIndex, from: usize) -> Option<usize> {
+    cut_in(idx, from, idx.total())
 }
 
 /// A word as it is compared for repetition: lower case, letters and digits only.
@@ -349,12 +337,25 @@ pub struct PiecesReport {
 /// read, and the reverse), made only when a piece needs it.
 pub type OtherAudio<'p> = Option<&'p mut dyn FnMut() -> Option<Vec<f32>>>;
 
+/// [`OtherAudio`] read by window: the source is opened when a piece needs it.
+pub type OtherSource<'p> = Option<&'p mut dyn FnMut() -> Option<Box<dyn AudioSource>>>;
+
+/// Seconds of audio held on each side of a piece, so a window is the piece plus its margin.
+pub const WINDOW_MARGIN_SECS: f64 = 20.0;
+
 struct Job<'a, 'p> {
     transcriber: &'a dyn Transcriber,
-    samples: &'a [f32],
-    other: OtherAudio<'p>,
+    /// The audio, read one window at a time.
+    source: &'a mut dyn AudioSource,
+    /// The levels of the whole audio (the cut of a piece that loops).
+    index: &'a LevelIndex,
+    total: usize,
+    /// The window of the main audio in hand (the piece with its margin).
+    win: Option<Arc<Window>>,
+    other: OtherSource<'p>,
     /// `None`: not made yet; `Some(None)`: there is none (or it does not fit).
-    other_samples: Option<Option<Vec<f32>>>,
+    other_source: Option<Option<Box<dyn AudioSource>>>,
+    other_win: Option<Arc<Window>>,
     base: cm_core::MediaTime,
     prompt: Option<&'a str>,
     /// The language of every piece after the first: the user's, else what the first piece heard.
@@ -419,7 +420,7 @@ fn is_unsettled(language: Option<&str>) -> bool {
 impl Job<'_, '_> {
     /// Progress over the whole audio, never going back (a piece run again starts from its start).
     fn tick(&mut self, at_sample: usize, within: f32, len: usize) -> bool {
-        let total = self.samples.len().max(1) as f32;
+        let total = self.total.max(1) as f32;
         let within = within.clamp(0.0, 1.0);
         let (piece, checking) = (&self.steps.piece, self.steps.checking);
         let p = if piece.is_empty() {
@@ -455,12 +456,44 @@ impl Job<'_, '_> {
     /// The other audio, made the first time it is asked for. It must be as long as the main audio
     /// (within a second) to be the same timeline; otherwise there is none.
     fn other_audio(&mut self) -> bool {
-        if self.other_samples.is_none() {
+        if self.other_source.is_none() {
             let made = self.other.as_mut().and_then(|f| f());
-            let fits = made.filter(|o| o.len().abs_diff(self.samples.len()) <= samples_of(1.0));
-            self.other_samples = Some(fits);
+            let fits = made.filter(|o| o.len().abs_diff(self.total) <= samples_of(1.0));
+            self.other_source = Some(fits);
         }
-        matches!(self.other_samples, Some(Some(_)))
+        matches!(self.other_source, Some(Some(_)))
+    }
+
+    /// The window of the main or the other audio that holds `range` (the piece with its margin is
+    /// read when `range` is not in the window in hand, so the first read of a piece loads it and
+    /// the re-reads inside it reuse it).
+    fn window_of(&mut self, range: &Range<usize>, other: bool) -> Result<Arc<Window>, CmError> {
+        let margin = samples_of(WINDOW_MARGIN_SECS);
+        let want = range.start.saturating_sub(margin)..(range.end + margin).min(self.total);
+        let (held, source): (&mut Option<Arc<Window>>, &mut dyn AudioSource) = if other {
+            match self.other_source.as_mut() {
+                Some(Some(o)) => (&mut self.other_win, o.as_mut()),
+                _ => return Err(CmError::internal("there is no other audio")),
+            }
+        } else {
+            (&mut self.win, &mut *self.source)
+        };
+        let total = source.len();
+        if let Some(w) = held.as_ref() {
+            if w.covers(range, total) {
+                return Ok(w.clone());
+            }
+        }
+        // The old window goes first, so two windows are never held for one source.
+        *held = None;
+        let w = Arc::new(source.window(want)?);
+        *held = Some(w.clone());
+        Ok(w)
+    }
+
+    /// The main audio of `range`, which a read of this piece has loaded.
+    fn audio(&self, range: Range<usize>) -> &[f32] {
+        self.win.as_deref().map_or(&[], |w| w.slice(range))
     }
 
     /// One reading of `range`, from the main audio or (`other`) from the other source.
@@ -476,14 +509,9 @@ impl Job<'_, '_> {
         careful: bool,
     ) -> Result<Transcript, CmError> {
         let (from, len) = (range.start, range.len());
-        let main = self.samples;
-        let other_samples = self.other_samples.take();
-        let source: &[f32] = match (&other_samples, other) {
-            (Some(Some(o)), true) => &o[range.start.min(o.len())..range.end.min(o.len())],
-            _ => &main[range],
-        };
+        let win = self.window_of(&range, other)?;
         let audio = Pcm16k {
-            samples: source,
+            samples: win.slice(range),
             start: self.base + media_secs(from as f64 / f64::from(SAMPLE_RATE)),
         };
         let language = self.language.clone();
@@ -497,7 +525,6 @@ impl Job<'_, '_> {
                 self.tick(from, p, len)
             })
         };
-        self.other_samples = other_samples;
         if self.steps.checking {
             self.steps.done += 1;
         }
@@ -564,7 +591,7 @@ impl Job<'_, '_> {
         }
         if depth < MAX_SPLIT_DEPTH && len as f64 > samples_of(MIN_SPLIT_SECS * 2.0) as f64 {
             self.report.split += 1;
-            let mid = quietest(self.samples, from + len * 2 / 5, from + len * 3 / 5);
+            let mid = self.index.quietest(from + len * 2 / 5, from + len * 3 / 5);
             let mut halves = self.piece_inner(from..mid, depth + 1)?;
             halves.extend(self.piece_inner(mid..from + len, depth + 1)?);
             return Ok(halves);
@@ -639,7 +666,7 @@ impl Job<'_, '_> {
             self.gate_ev = None;
             return none;
         };
-        let audio = &self.samples[range.clone()];
+        let audio = self.audio(range.clone());
         let origin = range.start as f64 / f64::from(SAMPLE_RATE);
         let energy = crate::vad::speech_regions(audio, 0.3)
             .into_iter()
@@ -787,7 +814,7 @@ impl Job<'_, '_> {
                 old.push(words[taken].clone());
                 taken += 1;
             }
-            let (sa, sb) = (samples_of(a), samples_of(b).min(self.samples.len()));
+            let (sa, sb) = (samples_of(a), samples_of(b).min(self.total));
             if sb <= sa || old.is_empty() {
                 out.extend(old);
                 continue;
@@ -943,7 +970,7 @@ impl Job<'_, '_> {
     /// what lets Whisper skip speech in the middle of a long read). The new words are kept when
     /// they are clean, do not loop and are not hopeless; otherwise the stretch stays empty.
     fn fill_gaps(&mut self, words: Vec<Word>, range: Range<usize>) -> Result<Vec<Word>, CmError> {
-        let regions = crate::vad::speech_regions(&self.samples[range.clone()], GAP_MIN_SECS);
+        let regions = crate::vad::speech_regions(self.audio(range.clone()), GAP_MIN_SECS);
         if regions.is_empty() {
             return Ok(words);
         }
@@ -1110,21 +1137,88 @@ pub fn transcribe_pieces_resumable<'p>(
     other: OtherAudio<'p>,
     progress: &'p mut dyn FnMut(f32) -> bool,
 ) -> Result<(Transcript, PiecesReport), CmError> {
+    // Audio in memory: the same run through a source that copies each window out of the slice.
+    let index = LevelIndex::from_samples(audio.samples);
+    let mut source = SliceSource(audio.samples);
+    let mut wrapped = wrap_other(other);
+    transcribe_source_resumable(
+        transcriber,
+        &mut source,
+        &index,
+        audio.start,
+        language,
+        prompt,
+        resume,
+        on_checkpoint,
+        wrapped
+            .as_mut()
+            .map(|f| f as &mut dyn FnMut() -> Option<Box<dyn AudioSource>>),
+        progress,
+    )
+}
+
+/// The other audio of the slice entry points (a `Vec`) as a source.
+pub(crate) fn wrap_other<'p>(
+    other: OtherAudio<'p>,
+) -> Option<impl FnMut() -> Option<Box<dyn AudioSource>> + 'p> {
+    other.map(|f| {
+        move || -> Option<Box<dyn AudioSource>> {
+            let v = f()?;
+            Some(Box::new(VecSource(v)) as Box<dyn AudioSource>)
+        }
+    })
+}
+
+/// Audio held in a `Vec` (the other audio of the slice entry point).
+struct VecSource(Vec<f32>);
+
+impl AudioSource for VecSource {
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    fn window(&mut self, r: Range<usize>) -> Result<Window, CmError> {
+        SliceSource(&self.0).window(r)
+    }
+}
+
+/// [`transcribe_pieces_resumable`] over audio read by window (A1): `source` hands out one piece
+/// plus its margin at a time, `index` is the level index of the whole audio (one streaming pass,
+/// see [`LevelIndex`]) from which the pieces are cut, and `start` is the file time of the first
+/// sample. At most one window of each source is held, whatever the length of the audio.
+#[allow(clippy::too_many_arguments)]
+pub fn transcribe_source_resumable<'p>(
+    transcriber: &dyn Transcriber,
+    source: &mut dyn AudioSource,
+    index: &LevelIndex,
+    start: cm_core::MediaTime,
+    language: Option<&str>,
+    prompt: Option<&str>,
+    resume: Option<Checkpoint>,
+    on_checkpoint: &mut dyn FnMut(&Checkpoint),
+    other: OtherSource<'p>,
+    progress: &'p mut dyn FnMut(f32) -> bool,
+) -> Result<(Transcript, PiecesReport), CmError> {
     cm_core::perf::begin("transcribe");
     let pieces = {
         let _t = cm_core::perf::span("transcribe", "plan");
-        plan_spans(audio.samples)
+        plan_index(index)
     };
+    let total = source.len();
     let asked = language
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.eq_ignore_ascii_case("auto"))
         .map(str::to_owned);
     let mut job = Job {
         transcriber,
-        samples: audio.samples,
+        source,
+        index,
+        total,
+        win: None,
         other,
-        other_samples: None,
-        base: audio.start,
+        other_source: None,
+        other_win: None,
+        base: start,
         prompt,
         language: asked,
         first: None,
@@ -1142,9 +1236,9 @@ pub fn transcribe_pieces_resumable<'p>(
     };
     let mut words = Vec::new();
     let mut start = 0;
-    if let Some(c) = resume.filter(|c| {
-        c.total_samples == audio.samples.len() && c.pieces == pieces.len() && c.done <= c.pieces
-    }) {
+    if let Some(c) = resume
+        .filter(|c| c.total_samples == total && c.pieces == pieces.len() && c.done <= c.pieces)
+    {
         start = c.done;
         words = c.words;
         job.sounds = c.sounds;
@@ -1162,16 +1256,23 @@ pub fn transcribe_pieces_resumable<'p>(
         job.report.gaps_filled = c.gaps_filled;
         // The bar starts where the finished pieces end.
         if let Some(next) = pieces.get(start) {
-            job.high = next.start as f32 / audio.samples.len().max(1) as f32;
+            job.high = next.start as f32 / total.max(1) as f32;
         }
     }
     let total_pieces = pieces.len();
     for (i, range) in pieces.into_iter().enumerate().skip(start) {
         let range_end = range.end;
-        words.extend(job.piece(range, 0)?);
+        // One heavy step at a time with the speaker job (A1): wait for a turn, cancellable.
+        let step = {
+            let at = job.high;
+            crate::audio::heavy::step(&mut || (job.progress)(at))?
+        };
+        let piece = job.piece(range, 0);
+        drop(step);
+        words.extend(piece?);
         if i + 1 < total_pieces {
             on_checkpoint(&Checkpoint {
-                total_samples: audio.samples.len(),
+                total_samples: total,
                 pieces: total_pieces,
                 done: i + 1,
                 covered_samples: range_end,
@@ -1222,3 +1323,5 @@ pub fn transcribe_pieces_resumable<'p>(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod windowed_tests;

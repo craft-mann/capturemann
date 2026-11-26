@@ -16,12 +16,13 @@
 //! recording is dropping the value. A crash is [`LiveTranscription::checkpoint`], saved after every
 //! piece, and [`LiveTranscription::resume`].
 
+use crate::audio::{AudioSource, LevelIndex, SliceSource};
 use cm_core::{CmError, MediaTime};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    collapse_repeats, is_degenerate, is_unsettled, plan_cut, samples_of, Job, OtherAudio,
-    PiecesReport, LONG_AUDIO_SECS,
+    collapse_repeats, is_degenerate, is_unsettled, plan_cut_idx, samples_of, wrap_other, Job,
+    OtherAudio, PiecesReport, LONG_AUDIO_SECS,
 };
 use crate::transcribe::{Transcriber, Transcript, Word, TRANSCRIPT_VERSION};
 
@@ -109,14 +110,19 @@ impl LiveTranscription {
     /// left. `None` when the finished pieces are not a prefix of the batch plan of `samples` (the
     /// file is not the one that was followed), in which case the job starts from the first piece.
     pub fn to_batch_checkpoint(&self, samples: &[f32]) -> Option<super::Checkpoint> {
-        let plan = super::plan_spans(samples);
+        self.to_batch_checkpoint_idx(&LevelIndex::from_samples(samples))
+    }
+
+    /// [`LiveTranscription::to_batch_checkpoint`] from the level index of the finished file.
+    pub fn to_batch_checkpoint_idx(&self, idx: &LevelIndex) -> Option<super::Checkpoint> {
+        let plan = super::plan_index(idx);
         let done = if self.from == 0 {
             0
         } else {
             plan.iter().position(|r| r.start == self.from)?
         };
         Some(super::Checkpoint {
-            total_samples: samples.len(),
+            total_samples: idx.total(),
             pieces: plan.len(),
             done,
             covered_samples: self.from,
@@ -141,11 +147,11 @@ impl LiveTranscription {
     }
 
     /// The next piece that is certain whatever the final length: `samples` is what is on disk.
-    fn next_certain(&self, samples: &[f32]) -> Option<std::ops::Range<usize>> {
-        if self.from == 0 && samples.len() <= samples_of(LONG_AUDIO_SECS) {
+    fn next_certain(&self, idx: &LevelIndex) -> Option<std::ops::Range<usize>> {
+        if self.from == 0 && idx.total() <= samples_of(LONG_AUDIO_SECS) {
             return None;
         }
-        plan_cut(samples, self.from).map(|cut| self.from..cut)
+        plan_cut_idx(idx, self.from).map(|cut| self.from..cut)
     }
 
     /// Reads every piece that the audio written so far makes certain. Returns how many it finished.
@@ -158,7 +164,8 @@ impl LiveTranscription {
         progress: &mut dyn FnMut(f32) -> bool,
     ) -> Result<usize, CmError> {
         let mut done = 0;
-        while let Some(range) = self.next_certain(samples) {
+        let idx = LevelIndex::from_samples(samples);
+        while let Some(range) = self.next_certain(&idx) {
             self.read_piece(transcriber, samples, range.clone(), None, &mut *progress)?;
             self.from = range.end;
             done += 1;
@@ -175,11 +182,20 @@ impl LiveTranscription {
         progress: &'p mut dyn FnMut(f32) -> bool,
     ) -> Result<(), CmError> {
         let prompt = self.prompt.clone();
+        let index = LevelIndex::from_samples(samples);
+        let mut source = SliceSource(samples);
+        let mut wrapped = wrap_other(other);
         let mut job = Job {
             transcriber,
-            samples,
-            other,
-            other_samples: None,
+            source: &mut source,
+            index: &index,
+            total: samples.len(),
+            win: None,
+            other: wrapped
+                .as_mut()
+                .map(|f| f as &mut dyn FnMut() -> Option<Box<dyn AudioSource>>),
+            other_source: None,
+            other_win: None,
             base: self.base,
             prompt: prompt.as_deref(),
             language: self.language.take(),
@@ -214,11 +230,20 @@ impl LiveTranscription {
         progress: &'p mut dyn FnMut(f32) -> bool,
     ) -> Result<(Transcript, PiecesReport), CmError> {
         let prompt = self.prompt.clone();
+        let index = LevelIndex::from_samples(samples);
+        let mut source = SliceSource(samples);
+        let mut wrapped = wrap_other(other);
         let mut job = Job {
             transcriber,
-            samples,
-            other,
-            other_samples: None,
+            source: &mut source,
+            index: &index,
+            total: samples.len(),
+            win: None,
+            other: wrapped
+                .as_mut()
+                .map(|f| f as &mut dyn FnMut() -> Option<Box<dyn AudioSource>>),
+            other_source: None,
+            other_win: None,
             base: self.base,
             prompt: prompt.as_deref(),
             language: self.language.take(),
@@ -236,7 +261,7 @@ impl LiveTranscription {
         let mut from = self.from;
         let mut words = std::mem::take(&mut self.words);
         loop {
-            let range = match plan_cut(samples, from) {
+            let range = match plan_cut_idx(&index, from) {
                 Some(cut) if from > 0 || samples.len() > samples_of(LONG_AUDIO_SECS) => from..cut,
                 _ => from..samples.len(),
             };

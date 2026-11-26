@@ -188,7 +188,8 @@ impl Transcriber for Engine {
         }
         let start = audio.start.as_secs_f64();
         let words: Vec<Word> = if secs > self.loop_over {
-            (0..(secs as usize).max(40))
+            // Whole cycles of the loop, so where a cut falls does not change what a collapse leaves.
+            (0..(secs as usize / 5 * 5).max(40))
                 .map(|i| {
                     word(
                         ["da", "tra", "lai", "cho", "minh"][i % 5],

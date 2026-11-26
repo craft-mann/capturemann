@@ -33,7 +33,8 @@ use cm_library::manifest::RecManifest;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
-use crate::audio::SAMPLE_RATE;
+use crate::audio::stream::index_of;
+use crate::audio::{AudioSource, LevelIndex, MixStream, StreamSource, SAMPLE_RATE};
 use crate::caption::CaptionLine;
 use crate::recording::file_to_session;
 use crate::transcribe::{media_secs, Pcm16k, Word};
@@ -217,6 +218,29 @@ pub trait Diarizer: Send + Sync {
         hints: &DiarizeHints,
         progress: &mut dyn FnMut(f32) -> bool,
     ) -> Result<Vec<Segment>, CmError>;
+
+    /// [`Diarizer::diarize`] over audio read by window (A1): `source` hands out ranges, `index` is
+    /// the level index of the whole audio, `start` the file time of its first sample. The default
+    /// reads everything (a scripted diarizer has no memory to save); the real engine runs by window,
+    /// whatever the length.
+    fn diarize_source(
+        &self,
+        source: &mut dyn AudioSource,
+        _index: &LevelIndex,
+        start: MediaTime,
+        hints: &DiarizeHints,
+        progress: &mut dyn FnMut(f32) -> bool,
+    ) -> Result<Vec<Segment>, CmError> {
+        let all = source.window(0..source.len())?;
+        self.diarize(
+            Pcm16k {
+                samples: &all.samples,
+                start,
+            },
+            hints,
+            progress,
+        )
+    }
 }
 
 /// The marker text of the error [`NoSpeakerModel`] returns.
@@ -420,7 +444,11 @@ fn rms_between(samples: &[f32], base: MediaTime, start: MediaTime, end: MediaTim
 /// Where the microphone is active (file time): windows above a level relative to the loudest
 /// speech on the track, bridged over short dips, with each stretch's level as `energy`.
 pub fn mic_activity(mic: &[f32], start: MediaTime, speaker: u32) -> Vec<Segment> {
-    let rms = window_rms(mic);
+    mic_activity_from_rms(window_rms(mic), start, speaker)
+}
+
+/// [`mic_activity`] from the RMS of each 100 ms window (the level index gives them).
+pub fn mic_activity_from_rms(rms: Vec<f32>, start: MediaTime, speaker: u32) -> Vec<Segment> {
     let mut sorted: Vec<f32> = rms.iter().copied().filter(|v| *v > 0.0).collect();
     sorted.sort_by(|a, b| a.total_cmp(b));
     let Some(p95) = sorted.get(sorted.len() * 95 / 100).copied() else {
@@ -488,14 +516,139 @@ pub fn diarize_audio(
     opts: &DiarizeOptions<'_>,
     progress: &mut dyn FnMut(f32) -> bool,
 ) -> Result<Diarized, CmError> {
+    let (mut mix, mut mic, mut system) = (
+        SliceTrack(input.mix),
+        input.mic.map(SliceTrack),
+        input.system.map(SliceTrack),
+    );
+    diarize_tracks(
+        diarizer,
+        Some(&mut mix),
+        mic.as_mut().map(|t| t as &mut dyn TrackAudio),
+        system.as_mut().map(|t| t as &mut dyn TrackAudio),
+        input.start,
+        input.gaps,
+        opts,
+        progress,
+    )
+}
+
+/// One track's audio as the speaker step needs it: its length, the engine over it, the level of a
+/// stretch and the activity of a microphone. In memory ([`SliceTrack`]) or by window
+/// ([`SourceTrack`], the recording path of A1).
+pub trait TrackAudio {
+    fn len(&self) -> usize;
+
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    fn diarize(
+        &mut self,
+        diarizer: &dyn Diarizer,
+        start: MediaTime,
+        hints: &DiarizeHints,
+        progress: &mut dyn FnMut(f32) -> bool,
+    ) -> Result<Vec<Segment>, CmError>;
+
+    /// Gives segments without a level the RMS of the audio they cover.
+    fn fill_energy(&self, segments: &mut [Segment], base: MediaTime);
+
+    fn mic_activity(&self, start: MediaTime, speaker: u32) -> Vec<Segment>;
+}
+
+/// A track held in memory.
+pub struct SliceTrack<'a>(pub &'a [f32]);
+
+impl TrackAudio for SliceTrack<'_> {
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    fn diarize(
+        &mut self,
+        diarizer: &dyn Diarizer,
+        start: MediaTime,
+        hints: &DiarizeHints,
+        progress: &mut dyn FnMut(f32) -> bool,
+    ) -> Result<Vec<Segment>, CmError> {
+        diarizer.diarize(
+            Pcm16k {
+                samples: self.0,
+                start,
+            },
+            hints,
+            progress,
+        )
+    }
+
+    fn fill_energy(&self, segments: &mut [Segment], base: MediaTime) {
+        fill_energy(segments, self.0, base);
+    }
+
+    fn mic_activity(&self, start: MediaTime, speaker: u32) -> Vec<Segment> {
+        mic_activity(self.0, start, speaker)
+    }
+}
+
+/// A track read by window, with its level index.
+pub struct SourceTrack<'a> {
+    pub source: &'a mut dyn AudioSource,
+    pub index: &'a LevelIndex,
+}
+
+impl TrackAudio for SourceTrack<'_> {
+    fn len(&self) -> usize {
+        self.source.len()
+    }
+
+    fn diarize(
+        &mut self,
+        diarizer: &dyn Diarizer,
+        start: MediaTime,
+        hints: &DiarizeHints,
+        progress: &mut dyn FnMut(f32) -> bool,
+    ) -> Result<Vec<Segment>, CmError> {
+        diarizer.diarize_source(&mut *self.source, self.index, start, hints, progress)
+    }
+
+    fn fill_energy(&self, segments: &mut [Segment], base: MediaTime) {
+        let at =
+            |t: MediaTime| (((t - base).as_secs_f64().max(0.0)) * f64::from(SAMPLE_RATE)) as usize;
+        for s in segments.iter_mut().filter(|s| s.energy == 0.0) {
+            s.energy = self.index.rms_between(at(s.start), at(s.end));
+        }
+    }
+
+    fn mic_activity(&self, start: MediaTime, speaker: u32) -> Vec<Segment> {
+        mic_activity_from_rms(self.index.rms_100ms(), start, speaker)
+    }
+}
+
+/// [`diarize_audio`] over tracks: `mix` is what a non-headset run diarizes, `mic` and `system` what
+/// the headset rules use. Memory is whatever the tracks hold.
+#[allow(clippy::too_many_arguments)]
+pub fn diarize_tracks(
+    diarizer: &dyn Diarizer,
+    mix: Option<&mut dyn TrackAudio>,
+    mic: Option<&mut dyn TrackAudio>,
+    system: Option<&mut dyn TrackAudio>,
+    audio_start: MediaTime,
+    gaps: &[PauseGap],
+    opts: &DiarizeOptions<'_>,
+    progress: &mut dyn FnMut(f32) -> bool,
+) -> Result<Diarized, CmError> {
     opts.hints.check()?;
     let seconds = |n: usize| n as f64 / f64::from(SAMPLE_RATE);
-    let longest = [Some(input.mix), input.mic, input.system]
-        .into_iter()
-        .flatten()
-        .map(<[f32]>::len)
-        .max()
-        .unwrap_or(0);
+    let longest = [
+        mix.as_ref().map(|t| t.len()),
+        mic.as_ref().map(|t| t.len()),
+        system.as_ref().map(|t| t.len()),
+    ]
+    .into_iter()
+    .flatten()
+    .max()
+    .unwrap_or(0);
     let model = diarizer.model_id();
     let finish = |segments: Vec<Segment>, speakers: Vec<Speaker>, note: Option<String>| Diarized {
         file: DiarizationFile {
@@ -523,8 +676,8 @@ pub fn diarize_audio(
     let to_session = |segs: Vec<Segment>| -> Vec<Segment> {
         segs.into_iter()
             .map(|s| Segment {
-                start: file_to_session(input.gaps, s.start, false),
-                end: file_to_session(input.gaps, s.end, true),
+                start: file_to_session(gaps, s.start, false),
+                end: file_to_session(gaps, s.end, true),
                 ..s
             })
             .collect()
@@ -532,15 +685,9 @@ pub fn diarize_audio(
     let display = clean_name(opts.display_name).unwrap_or_else(|| DEFAULT_DISPLAY_NAME.to_owned());
 
     if !opts.headset {
-        let mut raw = diarizer.diarize(
-            Pcm16k {
-                samples: input.mix,
-                start: input.start,
-            },
-            &opts.hints,
-            progress,
-        )?;
-        fill_energy(&mut raw, input.mix, input.start);
+        let mix = mix.ok_or_else(|| CmError::internal("no audio to tell speakers apart"))?;
+        let mut raw = mix.diarize(diarizer, audio_start, &opts.hints, progress)?;
+        mix.fill_energy(&mut raw, audio_start);
         let (segments, ids) = number_by_first_speech(to_session(raw), 1);
         let speakers: Vec<Speaker> = ids
             .iter()
@@ -555,21 +702,14 @@ pub fn diarize_audio(
     }
 
     // Headset: the microphone is the user, only the system track is diarized (AI-8.AC7).
-    let mic = input.mic.ok_or_else(|| {
+    let mic = mic.ok_or_else(|| {
         CmError::invalid_input("Headset mode needs a microphone track, and this recording has none")
     })?;
-    let mut me = mic_activity(mic, input.start, ME_ID);
-    let others = match input.system {
+    let mut me = mic.mic_activity(audio_start, ME_ID);
+    let others = match system {
         Some(system) if seconds(system.len()) >= MIN_SECONDS => {
-            let mut raw = diarizer.diarize(
-                Pcm16k {
-                    samples: system,
-                    start: input.start,
-                },
-                &opts.hints,
-                progress,
-            )?;
-            fill_energy(&mut raw, system, input.start);
+            let mut raw = system.diarize(diarizer, audio_start, &opts.hints, progress)?;
+            system.fill_energy(&mut raw, audio_start);
             raw
         }
         _ => Vec::new(),
@@ -643,32 +783,68 @@ pub fn diarize_recording(
         .flatten()
         .min()
         .unwrap_or(MediaTime::ZERO);
-    let place = |t: &Option<(PathBuf, MediaTime)>| -> Result<Option<Vec<f32>>, CmError> {
-        let Some((file, start)) = t else {
-            return Ok(None);
-        };
-        let samples = crate::audio::decode_16k_mono(file)?;
-        let offset = ((cm_core::edit::session_to_file(gaps, *start) - base).as_secs_f64()
-            * f64::from(SAMPLE_RATE))
-        .round() as usize;
-        let mut out = Vec::new();
-        crate::audio::mix_at(&mut out, &samples, offset);
-        Ok(Some(out))
+    let offset_of = |t: &(PathBuf, MediaTime)| {
+        ((cm_core::edit::session_to_file(gaps, t.1) - base).as_secs_f64() * f64::from(SAMPLE_RATE))
+            .round() as usize
     };
-    let (mic_buf, system_buf) = (place(&mic)?, place(&system)?);
-    let mut mix: Vec<f32> = Vec::new();
-    for b in [&mic_buf, &system_buf].into_iter().flatten() {
-        crate::audio::mix_at(&mut mix, b, 0);
-    }
-    diarize_audio(
-        diarizer,
-        &DiarizeInput {
-            mix: &mix,
-            mic: mic_buf.as_deref(),
-            system: system_buf.as_deref(),
-            start: base,
+    // The recording is never held whole (A1): one streaming pass per track that is used makes its
+    // level index, and the engine reads by window.
+    let prepare = |files: Vec<(PathBuf, usize)>,
+                   progress: &mut dyn FnMut(f32) -> bool|
+     -> Result<(StreamSource, LevelIndex), CmError> {
+        let open = MixStream::opener(files);
+        let index = {
+            let mut s = open()?;
+            index_of(&mut *s, &mut |_| progress(0.0))?
+        };
+        Ok((StreamSource::new(open, index.total(), None), index))
+    };
+    let tracks: Vec<(PathBuf, usize)> = [&mic, &system]
+        .into_iter()
+        .flatten()
+        .map(|t| (t.0.clone(), offset_of(t)))
+        .collect();
+    if !opts.headset {
+        let (mut source, index) = prepare(tracks, progress)?;
+        let mut mix = SourceTrack {
+            source: &mut source,
+            index: &index,
+        };
+        return diarize_tracks(
+            diarizer,
+            Some(&mut mix),
+            None,
+            None,
+            base,
             gaps,
-        },
+            opts,
+            progress,
+        );
+    }
+    // Headset: the microphone is the user (its activity), the system track is diarized.
+    let mic_one = mic.as_ref().map(|t| vec![(t.0.clone(), offset_of(t))]);
+    let sys_one = system.as_ref().map(|t| vec![(t.0.clone(), offset_of(t))]);
+    let (mut mic_src, mic_idx) = prepare(mic_one.unwrap_or_default(), progress)?;
+    let mut mic_track = SourceTrack {
+        source: &mut mic_src,
+        index: &mic_idx,
+    };
+    let sys = sys_one.map(|f| prepare(f, progress)).transpose()?;
+    let (mut sys_src, sys_idx) = match sys {
+        Some((a, b)) => (Some(a), Some(b)),
+        None => (None, None),
+    };
+    let mut sys_track = match (sys_src.as_mut(), sys_idx.as_ref()) {
+        (Some(source), Some(index)) => Some(SourceTrack { source, index }),
+        _ => None,
+    };
+    diarize_tracks(
+        diarizer,
+        None,
+        Some(&mut mic_track),
+        sys_track.as_mut().map(|t| t as &mut dyn TrackAudio),
+        base,
+        gaps,
         opts,
         progress,
     )

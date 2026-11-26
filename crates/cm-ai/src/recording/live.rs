@@ -161,6 +161,19 @@ pub fn remove_live_state(bundle: &Path) {
 /// with the same `key` and its finished pieces are a prefix of the plan of `samples` (the whole
 /// file as the job reads it). `None` otherwise.
 pub fn resume_from_live(bundle: &Path, key: &LiveKey, samples: &[f32]) -> Option<Value> {
+    resume_from_live_idx(
+        bundle,
+        key,
+        &crate::audio::LevelIndex::from_samples(samples),
+    )
+}
+
+/// [`resume_from_live`] from the level index of the file (the batch job never holds the samples).
+pub fn resume_from_live_idx(
+    bundle: &Path,
+    key: &LiveKey,
+    index: &crate::audio::LevelIndex,
+) -> Option<Value> {
     let text = fs::read_to_string(bundle.join(LIVE_FILE)).ok()?;
     let file: LiveFile = serde_json::from_str(&text).ok()?;
     if &file.key != key {
@@ -172,6 +185,6 @@ pub fn resume_from_live(bundle: &Path, key: &LiveKey, samples: &[f32]) -> Option
         key.prompt.as_deref(),
         file.checkpoint,
     );
-    let cp = run.to_batch_checkpoint(samples)?;
+    let cp = run.to_batch_checkpoint_idx(index)?;
     serde_json::to_value(cp).ok()
 }

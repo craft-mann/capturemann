@@ -1,6 +1,16 @@
 //! Audio in the shape Whisper wants: mono 16 kHz `f32`, decoded with the FFmpeg sidecar the same
 //! way `cm-media` finds it (`CM_FFMPEG`, next to the executable, `PATH`).
 
+pub mod heavy;
+mod level;
+pub mod stream;
+
+pub use level::{LevelBuilder, LevelIndex, FRAME as LEVEL_FRAME};
+pub use stream::{
+    AudioSource, FfmpegStream, Gauge, MixStream, SampleStream, SliceSource, StreamSource, Window,
+    WindowReader,
+};
+
 use std::io::Read;
 use std::path::Path;
 use std::process::Stdio;
@@ -21,7 +31,9 @@ pub fn is_digital_silence(frame: &[f32]) -> bool {
 }
 
 /// Decodes the first audio stream of `file` to mono 16 kHz `f32` samples. Memory is 4 bytes per
-/// sample (about 230 MB for a one-hour recording).
+/// sample (about 230 MB for a one-hour recording). **Whole file in memory: the transcript and
+/// speaker jobs do not use it any more (they read by window, see [`stream`]); it is for short audio,
+/// the live step, translation, tools and tests.**
 pub fn decode_16k_mono(file: &Path) -> Result<Vec<f32>, CmError> {
     let _t = cm_core::perf::span("audio", "decode");
     let tools = cm_media::tools::locate()?;

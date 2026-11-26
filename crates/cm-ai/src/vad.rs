@@ -20,12 +20,12 @@ const MIN_SPEECH_FRAMES: usize = 8;
 /// The sample range `[start, end)` from the first to the last speech, or `None` when no speech
 /// was found (a silent or very short recording).
 pub fn speech_bounds(samples: &[f32]) -> Option<(usize, usize)> {
-    let frames: Vec<f32> = samples
-        .as_chunks::<FRAME>()
-        .0
-        .iter()
-        .map(|c| (c.iter().map(|s| s * s).sum::<f32>() / FRAME as f32).sqrt())
-        .collect();
+    speech_bounds_levels(&crate::audio::LevelIndex::from_samples(samples))
+}
+
+/// [`speech_bounds`] from the level index of the audio (one streaming pass, A1).
+pub fn speech_bounds_levels(idx: &crate::audio::LevelIndex) -> Option<(usize, usize)> {
+    let frames: Vec<f32> = idx.mean_squares().iter().map(|ms| ms.sqrt()).collect();
     if frames.len() < MIN_SPEECH_FRAMES {
         return None;
     }
@@ -65,7 +65,7 @@ pub fn speech_bounds(samples: &[f32]) -> Option<(usize, usize)> {
         close(s, run_end, &mut first, &mut last);
     }
     let first = first?;
-    Some((first * FRAME, (last * FRAME).min(samples.len())))
+    Some((first * FRAME, (last * FRAME).min(idx.total())))
 }
 
 /// Stretches of speech-like level in `samples`, as `(start, end)` sample indexes: 20 ms frames above a

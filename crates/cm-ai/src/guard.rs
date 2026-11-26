@@ -68,8 +68,6 @@ const SURE_MARGIN_DB: f32 = 9.0;
 /// Every word at least this confident.
 pub const SURE: f32 = 0.97;
 const SURE_MIN_WORDS: usize = 3;
-/// 20 ms frames.
-const FRAME: usize = (SAMPLE_RATE as usize) / 50;
 
 /// Languages the shape check runs on for now (ISO 639-1 codes of the transcript). The invented
 /// sign-offs it was built for were found in Vietnamese transcripts; on the English files of the
@@ -138,22 +136,26 @@ pub struct Reference {
 impl Reference {
     /// `None` when the audio has too few frames that are not silent, or speech and room are less than [`MIN_RANGE_DB`] apart.
     pub fn new(samples: &[f32]) -> Option<Reference> {
-        let db: Vec<f32> = samples
-            .as_chunks::<FRAME>()
-            .0
+        Reference::from_levels(&crate::audio::LevelIndex::from_samples(samples))
+    }
+
+    /// [`Reference::new`] from the level index of the audio (one streaming pass, A1): the same
+    /// numbers, without the samples of the whole recording.
+    pub fn from_levels(idx: &crate::audio::LevelIndex) -> Option<Reference> {
+        let db: Vec<f32> = idx
+            .mean_squares()
             .iter()
-            .map(|c| 10.0 * (c.iter().map(|s| s * s).sum::<f32>() / FRAME as f32 + 1e-12).log10())
+            .map(|ms| 10.0 * (ms + 1e-12).log10())
             .collect();
         // The room is estimated from frames that are not digital silence: muted time is exact
         // zeros (-120 dB) and would pull the 10th percentile far under any real room, so every
         // line would look 100 dB above it (BUG-10, AI-1.AC15). With too few other frames there is
         // no reference, as for short audio.
-        let mut sorted: Vec<f32> = samples
-            .as_chunks::<FRAME>()
-            .0
+        let mut sorted: Vec<f32> = idx
+            .silent_frames()
             .iter()
             .zip(&db)
-            .filter(|(c, _)| !crate::audio::is_digital_silence(&c[..]))
+            .filter(|(silent, _)| !**silent)
             .map(|(_, d)| *d)
             .collect();
         let secs = sorted.len() as f64 * 0.02;
@@ -163,7 +165,7 @@ impl Reference {
         sorted.sort_by(f32::total_cmp);
         let floor = sorted[sorted.len() / 10];
         let speech = sorted[sorted.len() * 9 / 10];
-        let wanted = if (samples.len() as f64) < SHORT_AUDIO_SECS * f64::from(SAMPLE_RATE) {
+        let wanted = if (idx.total() as f64) < SHORT_AUDIO_SECS * f64::from(SAMPLE_RATE) {
             MIN_RANGE_SHORT_DB
         } else {
             MIN_RANGE_DB
@@ -250,13 +252,22 @@ pub fn drop_doubtful(
     samples: &[f32],
     base: MediaTime,
 ) -> (Vec<Word>, Vec<crate::transcribe::Sound>, Vec<DroppedLine>) {
-    let Some(reference) = Reference::new(samples) else {
+    drop_doubtful_with(words, Reference::new(samples).as_ref(), base)
+}
+
+/// [`drop_doubtful`] with the room reference already made (from the level index).
+pub fn drop_doubtful_with(
+    words: Vec<Word>,
+    reference: Option<&Reference>,
+    base: MediaTime,
+) -> (Vec<Word>, Vec<crate::transcribe::Sound>, Vec<DroppedLine>) {
+    let Some(reference) = reference else {
         return (words, Vec::new(), Vec::new());
     };
     let mut drop = vec![false; words.len()];
     let (mut sounds, mut out) = (Vec::new(), Vec::new());
     for r in lines(&words) {
-        if is_doubtful(&words[r.clone()], base, &reference) {
+        if is_doubtful(&words[r.clone()], base, reference) {
             let line = dropped(&words, r.clone(), DropReason::Doubtful);
             sounds.push(crate::transcribe::Sound {
                 kind: crate::transcribe::SoundKind::Unclear,
@@ -317,13 +328,22 @@ pub fn drop_unsupported(
     samples: &[f32],
     base: MediaTime,
 ) -> (Vec<Word>, Vec<DroppedLine>) {
-    let Some(reference) = Reference::new(samples) else {
+    drop_unsupported_with(words, Reference::new(samples).as_ref(), base)
+}
+
+/// [`drop_unsupported`] with the room reference already made (from the level index).
+pub fn drop_unsupported_with(
+    words: Vec<Word>,
+    reference: Option<&Reference>,
+    base: MediaTime,
+) -> (Vec<Word>, Vec<DroppedLine>) {
+    let Some(reference) = reference else {
         return (words, Vec::new());
     };
     let mut out = Vec::new();
     let mut drop = vec![false; words.len()];
     for r in lines(&words) {
-        if is_unsupported(&words[r.clone()], base, &reference) {
+        if is_unsupported(&words[r.clone()], base, reference) {
             out.push(dropped(&words, r.clone(), DropReason::Unsupported));
             drop[r].iter_mut().for_each(|d| *d = true);
         }

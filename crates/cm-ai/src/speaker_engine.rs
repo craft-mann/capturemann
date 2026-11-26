@@ -25,8 +25,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cm_core::CmError;
+use cm_core::{CmError, MediaTime};
 
+use crate::audio::{AudioSource, LevelIndex};
 use crate::model::ModelStore;
 use crate::speakers::{no_speaker_model, DiarizeHints, Diarizer, Segment};
 use crate::transcribe::{cancelled, media_secs, Pcm16k};
@@ -213,15 +214,109 @@ impl Diarizer for SherpaDiarizer {
         if !progress(1.0) {
             return Err(cancelled());
         }
-        Ok(turns
-            .into_iter()
-            .map(|t| Segment {
-                start: media_secs(t.start) + audio.start,
-                end: media_secs(t.end) + audio.start,
-                speaker: u32::try_from(t.speaker.max(0)).unwrap_or(0),
-                energy: 0.0,
-            })
-            .collect())
+        Ok(segments_of(turns, audio.start))
+    }
+
+    /// By window, whatever the length (A1): audio up to [`Tuning::long_secs`] is one window run as
+    /// before (so a clip keeps its exact speaker count and clustering), longer audio is cut into
+    /// windows with an overlap and the speakers are linked by voice prints. At most one window of
+    /// samples is held. `CM_SPEAKERS_WHOLE=1` reads the whole file instead: the 0.3.7 behaviour,
+    /// kept only to measure against.
+    fn diarize_source(
+        &self,
+        source: &mut dyn AudioSource,
+        index: &LevelIndex,
+        start: MediaTime,
+        hints: &DiarizeHints,
+        progress: &mut dyn FnMut(f32) -> bool,
+    ) -> Result<Vec<Segment>, CmError> {
+        let models = resolve_models(&self.store)?;
+        if !progress(0.0) {
+            return Err(cancelled());
+        }
+        let seconds = source.len() as f64 / 16_000.0;
+        cm_core::perf::begin("speakers");
+        let turns = if seconds < MIN_AUDIO_SECS {
+            Vec::new()
+        } else {
+            let _t = cm_core::perf::span("speakers", "engine");
+            run_with_hints_source(
+                self.engine.as_ref(),
+                &models,
+                source,
+                index,
+                hints,
+                self.tuning,
+                progress,
+            )?
+        };
+        cm_core::perf::finish("speakers");
+        if !progress(1.0) {
+            return Err(cancelled());
+        }
+        Ok(segments_of(turns, start))
+    }
+}
+
+fn segments_of(turns: Vec<Turn>, start: MediaTime) -> Vec<Segment> {
+    turns
+        .into_iter()
+        .map(|t| Segment {
+            start: media_secs(t.start) + start,
+            end: media_secs(t.end) + start,
+            speaker: u32::try_from(t.speaker.max(0)).unwrap_or(0),
+            energy: 0.0,
+        })
+        .collect()
+}
+
+/// [`run_with_hints_tuned`] over audio read by window (A1). Up to `tuning.long_secs` the audio is
+/// one window (at most 20 minutes in memory) run exactly as before; longer audio is cut at quiet
+/// spots from the level index into windows with an overlap ([`windowed::run_windowed_with`]), each
+/// loaded, run and dropped in turn. An engine that cannot compute voice prints runs the whole audio.
+pub fn run_with_hints_source(
+    engine: &dyn TurnEngine,
+    models: &SpeakerModels,
+    source: &mut dyn AudioSource,
+    index: &LevelIndex,
+    hints: &DiarizeHints,
+    tuning: Tuning,
+    progress: &mut dyn FnMut(f32) -> bool,
+) -> Result<Vec<Turn>, CmError> {
+    let total = source.len();
+    let whole_env = std::env::var("CM_SPEAKERS_WHOLE").is_ok_and(|v| v == "1");
+    let whole = |source: &mut dyn AudioSource,
+                 progress: &mut dyn FnMut(f32) -> bool|
+     -> Result<Vec<Turn>, CmError> {
+        // Never in windows: the one run is given the whole audio.
+        let step = crate::audio::heavy::step(&mut || progress(0.0))?;
+        let w = source.window(0..total)?;
+        let whole_only = Tuning {
+            long_secs: f64::INFINITY,
+            ..tuning
+        };
+        let r = run_with_hints_tuned(engine, models, &w.samples, hints, whole_only, progress);
+        drop(w);
+        drop(step);
+        r
+    };
+    if whole_env || total as f64 / 16_000.0 <= tuning.long_secs {
+        return whole(source, progress);
+    }
+    let cuts = windowed::window_cuts_idx(index, tuning.window_secs);
+    let ran = windowed::run_windowed_with(
+        engine,
+        models,
+        &cuts,
+        &mut |r| Ok(source.window(r)?.into_samples()),
+        hints,
+        tuning,
+        tuning.auto_threshold,
+        progress,
+    )?;
+    match ran {
+        Some(turns) => Ok(turns),
+        None => whole(source, progress),
     }
 }
 

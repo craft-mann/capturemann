@@ -15,7 +15,10 @@ use cm_core::edit::session_to_file;
 use cm_core::{CmError, MediaTime, PauseGap};
 use serde_json::Value;
 
-use crate::audio::{decode_16k_mono, mix_at, SAMPLE_RATE};
+use crate::audio::stream::index_of;
+use crate::audio::{
+    decode_16k_mono, mix_at, AudioSource, LevelIndex, MixStream, StreamSource, SAMPLE_RATE,
+};
 use crate::transcribe::{Pcm16k, Transcriber, Transcript, Word, TRANSCRIPT_VERSION};
 
 /// The transcript file inside a bundle.
@@ -293,6 +296,25 @@ pub fn translate_recording(
     run_recording(bundle, transcriber, opts, true, None, &mut |_| {}, progress)
 }
 
+/// Where the tracks sit on one timeline: each file with its offset in samples, and the file time of
+/// sample 0 (the earliest track).
+fn mix_plan(tracks: &[AudioTrack], gaps: &[PauseGap]) -> (Vec<(PathBuf, usize)>, MediaTime) {
+    let starts: Vec<MediaTime> = tracks
+        .iter()
+        .map(|t| session_to_file(gaps, t.start))
+        .collect();
+    let base = starts.iter().copied().min().unwrap_or(MediaTime::ZERO);
+    let files = tracks
+        .iter()
+        .zip(&starts)
+        .map(|(t, start)| {
+            let offset = ((*start - base).as_secs_f64() * f64::from(SAMPLE_RATE)).round() as usize;
+            (t.file.clone(), offset)
+        })
+        .collect();
+    (files, base)
+}
+
 fn run_recording(
     bundle: &Path,
     transcriber: &dyn Transcriber,
@@ -327,38 +349,29 @@ fn run_recording(
         return Err(crate::transcribe::cancelled());
     }
     let gaps = &manifest.gaps;
-    // Place every track on the file-time axis: file time of its first sample.
-    let file_starts: Vec<MediaTime> = chosen
-        .iter()
-        .map(|t| session_to_file(gaps, t.start))
-        .collect();
-    let base = file_starts.iter().copied().min().unwrap_or(MediaTime::ZERO);
-    // The tracks on one timeline: each starts at its file time, from `base`.
-    let mix_of = |tracks: &[AudioTrack]| -> Result<(Vec<f32>, MediaTime), CmError> {
-        let starts: Vec<MediaTime> = tracks
-            .iter()
-            .map(|t| session_to_file(gaps, t.start))
-            .collect();
-        let base = starts.iter().copied().min().unwrap_or(MediaTime::ZERO);
+    let (files, base) = mix_plan(&chosen, gaps);
+    // The recording is never held whole (A1): one streaming pass makes the level index, and the
+    // audio is then read one piece with its margin at a time. Translation is the one task that
+    // still reads the whole mix (the engine translates one block).
+    let (mut t, levels) = if translate {
         let mut mixed: Vec<f32> = Vec::new();
-        for (track, file_start) in tracks.iter().zip(&starts) {
-            let samples = decode_16k_mono(&track.file)?;
-            let offset =
-                ((*file_start - base).as_secs_f64() * f64::from(SAMPLE_RATE)).round() as usize;
-            mix_at(&mut mixed, &samples, offset);
+        for (file, offset) in &files {
+            let samples = decode_16k_mono(file)?;
+            mix_at(&mut mixed, &samples, *offset);
         }
-        Ok((mixed, base))
-    };
-    let (mixed, _) = mix_of(&chosen)?;
-    let audio = Pcm16k {
-        samples: &mixed,
-        start: base,
-    };
-    let mut t = if translate {
-        transcriber.translate_to_english(audio, opts.language, progress)?
+        let audio = Pcm16k {
+            samples: &mixed,
+            start: base,
+        };
+        let t = transcriber.translate_to_english(audio, opts.language, progress)?;
+        (t, LevelIndex::from_samples(&mixed))
     } else {
-        // Piece by piece, each piece checked for a repetition loop (long recordings used to come
-        // back as one phrase repeated thousands of times; see `crate::pieces`).
+        let open = MixStream::opener(files.clone());
+        let levels = {
+            let mut s = open()?;
+            index_of(&mut *s, &mut |_| progress(0.0))?
+        };
+        let mut source = StreamSource::new(open, levels.total(), None);
         // A job with no checkpoint of its own may go on from the pieces read while the recording
         // ran (`live`), when they were made with the same model, language, prompt and file.
         let from_live;
@@ -377,20 +390,30 @@ fn run_recording(
                     base: base.ticks(),
                     variant: opts.variant.to_owned(),
                 };
-                from_live = live::resume_from_live(bundle, &key, &mixed);
+                from_live = live::resume_from_live_idx(bundle, &key, &levels);
                 from_live.as_ref()
             }
             (r, _, _) => r,
         };
         let resume = resume.and_then(|v| serde_json::from_value(v.clone()).ok());
-        let mut other = |/* made when a piece needs it */| -> Option<Vec<f32>> {
-            let (samples, other_base) = mix_of(other_tracks.as_deref()?).ok()?;
+        let mut other = || -> Option<Box<dyn AudioSource>> {
+            let (other_files, other_base) = mix_plan(other_tracks.as_deref()?, gaps);
             // Only the same timeline can stand in for it.
-            (other_base == base).then_some(samples)
+            if other_base != base {
+                return None;
+            }
+            let open = MixStream::opener(other_files);
+            let len = {
+                let mut s = open().ok()?;
+                index_of(&mut *s, &mut |_| true).ok()?.total()
+            };
+            Some(Box::new(StreamSource::new(open, len, None)) as Box<dyn AudioSource>)
         };
-        crate::pieces::transcribe_pieces_resumable(
+        let t = crate::pieces::transcribe_source_resumable(
             transcriber,
-            audio,
+            &mut source,
+            &levels,
+            base,
             opts.language,
             opts.prompt,
             resume,
@@ -401,18 +424,24 @@ fn run_recording(
             },
             other_tracks
                 .is_some()
-                .then_some(&mut other as &mut dyn FnMut() -> Option<Vec<f32>>),
+                .then_some(&mut other as &mut dyn FnMut() -> Option<Box<dyn AudioSource>>),
             progress,
         )?
-        .0
+        .0;
+        (t, levels)
     };
     // The shape check against text nobody said (AI-1.AC12): on the words in file time, with the
-    // audio they were read from. The lines it drops are kept in the transcript.
+    // levels of the audio they were read from. The lines it drops are kept in the transcript.
     if opts.drop_unsupported_lines && !translate && crate::guard::applies_to(&t.language) {
-        let (kept, mut dropped) =
-            crate::guard::drop_unsupported(std::mem::take(&mut t.words), &mixed, base);
+        let reference = crate::guard::Reference::from_levels(&levels);
+        let (kept, mut dropped) = crate::guard::drop_unsupported_with(
+            std::mem::take(&mut t.words),
+            reference.as_ref(),
+            base,
+        );
         // Lines the decoder doubts over audio that is not speech-like become `[unclear]` sounds.
-        let (kept, sounds, doubtful) = crate::guard::drop_doubtful(kept, &mixed, base);
+        let (kept, sounds, doubtful) =
+            crate::guard::drop_doubtful_with(kept, reference.as_ref(), base);
         t.words = kept;
         t.sounds.extend(sounds);
         t.sounds.sort_by_key(|s| s.start);
@@ -447,7 +476,7 @@ fn run_recording(
         .collect();
     // The model cannot place a word before the sound begins: whatever it timed earlier (words of
     // a clip that opens with silence are pegged to its start) is moved up to the first speech.
-    if let Some((from, _)) = crate::vad::speech_bounds(&mixed) {
+    if let Some((from, _)) = crate::vad::speech_bounds_levels(&levels) {
         let onset_file = base + crate::transcribe::media_secs(from as f64 / f64::from(SAMPLE_RATE));
         let onset = file_to_session(gaps, onset_file, false);
         for w in &mut t.words {
