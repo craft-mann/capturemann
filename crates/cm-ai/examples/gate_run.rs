@@ -136,19 +136,16 @@ fn run_asr(
         .unwrap();
         let transcribe_secs = began.elapsed().as_secs_f64();
         let words_raw = tr.words.len();
-        // The shape check as `transcribe_recording_resumable` applies it (AI-1.AC12).
-        let mut dropped_lines = 0usize;
-        if cm_ai::guard::applies_to(&tr.language) {
-            let (kept, dropped) = cm_ai::guard::drop_unsupported(
-                std::mem::take(&mut tr.words),
-                &samples,
-                MediaTime::ZERO,
-            );
-            let (kept, _sounds, doubtful) =
-                cm_ai::guard::drop_doubtful(kept, &samples, MediaTime::ZERO);
-            dropped_lines = dropped.len() + doubtful.len();
-            tr.words = kept;
-        }
+        // The checks of the text against the audio as `transcribe_recording_resumable` applies
+        // them (AI-1.AC12, AC17).
+        let (kept, _sounds, dropped) = cm_ai::guard::check_lines(
+            std::mem::take(&mut tr.words),
+            &samples,
+            MediaTime::ZERO,
+            &tr.language,
+        );
+        let dropped_lines = dropped.len();
+        tr.words = kept;
         let hyp = tr.text();
         let mut row = json!({
             "type": "asr", "clip": id, "set": clip["set"], "language": language,
