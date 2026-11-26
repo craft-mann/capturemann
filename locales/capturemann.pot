@@ -5075,6 +5075,9 @@ msgstr ""
 msgid "Save a copy"
 msgstr ""
 
+msgid "Save as"
+msgstr ""
+
 msgid "Save as…"
 msgstr ""
 

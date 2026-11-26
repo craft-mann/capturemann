@@ -2920,7 +2920,11 @@ mod tests {
         assert!(s.place_default(Pt::new(500.0, 400.0)).is_empty());
         assert_eq!(s.tool, Tool::Select, "the Crop tool closed");
         assert_eq!(s.crop_rect(), Some(drawn), "the drawn crop is kept");
-        assert_eq!(s.content_rect(), drawn, "the canvas shows the cropped image");
+        assert_eq!(
+            s.content_rect(),
+            drawn,
+            "the canvas shows the cropped image"
+        );
     }
 
     #[test]

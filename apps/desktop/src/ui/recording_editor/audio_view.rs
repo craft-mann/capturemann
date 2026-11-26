@@ -62,12 +62,23 @@ pub(super) struct TurnCache {
     pub rows: Rc<Vec<Row>>,
 }
 
+/// The menu open under the transcript's toolbar (board A1: Save as, and the more menu).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum TranscriptMenu {
+    /// TXT, SRT and VTT.
+    Save,
+    /// Re-generate and the Speaker names switch.
+    More,
+}
+
 /// The audio view's own state: what the user chose in the transcript, the follow, the sheet.
 pub(super) struct VoiceUi {
     /// The language the transcript shows: `None` is the original.
     pub lang: Option<String>,
     /// The "Translate..." chooser is open.
     pub translate_open: bool,
+    /// The Save as or more menu is open.
+    pub menu: Option<TranscriptMenu>,
     /// Languages being translated now (the job runs in the background).
     pub translating: Vec<String>,
     /// SRT with the speakers' names (VTT and TXT always have them).
@@ -123,6 +134,7 @@ impl VoiceUi {
         VoiceUi {
             lang: None,
             translate_open: false,
+            menu: None,
             translating: Vec::new(),
             speaker_names: true,
             scroll: ScrollHandle::new(),

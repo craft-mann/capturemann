@@ -17,7 +17,7 @@ use gpui::{
     SharedString, Stateful, StyledText,
 };
 
-use super::audio_view::{avatar, speakers_label, Naming};
+use super::audio_view::{avatar, speakers_label, Naming, TranscriptMenu};
 use super::tabs::{hint, Inspector};
 use super::{RecordingEditor, Session};
 use crate::ai::caption_view::follow_target;
@@ -30,7 +30,7 @@ use crate::recedit::voice::{
 };
 use crate::theme::{scale, type_scale, Theme};
 use crate::ui::components::{
-    button_with_icon, ellipsis_text, icon, label_fill, shrink_text, switch, ButtonKind,
+    button_with_icon, ellipsis_text, icon, icon_button, label_fill, shrink_text, switch, ButtonKind,
 };
 use crate::ui::kit::{callout, Tone};
 use crate::ui::paint::{rgba_of, TextExt};
@@ -152,7 +152,9 @@ impl RecordingEditor {
             ui.followed.set(None);
         }
 
-        // ---- header: title, subtitle, language switcher
+        // ---- header (design board A1): the title and what it holds on one row, the language,
+        // Translate…, Save as and the more menu on one toolbar, the follow row. A menu opens one
+        // row under the toolbar; the transcript list gets the rest of the height.
         let own_language = self.transcript_language();
         let n_speakers = s.voice.speakers.len();
         let sub = [
@@ -165,39 +167,144 @@ impl RecordingEditor {
         .collect::<Vec<_>>()
         .join(" \u{00B7} ");
         let switcher = self.language_switcher(t, s, &own_language, cx);
+        let menu = ui.menu;
+        let toggle_menu = |which: TranscriptMenu| {
+            cx.listener(move |this: &mut Self, _: &gpui::ClickEvent, _, cx| {
+                this.voice_ui.menu = if this.voice_ui.menu == Some(which) {
+                    None
+                } else {
+                    Some(which)
+                };
+                cx.notify();
+            })
+        };
+        let export = |id: &'static str, aria: String, fmt: CaptionFormat| {
+            small_button_with_icon(t, id, fmt.label(), Some("download"))
+                .aria_label(SharedString::from(aria))
+                .mono()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.voice_ui.menu = None;
+                    this.voice_export(fmt, cx)
+                }))
+        };
+        let has_speakers = n_speakers > 0;
+        let names_on = ui.speaker_names && has_speakers;
+        let save_as = small_button_with_icon(t, "re-tr-save", &tr!("Save as"), Some("download"))
+            .on_click(toggle_menu(TranscriptMenu::Save));
+        let more = icon_button(
+            t,
+            "re-tr-more",
+            "ellipsis",
+            tr!("More"),
+            menu == Some(TranscriptMenu::More),
+            None,
+        )
+        .on_click(toggle_menu(TranscriptMenu::More));
+        let menu_row = menu.map(|m| match m {
+            TranscriptMenu::Save => div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(8.))
+                .child(export("re-tr-txt", tr!("Save TXT"), CaptionFormat::Txt))
+                .child(export("re-tr-srt", tr!("Save SRT"), CaptionFormat::Srt))
+                .child(export("re-tr-vtt", tr!("Save VTT"), CaptionFormat::Vtt))
+                .into_any_element(),
+            TranscriptMenu::More => div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(8.))
+                .child(
+                    small_button_with_icon(
+                        t,
+                        "re-tr-regen",
+                        &tr!("Re-generate"),
+                        Some("refresh-cw"),
+                    )
+                    .opacity(if running.is_some() { 0.45 } else { 1.0 })
+                    .on_click({
+                        let (app, cap, busy) = (self.app.clone(), id.clone(), running.is_some());
+                        cx.listener(move |this, _, _, cx| {
+                            if busy {
+                                return;
+                            }
+                            this.voice_ui.menu = None;
+                            let (app, cap) = (app.clone(), cap.clone());
+                            cx.defer(move |cx| crate::ui::ai::open_regen(&app, &cap, cx));
+                        })
+                    }),
+                )
+                .child(div().flex_1())
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .text_size(px(12.5))
+                        .text_color(rgba_of(if has_speakers { t.text_2 } else { t.faint }))
+                        .child(icon("users", 13., t.mist))
+                        .child(shrink_text(tr!("Speaker names")))
+                        .child(
+                            switch(
+                                t,
+                                "re-tr-names",
+                                tr!("Put the speakers\u{2019} names in the SRT file"),
+                                names_on,
+                                has_speakers,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.voice_ui.speaker_names = !this.voice_ui.speaker_names;
+                                cx.notify();
+                            })),
+                        ),
+                )
+                .into_any_element(),
+        });
         let header = div()
             .flex_none()
-            .px(px(20.))
-            .pt(px(20.))
-            .pb(px(12.))
+            .px(px(16.))
+            .pt(px(12.))
+            .pb(px(8.))
             .flex()
             .flex_col()
-            .gap(px(12.))
+            .gap(px(8.))
             .border_b_1()
             .border_color(rgba_of(t.row_divider()))
             .child(
                 div()
                     .flex()
-                    .flex_col()
-                    .gap(px(4.))
+                    .items_baseline()
+                    .gap(px(10.))
                     .child(
                         div()
                             .id("re-panel-title-re-tab-transcript")
                             .role(Role::Heading)
                             .aria_level(2)
                             .aria_label(Inspector::Transcript.label())
+                            .flex_none()
                             .text_size(px(16.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(Inspector::Transcript.label()),
                     )
                     .child(
                         div()
+                            .min_w(px(0.))
                             .text_size(px(13.))
                             .text_color(rgba_of(t.mist))
                             .child(ellipsis_text(SharedString::from(sub))),
                     ),
             )
-            .child(switcher)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(div().flex_1().min_w(px(0.)).child(switcher))
+                    .child(save_as)
+                    .child(more),
+            )
+            .children(menu_row)
             .child(self.follow_row(t, follow, s.model.playing, cx))
             .children(
                 ui.translate_open
@@ -252,75 +359,6 @@ impl RecordingEditor {
             follow_off.set(true);
         });
 
-        // ---- footer: copies and the Speaker names switch
-        let export = |id: &'static str, aria: String, fmt: CaptionFormat| {
-            small_button_with_icon(t, id, fmt.label(), Some("download"))
-                .aria_label(SharedString::from(aria))
-                .mono()
-                .on_click(cx.listener(move |this, _, _, cx| this.voice_export(fmt, cx)))
-        };
-        let has_speakers = n_speakers > 0;
-        let names_on = ui.speaker_names && has_speakers;
-        let footer = div()
-            .flex_none()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(8.))
-            .px(px(20.))
-            .py(px(12.))
-            .border_t_1()
-            .border_color(rgba_of(t.border))
-            .bg(rgba_of(t.sidebar))
-            .child(
-                div()
-                    .text_size(px(12.5))
-                    .text_color(rgba_of(t.mist))
-                    .mr(px(4.))
-                    .child(tr!("Save a copy")),
-            )
-            .child(export("re-tr-txt", tr!("Save TXT"), CaptionFormat::Txt))
-            .child(export("re-tr-srt", tr!("Save SRT"), CaptionFormat::Srt))
-            .child(export("re-tr-vtt", tr!("Save VTT"), CaptionFormat::Vtt))
-            .child(
-                small_button_with_icon(t, "re-tr-regen", &tr!("Re-generate"), Some("refresh-cw"))
-                    .opacity(if running.is_some() { 0.45 } else { 1.0 })
-                    .on_click({
-                        let (app, cap, busy) = (self.app.clone(), id.clone(), running.is_some());
-                        move |_, _, cx| {
-                            if busy {
-                                return;
-                            }
-                            let (app, cap) = (app.clone(), cap.clone());
-                            cx.defer(move |cx| crate::ui::ai::open_regen(&app, &cap, cx));
-                        }
-                    }),
-            )
-            .child(div().flex_1())
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.))
-                    .text_size(px(12.5))
-                    .text_color(rgba_of(if has_speakers { t.text_2 } else { t.faint }))
-                    .child(icon("users", 13., t.mist))
-                    .child(shrink_text(tr!("Speaker names")))
-                    .child(
-                        switch(
-                            t,
-                            "re-tr-names",
-                            tr!("Put the speakers\u{2019} names in the SRT file"),
-                            names_on,
-                            has_speakers,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.voice_ui.speaker_names = !this.voice_ui.speaker_names;
-                            cx.notify();
-                        })),
-                    ),
-            );
-
         div()
             .id("re-panel-re-tab-transcript")
             .role(Role::Group)
@@ -341,7 +379,6 @@ impl RecordingEditor {
             .child(header)
             .children(regen_panel)
             .child(list)
-            .child(footer)
             .into_any_element()
     }
 

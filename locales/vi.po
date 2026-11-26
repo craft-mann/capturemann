@@ -12872,3 +12872,8 @@ msgstr "Tím"
 #, fuzzy
 msgid "Find pauses"
 msgstr "Tìm quãng lặng"
+
+# Draft (0.3.8, Claude): owner review required
+#, fuzzy
+msgid "Save as"
+msgstr "Lưu thành"
