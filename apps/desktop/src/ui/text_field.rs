@@ -254,8 +254,11 @@ fn follow_caret(offset: f32, view: (f32, f32), row_right: f32, caret: Option<(f3
             next -= view.0 - left + MARGIN;
         }
     }
-    if row_right < view.1 && next > 0. {
-        next -= view.1 - row_right;
+    // The end of the text may sit MARGIN inside the edge: that is where the rule above leaves a
+    // caret at the end, so pulling it to the edge would make the two rules undo each other and the
+    // text would slide back and forth on every frame.
+    if row_right < view.1 - MARGIN && next > 0. {
+        next -= view.1 - MARGIN - row_right;
     }
     next.max(0.)
 }
@@ -1555,12 +1558,33 @@ mod follow_tests {
     /// After deleting text, the end of it comes back from under the edge.
     #[test]
     fn a_text_that_now_ends_before_the_edge_comes_back() {
-        // Shifted 60 px, the text ends at x 250: 50 px short of the edge.
-        assert_eq!(follow_caret(60., VIEW, 250., Some((250., 251.))), 10.);
+        // Shifted 60 px, the text ends at x 250: 50 px short of the edge, so it comes back until it
+        // ends 12 px inside the edge.
+        assert_eq!(follow_caret(60., VIEW, 250., Some((250., 251.))), 22.);
         // Short enough to fit: back to the start.
         assert_eq!(follow_caret(20., VIEW, 150., Some((150., 151.))), 0.);
         // Nothing is shifted and nothing is wrong: it stays.
         assert_eq!(follow_caret(0., VIEW, 150., None), 0.);
+    }
+
+    /// Seen on Nov 27, 2026 in the suggested-title field: a title longer than the field slid back
+    /// and forth for ever. Feeding each answer back in (the text moves, so the caret and the end
+    /// move with it) must settle.
+    #[test]
+    fn a_caret_at_the_end_of_a_long_text_settles() {
+        for text_w in [230., 301., 340., 420., 900.] {
+            let mut off = 0.;
+            let mut moves = 0;
+            for _ in 0..10 {
+                let end = 100. + text_w - off;
+                let next = follow_caret(off, VIEW, end, Some((end, end + 1.)));
+                if (next - off).abs() > 0.5 {
+                    moves += 1;
+                }
+                off = next;
+            }
+            assert!(moves <= 2, "text of {text_w} px kept moving: {moves} moves");
+        }
     }
 
     #[test]
