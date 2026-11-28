@@ -5,9 +5,33 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-11-28
+
+Long audio made safe and measured, and a new audio editor (plan `specs/plans/release-0.3.8-plan.md`). 93 MCP tools (90 in 0.3.7).
+
 ### Added
 - **Audio editor follows the design (AU-6 to AU-8, board A1 to A3):** a 330 px panel with Speakers and Minutes tabs (speaker cards, markers list), Save as and more drop-down menus, Speed in the player row, a pause review bar as drawn on the board, words the engine was unsure of marked with a line and fixed one by one or all at once, find and replace (Cmd/Ctrl+F), moving from word to word with the keyboard, and a Suggest title button that asks the local text model only when pressed.
 - **Agents and CLI (AU-7, AU-8):** the tools `fix_transcript_words` (`capturemann ai captions fix`), `replace_in_transcript` (`ai captions find-replace`) and `suggest_title` (`ai suggest title`), the agent side of the audio editor's misheard-word popover, find and replace and Suggest title button (93 tools).
+- **Windowed audio (A1).** Long recordings are read, scored and speaker-labelled in windows instead of whole, so memory stays flat: a 4 h Medium run peaked at 2.43 GB (5.73 GB before), speaker error was lower (4 h 11.33 to 9.51 %), word error unchanged. A repeated-share check re-reads a piece that loops. Large v3 needs about 3.1 GB for the model alone.
+- **Audio quality gate (A2).** A runner, test sets and `cm-regress --tier audio` measure invented words, word error and speed against stored margins (`docs/development/regression.md`).
+- **Live transcription while recording** is measured on all three systems (A5): recording stays clean (no gaps, resyncs or dropped frames; drift 3 to 8 ppm) and live words equal the offline words on macOS.
+
+### Changed
+- **One level rule against invented text (A3, AI-1.AC17).** A line over audio that holds only room noise is judged on level alone, for every language. Measured invented words per hour: English 178 to 30, Vietnamese 1823 to 648.
+- 16 Vietnamese strings added as drafts (391 drafts in all; review list `locales/vi-review-0.3.8.md`, all drafts in `locales/vi-review-0.3.8-all-drafts.md`).
+
+### Fixed
+- **Long Shot:** the join search honours Stop and Esc and has a time budget, so the HUD no longer hangs on a 4K Chrome window with Auto scroll (macOS).
+- **Screenshot crop:** Enter in the Crop tool applies the drawn crop instead of replacing it with a default one.
+- A text field with a long text and the caret at its end no longer slides back and forth.
+- `cm-regress`: `installer.silent` baseline; macOS Screen Recording skip.
+
+### Known limits
+- Transcripts: music beds can still leak invented Vietnamese text; the room-level rule was not measured with Silero X.
+- Windowed audio: the repeat check is validated on English only; one omission of 80 ms (`day3`) is not caught; no run on Windows, Linux or a 16 GB Mac.
+- Live mode: the target of a transcript ready within 30 s after Stop is not met on any system: 84 s on an M4 Pro (48 GB), and on the Windows and Linux ThinkPad a 20 min recording with large-v3-turbo was still not ready an hour after Stop. Recording safety passes on all three systems.
+- Wayland: the Quick Capture bar opens at the top-left on GNOME.
+- The last-word check on a long real recording ran on Windows and Linux (0 defects), not on macOS.
 
 ## [0.3.7] - 2026-11-25
 
