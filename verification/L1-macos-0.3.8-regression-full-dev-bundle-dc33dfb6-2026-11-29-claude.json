@@ -1,0 +1,1601 @@
+{
+  "cases": [
+    {
+      "area": "pkg",
+      "duration_ms": 366,
+      "evidence": [
+        "capturemann: 4558848 bytes",
+        "cm-mcp: 10311552 bytes",
+        "cm-daemon is not in the app (embedded in cm-desktop); using --daemon /Users/trungtran/source/repos/capturemann/target/release/cm-daemon",
+        "cm-desktop: 122376112 bytes",
+        "cm-overlay: 8536832 bytes",
+        "licence: Some(\"/Users/trungtran/source/repos/capturemann/target/bundle/CaptureMann-dev.app/Contents/MacOS/../Resources/LICENSE\"), third party: Some(\"/Users/trungtran/source/repos/capturemann/target/bundle/CaptureMann-dev.app/Contents/MacOS/../Resources/THIRD_PARTY_LICENSES.md\"), notice: Some(\"/Users/trungtran/source/repos/capturemann/target/bundle/CaptureMann-dev.app/Contents/MacOS/../Resources/NOTICE\")",
+        "note: no README in the package folder"
+      ],
+      "id": "pkg.files",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "NFR-licence",
+        "PKG-contents"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "the package holds the programs, FFmpeg, the helper and the licences"
+    },
+    {
+      "area": "pkg",
+      "duration_ms": 1332,
+      "evidence": [
+        "capturemann --version: exit 0 (0x00000000) in 19 ms",
+        "cm-mcp --bogus: exit 2 (0x00000002) in 20 ms",
+        "cm-daemon --bogus: exit 2 (0x00000002) in 839 ms",
+        "cm-overlay --help: exit 0 (0x00000000) in 22 ms",
+        "ffmpeg -hide_banner -version: exit 0 (0x00000000) in 19 ms",
+        "ffprobe -hide_banner -version: exit 0 (0x00000000) in 22 ms",
+        "llama-server --version: exit 0 (0x00000000) in 23 ms"
+      ],
+      "id": "pkg.startup",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "bug: Transcribe illegal instruction (AVX-512 in the build)",
+        "bug: 0xC0000409 at start"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "every program starts without a crash (illegal instruction, fast fail)"
+    },
+    {
+      "area": "pkg",
+      "duration_ms": 1302,
+      "evidence": [
+        "version 0.3.8",
+        "daemon pid 64151 answered after 288 ms",
+        "- ffmpeg at /opt/homebrew/bin/ffmpeg",
+        "- llama-server not found: looked next to ~/source/repos/capturemann/target/release, in the settings and on PATH; this build should include it",
+        "- text recognizer: apple_vision (available)",
+        "- speaker engine built in: true",
+        "- speaker models: not bundled with this build",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "pkg.diagnostics",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "DIAG-1"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "diagnostics reports app, system, models and engines, FFmpeg and the helper"
+    },
+    {
+      "area": "daemon",
+      "duration_ms": 1275,
+      "evidence": [
+        "daemon pid 64245 answered after 291 ms",
+        "pid 64245, 104 actions",
+        "stop: clean exit on SIGTERM",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "daemon.lifecycle",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-1",
+        "R2-8"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "daemon starts on a private endpoint, answers, stops, and the endpoint is gone"
+    },
+    {
+      "area": "daemon",
+      "duration_ms": 1766,
+      "evidence": [
+        "daemon pid 64302 answered after 292 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "daemon.library_created",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "LIB-1",
+        "AI-7: the text engine starts only when asked"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "a fresh library is created and lists no captures; no helper program runs while idle"
+    },
+    {
+      "area": "daemon",
+      "duration_ms": 752,
+      "evidence": [
+        "daemon pid 64408 answered after 293 ms",
+        "second daemon: exit 0 (0x00000000) in 15 ms; output: [INFO cm_core::logging] daemon 0.3.8 started [WARN cm_daemon] cm-daemon: the CaptureMann app or another daemon is already serving /var/folders/xm/d48xc26519j40jmsdcwh6v040000gp/T/cmr64040/6/s6.sock; n...",
+        "log hygiene: 2 WARN line(s) in the case's logs"
+      ],
+      "id": "daemon.second_instance",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-1"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a second daemon on a busy endpoint exits cleanly and leaves the first one working"
+    },
+    {
+      "area": "daemon",
+      "duration_ms": 972,
+      "evidence": [
+        "piped run: exit 0 (0x00000000); new cm-daemon pids [64476]",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "daemon.autostart",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-1"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "the CLI starts a daemon when none runs"
+    },
+    {
+      "area": "settings",
+      "duration_ms": 1130,
+      "evidence": [
+        "daemon pid 64537 answered after 292 ms",
+        "daemon pid 64554 answered after 293 ms",
+        "recording.fps=47: exit 0 (0x00000000) None",
+        "47 was accepted: {\"settings\":{\"recording.fps\":47}}",
+        "log hygiene: 2 WARN line(s) in the case's logs"
+      ],
+      "id": "settings.roundtrip",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-1"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "settings set and get round trip, and survive a daemon restart"
+    },
+    {
+      "area": "settings",
+      "duration_ms": 772,
+      "evidence": [
+        "daemon pid 64598 answered after 290 ms",
+        "set agents.tool_policy: exit 3 (0x00000003) Some(\"user_declined\") `agents.tool_policy` can only be changed in the CaptureMann app (Settings)",
+        "set library.path: exit 3 (0x00000003) Some(\"user_declined\") `library.path` can only be changed in the CaptureMann app (Settings)",
+        "set privacy.recording_indicator: exit 3 (0x00000003) Some(\"user_declined\") `privacy.recording_indicator` can only be changed in the CaptureMann app (Settings)",
+        "set auth.token: exit 2 (0x00000002) Some(\"invalid_input\") values: `auth.token` is not available to clients",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "settings.app_only_refused",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-POLICY",
+        "OD-24"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "app-only settings keys are refused to agents and change nothing"
+    },
+    {
+      "area": "targets",
+      "duration_ms": 700,
+      "evidence": [
+        "daemon pid 64642 answered after 293 ms"
+      ],
+      "id": "targets.list",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted. Enable it in Sy...",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "CAP-1",
+        "CAP-3",
+        "bug: Windows Terminal Host name",
+        "bug: window name garbled"
+      ],
+      "status": "SKIP",
+      "tier": "smoke",
+      "title": "targets lists displays and windows with readable names and real sizes"
+    },
+    {
+      "area": "shot",
+      "duration_ms": 691,
+      "evidence": [
+        "daemon pid 64686 answered after 291 ms"
+      ],
+      "id": "shot.display",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "CAP-1.AC1"
+      ],
+      "status": "SKIP",
+      "tier": "smoke",
+      "title": "a display screenshot is a valid PNG of the display's physical size"
+    },
+    {
+      "area": "shot",
+      "duration_ms": 689,
+      "evidence": [
+        "daemon pid 64726 answered after 291 ms"
+      ],
+      "id": "shot.region",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "CAP-1.AC2"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "a region screenshot has the requested size"
+    },
+    {
+      "area": "shot",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "shot.window",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "CAP-1.AC4",
+        "bug: window shot saved at 960x485 while listed 1426x721 (headless daemon not DPI aware)"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "a window screenshot is saved at the size the window is listed with"
+    },
+    {
+      "area": "shot",
+      "duration_ms": 703,
+      "evidence": [
+        "daemon pid 64768 answered after 288 ms"
+      ],
+      "id": "shot.invalid",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "CAP-1",
+        "errors: invalid_input, not_found"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "bad targets are refused with the shared error codes and create no capture"
+    },
+    {
+      "area": "lib",
+      "duration_ms": 722,
+      "evidence": [
+        "daemon pid 64808 answered after 291 ms",
+        "manifest keys ok; exported PNG 1000x260, 35254 bytes",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "lib.manifest",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "LIB-1",
+        "CAP-4: export_image",
+        "data model: bundles are the source of truth"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "the library lists a bundle; manifest.json has the schema keys; export of the image is a valid PNG"
+    },
+    {
+      "area": "lib",
+      "duration_ms": 735,
+      "evidence": [
+        "daemon pid 64849 answered after 286 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "lib.rename",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "LIB-1"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "rename changes the title and the bundle folder, and is not an undo step"
+    },
+    {
+      "area": "lib",
+      "duration_ms": 825,
+      "evidence": [
+        "daemon pid 64890 answered after 292 ms",
+        "after annotate: 1 op(s), 1 revision(s)",
+        "redo with nothing to redo: exit 0 (0x00000000) None",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "lib.annotate_undo",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "ANN-3",
+        "AGT-3"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "annotate adds a revision; undo and redo move through it; one call is one step"
+    },
+    {
+      "area": "lib",
+      "duration_ms": 678,
+      "evidence": [
+        "daemon pid 64935 answered after 291 ms",
+        "library rm: exit 3 (0x00000003) Some(\"user_declined\") No confirmation UI is attached to this daemon",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "lib.delete_needs_confirmation",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-POLICY",
+        "AGT tiers: Confirm"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "deleting a capture is refused without an on-screen confirmation and deletes nothing"
+    },
+    {
+      "area": "redact",
+      "duration_ms": 880,
+      "evidence": [
+        "daemon pid 64975 answered after 291 ms",
+        "recogniser Some(String(\"apple_vision\")); 2 suggestion(s): email,ip_address",
+        "--redact-emails: exit 2 (0x00000002) None (not asserted)",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "redact.fixture",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "ANN-2",
+        "AI-9 / RED-1: Auto-redact",
+        "Windows.Media.Ocr recogniser"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "Auto-redact finds the e-mail address and the IPv4 address in a picture with known text"
+    },
+    {
+      "area": "redact",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "redact.window_text",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "ANN-2",
+        "RED-1"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "Auto-redact on a screenshot of a real window that shows an e-mail address"
+    },
+    {
+      "area": "annotate",
+      "duration_ms": 828,
+      "evidence": [
+        "daemon pid 65016 answered after 290 ms",
+        "9 ops stored in one revision; step keeps style, start and text",
+        "outside the hole: white pixels keep 40 % of their brightness (28 points)",
+        "colour pixels: callout 22098, stamps 2925, label stamp 2117, step badge 518",
+        "two spotlights: exit 2 (0x00000002) Some(\"invalid_input\") ops[1]: only one spotlight per image: add the shapes to ops[0] {\"code\":\"invalid_input\",\"data\":null,\"exit_code\":2,\"message\":\"ops[1]: only one...",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "annotate.pack",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "ANN-4",
+        "ANN-6",
+        "ANN-7",
+        "AGT-3"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "callout, spotlight, stamps and a step with style, start and text render with the right pixels; a second spotlight is invalid_input naming ops[1]"
+    },
+    {
+      "area": "import",
+      "duration_ms": 1376,
+      "evidence": [
+        "daemon pid 65060 answered after 288 ms",
+        "generated.png: shot_06H2BA1MSKS7PX0H, original.png 120x80, source {\"imported_at\":\"2026-11-29T04:55:10.286882Z\",\"original_name\":\"generated.png\",\"path\":\"/var/folders/xm/d48xc26519j40jmsdcwh6v040000gp/T/cmr64040/20/images/generated.png\"}",
+        "shot.jpg: shot_06H2BA1P4DCJVBQ8, original.png 1000x260, source {\"imported_at\":\"2026-11-29T04:55:10.62969Z\",\"original_name\":\"shot.jpg\",\"path\":\"/var/folders/xm/d48xc26519j40jmsdcwh6v040000gp/T/cmr64040/20/images/shot.jpg\"}",
+        "GIF named .png: exit 2 (0x00000002) {\"error\":{\"code\":\"invalid_input\",\"message\":\"gif files are not supported yet.\",\"data\":{\"reason\":\"unsupported_format\",\"files\":[{\"path\":\"/var/folders/xm/d48xc26519...",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "import.images",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "IMP-6",
+        "ANN-1"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a PNG and a JPEG import as screenshots; annotate and export work on them; a GIF named .png is refused by its content"
+    },
+    {
+      "area": "board",
+      "duration_ms": 1346,
+      "evidence": [
+        "daemon pid 65110 answered after 293 ms",
+        "Pair board shot_06H2BA1WF7KK03CJ: 300x156, layout and 2 sources stored",
+        "Free board with 2 slots: 220x90",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "board.create",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "BRD-1",
+        "AGT-3"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a Pair board and a Free board of imported pictures are new screenshot captures with the right size and layout; the sources are not changed"
+    },
+    {
+      "area": "bulk",
+      "duration_ms": 2293,
+      "evidence": [
+        "daemon pid 65156 answered after 287 ms",
+        "2 JPEG files, longest side 60 px, proportions kept",
+        "second run kept the first files: [\"tall-2 (2).jpg\", \"tall-2.jpg\", \"wide-1 (2).jpg\", \"wide-1.jpg\"]",
+        "Blueprint export differs from the plain export, same size",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "bulk.export_images",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "BLK-1",
+        "ANN-11",
+        "AGT-3"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "export-images resizes, converts and numbers files without overwriting; the Blueprint step changes the file and never the capture"
+    },
+    {
+      "area": "import",
+      "duration_ms": 1969,
+      "evidence": [
+        "daemon pid 65206 answered after 291 ms",
+        "clip-h264.mp4: rec_06H2BA293V8X8T77, 320x240, 3.00 s, job 185 ms",
+        "clip-h264.mov: rec_06H2BA2AEVY5CD4H, 320x240, 3.00 s, job 178 ms",
+        "clip-h264.mkv: rec_06H2BA2BSFJ8YM5W, 320x240, 3.02 s, job 492 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "import.formats",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "IMP-1",
+        "IMP-2"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "mp4, mov and mkv import as recordings with the right size and duration"
+    },
+    {
+      "area": "import",
+      "duration_ms": 1286,
+      "evidence": [
+        "daemon pid 65289 answered after 293 ms",
+        "library size 240x320 (stored 320x240 with a 90 degree tag)",
+        "stored track screen.edit.mp4: 240x320 rotation 0 fps Some(30.0)",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "import.rotated",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "IMP-2",
+        "bug: Import editing copy not upright"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a source with a rotation tag imports upright"
+    },
+    {
+      "area": "import",
+      "duration_ms": 1249,
+      "evidence": [
+        "daemon pid 65354 answered after 290 ms",
+        "stored track: h264 320x240 r Some(28.0) avg Some(28.0) 4.00 s; prepared [\"variable_frame_rate\"]",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "import.vfr",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "IMP-2",
+        "bug: yuv420p refused by Quick Sync (NV12 needed)",
+        "bug: Import copy not constant 30 fps"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a variable-frame-rate source gets a constant-rate editing copy (hardware H.264, or labelled software VP9 on Linux)"
+    },
+    {
+      "area": "import",
+      "duration_ms": 1318,
+      "evidence": [
+        "daemon pid 65414 answered after 293 ms",
+        "rec_06H2BA2TY3RYQC14: kind Some(String(\"audio\")), 2.00 s",
+        "mp3 rec_06H2BA2W4Z7PDENW: kind Some(String(\"audio\")), 2.09 s",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "import.audio",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "IMP-1",
+        "VOC-2"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a WAV file and an MP3 file import as an audio capture of the right length"
+    },
+    {
+      "area": "import",
+      "duration_ms": 1456,
+      "evidence": [
+        "daemon pid 65475 answered after 285 ms",
+        "not a media file: exit 2 (0x00000002) state None {\"error\":{\"code\":\"invalid_input\",\"message\":\"The file can't be read. It may be damaged, cut short or not a media file.\",\"data\":{\"reason\":\"unreadable_file\",\"files...",
+        "a GIF picture: exit 2 (0x00000002) state None {\"error\":{\"code\":\"invalid_input\",\"message\":\"GIF files are not supported yet.\",\"data\":{\"reason\":\"unsupported_format\",\"files\":[{\"path\":\"/var/folders/xm/d48xc26519...",
+        "missing file: exit 2 (0x00000002) Some(\"not_found\")",
+        "file open elsewhere: exit 0 (0x00000000) state Some(\"done\") { \"job_id\": \"job_df86ea7bee0d8582\", \"type\": \"import\", \"state\": \"done\", \"progress\": 1.0, \"message\": \"Done\", \"attempts\": 1, \"depends_on\": [], \"inputs\": { \"files\":...",
+        "Unicode name imported as title 'Chào bạn – bản ghi màn hình đầy đủ ✓'",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "import.errors",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "IMP-3",
+        "IMP-WIN error paths"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "not a media file, a missing file, a file held open and a Unicode name end cleanly"
+    },
+    {
+      "area": "import",
+      "duration_ms": 790,
+      "evidence": [
+        "daemon pid 65541 answered after 292 ms",
+        "dry run: exit 0 (0x00000000) { \"files\": [ { \"path\": \"/var/folders/xm/d48xc26519j40jmsdcwh6v040000gp/T/cmr64040/28/clips/clip-h264.mp4\", \"name\": \"clip-h264.mp4\", \"size_bytes\": 86456, \"title\": \"clip-h264\", \"kind\": \"video\", \"status\"...",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "import.dry_run",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "IMP-4"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "import --dry-run reports and creates nothing"
+    },
+    {
+      "area": "guide",
+      "duration_ms": 955,
+      "evidence": [
+        "daemon pid 65589 answered after 290 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "guide.edit_export",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "GDE-2",
+        "GDE-3",
+        "GDE-3.AC1",
+        "GDE-4"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a hand-written guide: get, reorder, retitle, undo and redo are one step each; Markdown (relative links, PNGs in order), HTML (self-contained) and PDF export"
+    },
+    {
+      "area": "guide",
+      "duration_ms": 821,
+      "evidence": [
+        "daemon pid 65638 answered after 292 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "guide.refusals",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "GDE-4",
+        "GDE-1.AC5",
+        "AGT-3"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "an unknown guide is not_found, a bad numbering or format is refused, and a start on a display that does not exist leaves no guide in the library"
+    },
+    {
+      "area": "export",
+      "duration_ms": 1562,
+      "evidence": [
+        "daemon pid 65684 answered after 290 ms",
+        "export --preset quick: clip-h264 - quick.mp4 by h264_videotoolbox, 269 ms",
+        "h264 320x240 yuv420p range  space  trc  prim , 3.00 s",
+        "encoder h264_videotoolbox: colour tags not asserted (only the Media Foundation path had the bug)",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "export.quick",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "EXP-1",
+        "bug: export colour tags (NV12 encoders converted with BT.601, stream untagged)"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "the quick export is H.264 MP4 of the right length, tagged BT.709 limited range"
+    },
+    {
+      "area": "export",
+      "duration_ms": 5511,
+      "evidence": [
+        "daemon pid 65748 answered after 293 ms",
+        "export --preset youtube-1080p: clip-h264 - youtube-1080p.mp4 by h264_videotoolbox, 670 ms",
+        "youtube-1080p: h264 1920x1080 3.00 s mov,mp4,m4a,3gp,3g2,mj2 fps Some(30.0) (1308057 bytes)",
+        "export --preset vertical-1080: clip-h264 - vertical-1080.mp4 by h264_videotoolbox, 655 ms",
+        "vertical-1080: h264 1080x1920 3.00 s mov,mp4,m4a,3gp,3g2,mj2 fps Some(30.0) (1559030 bytes)",
+        "export --preset square-1080: clip-h264 - square-1080.mp4 by h264_videotoolbox, 489 ms",
+        "square-1080: h264 1080x1080 3.00 s mov,mp4,m4a,3gp,3g2,mj2 fps Some(30.0) (1532457 bytes)",
+        "export --preset webm: clip-h264 - webm.webm by libvpx-vp9, 427 ms",
+        "webm: vp9 320x240 3.01 s matroska,webm fps Some(30.0) (121785 bytes)",
+        "export --preset gif: clip-h264 - gif.gif by gif, 1365 ms",
+        "gif: gif 800x600 3.00 s gif fps Some(16.666666666666668) (2086646 bytes)",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "export.presets",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "EXP-2",
+        "EXP-3"
+      ],
+      "status": "PASS",
+      "tier": "full",
+      "title": "youtube-1080p, vertical, square, webm and gif exports have the right codec, shape and length"
+    },
+    {
+      "area": "export",
+      "duration_ms": 1578,
+      "evidence": [
+        "daemon pid 65863 answered after 290 ms",
+        "export --audio --format wav: clip-h264 - audio.wav by , 0 ms",
+        "wav: pcm_s24le 48000 Hz 1 ch 3.00 s",
+        "export --audio --format m4a: clip-h264 - audio.m4a by , 0 ms",
+        "m4a: aac 48000 Hz 1 ch 3.00 s",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "export.audio",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "VOC-2",
+        "AUD-4"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "audio export to WAV and M4A has the right codec and length"
+    },
+    {
+      "area": "export",
+      "duration_ms": 1106,
+      "evidence": [
+        "daemon pid 65933 answered after 293 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "export.estimate",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "EXP-5.AC3",
+        "EXP-5.AC4"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "export --estimate prints About N MB, up to M MB with codec and pixels; a GIF has none; the refusals are the shared ones"
+    },
+    {
+      "area": "export",
+      "duration_ms": 1084,
+      "evidence": [
+        "daemon pid 65987 answered after 290 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "export.estimate_mcp",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "EXP-5.AC3",
+        "AGT-1"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "the MCP tool estimate_export answers the same bound and typical size as the CLI"
+    },
+    {
+      "area": "export",
+      "duration_ms": 1006,
+      "evidence": [
+        "daemon pid 66040 answered after 290 ms",
+        "unknown preset: exit 2 (0x00000002) Some(\"invalid_input\") preset: unknown preset `no-such-preset`; use one of: quick, youtube-4k, youtube-1440p, youtube-1080p, vertical-1080, square-1080, source, gi...",
+        "unknown capture: exit 2 (0x00000002) Some(\"not_found\")",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "export.errors",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "EXP-1",
+        "errors: invalid_input, not_found"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "an unknown preset or capture is refused with the shared error codes"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 762,
+      "evidence": [
+        "daemon pid 66095 answered after 291 ms",
+        "server capturemann 0.3.8, protocol \"2025-06-18\"",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.handshake",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-2",
+        "MCP protocol"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "initialize answers with the server name, the product version and tool support"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 731,
+      "evidence": [
+        "daemon pid 66278 answered after 291 ms",
+        "93 tools",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.tools_list",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-2",
+        "specs/02-agent-interface.md tool table"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "tools/list matches the tool table of the spec (no drift either way)"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 1315,
+      "evidence": [
+        "daemon pid 66319 answered after 290 ms",
+        "get_settings: ok, 15 chars",
+        "list_library: ok, 241 chars",
+        "get_capture: ok, 541 chars",
+        "get_diagnostics: ok, 3591 chars",
+        "list_models: ok, 1786 chars",
+        "get_text_model: ok, 253 chars",
+        "list_jobs: ok, 11 chars",
+        "list_destinations: ok, 19 chars",
+        "list_report_templates: ok, 2917 chars",
+        "list_text_models: ok, 1344 chars",
+        "list_devices: ok, 1977 chars"
+      ],
+      "id": "mcp.read_only_calls",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): list_targets: permission_missing permission_missing: Screen Recording permission is not granted. Enable it in System Settings > Privacy & Security > Scre...",
+      "needs": [],
+      "specs": [
+        "AGT-2"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "the read-only tools answer without error"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 887,
+      "evidence": [
+        "daemon pid 66464 answered after 290 ms",
+        "start_recording: error=true code=Some(\"permission_missing\") permission_missing: Screen Recording permission is not granted. Enable it in System Settings > Privacy & Security > Screen Recording, then r..."
+      ],
+      "id": "mcp.confirm_tier",
+      "message": "start_recording without a confirmation gave Some(\"permission_missing\") (is_error true)",
+      "needs": [],
+      "specs": [
+        "AGT-POLICY",
+        "tier: Confirm"
+      ],
+      "status": "FAIL",
+      "tier": "standard",
+      "title": "start_recording and delete_capture do not run without an on-screen confirmation"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 686,
+      "evidence": [
+        "daemon pid 66554 answered after 291 ms",
+        "CLI with policy allow: exit 4 (0x00000004) Some(\"permission_missing\")"
+      ],
+      "id": "mcp.policy_allow",
+      "message": "with the policy set to allow, the CLI start of a bogus display gave Some(\"permission_missing\") (expected not_found, i.e. no confirmation asked)",
+      "needs": [],
+      "specs": [
+        "OD-24",
+        "AGT-POLICY"
+      ],
+      "status": "FAIL",
+      "tier": "standard",
+      "title": "agents.tool_policy allow for start_recording is honoured by the daemon (CLI and MCP)"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 745,
+      "evidence": [
+        "daemon pid 66594 answered after 290 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.request_id",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT idempotency"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a repeated request_id returns the first result and acts once"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 742,
+      "evidence": [
+        "daemon pid 66635 answered after 293 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.errors",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "specs/README.md shared error codes",
+        "AGT-1"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "errors map to structuredContent.code, JSON-RPC codes and CLI exit codes"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 7815,
+      "evidence": [
+        "daemon pid 66680 answered after 290 ms",
+        "1 notification(s); capture.revised seen: true",
+        "events after import: capture.revised, job.progress, job.progress, job.progress, job.progress, capture.created, job.progress, job.progress, job.done",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.events",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-2 events",
+        "recording events"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "daemon events arrive as notifications (capture.revised, job.*) for changes any client makes"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 867,
+      "evidence": [
+        "daemon pid 66739 answered after 293 ms"
+      ],
+      "id": "mcp.cli_parity",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [],
+      "specs": [
+        "AGT-1: every tool has the same name as its CLI subcommand"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "CLI and MCP return the same fields for library list, settings and targets"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 906,
+      "evidence": [
+        "daemon pid 66833 answered after 293 ms",
+        "port 63711: no token 401, wrong token 401, right token 200",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.http",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-2 transport"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "cm-mcp --http needs the bearer token and answers initialize"
+    },
+    {
+      "area": "rec",
+      "duration_ms": 683,
+      "evidence": [
+        "daemon pid 66898 answered after 289 ms"
+      ],
+      "id": "rec.screen_cursor",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "REC-1",
+        "REC-2",
+        "REC-3",
+        "REC-4",
+        "REC-7",
+        "NFR-2",
+        "bug: 54 % late frames on a static screen",
+        "bug: recording stop crash 0xC0000409"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "screen and cursor, pause and resume: H.264, constant 30 fps, 2 s key frames, right length, no warnings"
+    },
+    {
+      "area": "rec",
+      "duration_ms": 683,
+      "evidence": [
+        "daemon pid 66938 answered after 289 ms"
+      ],
+      "id": "rec.region",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "REC-1.AC",
+        "CAP-1.AC2"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "a region recording is exactly the requested size"
+    },
+    {
+      "area": "rec",
+      "duration_ms": 680,
+      "evidence": [
+        "daemon pid 66978 answered after 293 ms"
+      ],
+      "id": "rec.region_min",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "REC-1.AC",
+        "CAP-1.AC2",
+        "bug: 16 px area fails on Intel UHD 620"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "the smallest recording areas (18x18 and 20x20) record with the real encoder: exact size, frames present"
+    },
+    {
+      "area": "rec",
+      "duration_ms": 676,
+      "evidence": [
+        "daemon pid 67019 answered after 293 ms"
+      ],
+      "id": "rec.kill9_recovery",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "REC-8",
+        "recording.lock"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "the daemon killed mid-recording: the next start recovers the bundle and loses under 3 s"
+    },
+    {
+      "area": "ai",
+      "duration_ms": 1102,
+      "evidence": [
+        "daemon pid 67061 answered after 288 ms",
+        "transcribe without a model: exit 2 (0x00000002) Some(\"invalid_input\") No speech model is installed, so nothing can be transcribed. Open the AI page in CaptureMann, or run `capturemann ai models`, to download or import one. Nothing...",
+        "text-model test: exit 2 (0x00000002) Some(\"invalid_input\")",
+        "MCP transcribe without a model: error true {\"code\":\"invalid_input\",\"data\":{\"hint\":\"capturemann ai models download small\",\"reason\":\"no_model\"},\"message\":\"No speech model is installed, so nothing can be transcribed. Open the AI page in CaptureMa...",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "ai.no_model",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AI-1",
+        "AI-7"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "without a model, transcribe and the text model say what to do (exit 2) instead of failing"
+    },
+    {
+      "area": "ai",
+      "duration_ms": 1255,
+      "evidence": [
+        "llama-server --version: exit 0 (0x00000000) version: 0.7.0-dev (build 0, commit unknown) built with AppleClang 21.0.0.21000334 for Darwin arm64",
+        "daemon pid 67121 answered after 292 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "ai.llama_version",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AI-7",
+        "bug class: llama-server missing in the Windows package"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "the bundled llama-server runs --version and is not started by the daemon"
+    },
+    {
+      "area": "ai",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "ai.transcribe",
+      "message": "needs --whisper-model <ggml file> (and --speaker-models <dir> for the speaker case)",
+      "needs": [
+        "models"
+      ],
+      "specs": [
+        "AI-1",
+        "AI-3",
+        "bug: Transcribe illegal instruction (AVX-512)"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "a transcription with a real model runs to the end without a crash"
+    },
+    {
+      "area": "ai",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "ai.speakers",
+      "message": "needs --whisper-model <ggml file> (and --speaker-models <dir> for the speaker case)",
+      "needs": [
+        "models"
+      ],
+      "specs": [
+        "AI-8"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "speaker labels: two voices give two speakers with the speaker models (--speech, --speaker-models)"
+    },
+    {
+      "area": "installer",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "installer.dmg",
+      "message": "needs --installer <setup.exe>",
+      "needs": [
+        "installer"
+      ],
+      "specs": [
+        "packaging/macos",
+        "make verify-release"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "the DMG (or .app) installs into a temp folder: signature intact, programs work, removal leaves nothing"
+    },
+    {
+      "area": "installer",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "installer.silent",
+      "message": "not implemented for macos",
+      "needs": [
+        "installer"
+      ],
+      "specs": [
+        "O7 installer",
+        "windows-package.yml silent install"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "silent install into a temp folder, the programs run, silent uninstall leaves nothing"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 11285,
+      "evidence": [
+        "1 visible window(s) of the app: '' 1180x793"
+      ],
+      "id": "desktop.stays_up",
+      "message": "",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "bug: cm-desktop panic at start (tokio pipe outside a runtime)",
+        "bug class: illegal instruction"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "cm-desktop starts, stays up for 10 s and leaves no crash event"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 7349,
+      "evidence": [
+        "second launch: exit 0 (0x00000000) after 88 ms",
+        "visible windows of the first instance: 1 before, 1 after"
+      ],
+      "id": "desktop.second_launch",
+      "message": "",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "IMP-4: second launch opens Import",
+        "named pipe single instance"
+      ],
+      "status": "PASS",
+      "tier": "standard",
+      "title": "a second launch with a file forwards it to the running app and exits"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 5015,
+      "evidence": [],
+      "id": "desktop.hotkey_overlay",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "CAP-1 overlay",
+        "CAP-3",
+        "DPI-WIN"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "the screenshot hotkey (Ctrl+Alt+Shift+1; Option+Shift+1 on macOS) opens one overlay window per monitor on its exact rectangle; Esc ends it"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "desktop.hud_click_through",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "REC-5",
+        "bug: area window swallowed clicks meant for the HUD"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "during a recording the HUD answers clicks and the area window is click-through"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "desktop.hud_drag",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "REC-5.AC18",
+        "bug B3: the HUD could not be dragged on Windows"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "during a recording a pointer drag on the HUD bar moves the HUD window"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "desktop.recording_banner",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "REC-5 (Linux: banner in the Studio window, not a floating HUD)",
+        "LINUX-REC-5"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "Linux: during a recording the app shows its banner window and no floating HUD or screen-sized topmost window that would be in the video"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "desktop.no_console_flash",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "bug: console window flashes (child programs without CREATE_NO_WINDOW)"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "no console window appears during import, export and a screenshot"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "desktop.settings_applied",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "bug: settings set not applied to the running app",
+        "AGT-1"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "settings set capture.delay_s (0, 3, 5 or 10) reaches the running app: a forwarded display capture waits that long"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "desktop.recording_placement",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen",
+        "second_monitor"
+      ],
+      "specs": [
+        "REC-5",
+        "DPI-WIN",
+        "bug: countdown and toasts on the other monitor"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "countdown, area window and HUD of a recording of the external monitor appear on that monitor"
+    },
+    {
+      "area": "desktop",
+      "duration_ms": 11246,
+      "evidence": [],
+      "id": "desktop.tray_icon",
+      "message": "the menu-bar probe needs the Accessibility permission for the program that runs the suite",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "REC-5 tray"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "the tray icon appears in the notification area while the app runs (UI Automation probe)"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.session",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "LINUX-1",
+        "platform-acceptance"
+      ],
+      "status": "SKIP",
+      "tier": "smoke",
+      "title": "the run sees a desktop session; the report names X11 or Wayland, the desktop and the portal"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.displays",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "CAP-3",
+        "LINUX-1"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "xrandr and the product list the same monitors"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.desktop_stays_up",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "bug class: crash at start",
+        "LINUX-1"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "cm-desktop starts, stays up for 10 s and (X11) shows a window of its own"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.second_launch",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "IMP-4: second launch opens Import"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "a second launch with a file forwards it to the running app and exits"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.tray_icon",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "REC-5 tray"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "the tray icon registers as a StatusNotifierItem while the app runs"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.hotkey_overlay",
+      "message": "not implemented for macos",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "CAP-1 overlay"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "the capture hotkey opens the overlay on every monitor"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.vaapi_encoder",
+      "message": "not implemented for macos",
+      "needs": [],
+      "specs": [
+        "REC-1",
+        "DIAG-1",
+        "D-R2 software VP9 fallback"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "VA-API (vainfo) and the product's diagnostics agree on hardware or software encoding"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.deb_install",
+      "message": "not implemented for macos",
+      "needs": [
+        "installer"
+      ],
+      "specs": [
+        "PKG-deb",
+        "packaging/linux/build-deb.sh"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "the .deb installs, its programs find their libraries and run, remove and purge leave nothing"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.tarball_install",
+      "message": "not implemented for macos",
+      "needs": [
+        "installer"
+      ],
+      "specs": [
+        "PKG-tarball",
+        "packaging/linux/install.sh"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "the tarball installs into a temporary prefix, its programs run, --uninstall leaves nothing"
+    },
+    {
+      "area": "regress",
+      "duration_ms": 2271,
+      "evidence": [
+        "daemon pid 67968 answered after 1284 ms",
+        "diagnostics: - ffmpeg at /opt/homebrew/bin/ffmpeg"
+      ],
+      "id": "regress.ffmpeg_missing_wording",
+      "message": "this system has an FFmpeg in a standard folder the suite cannot hide (- ffmpeg at /opt/homebrew/bin/ffmpeg)",
+      "needs": [],
+      "specs": [
+        "bug: FFmpeg-missing text named Homebrew on Windows",
+        "R5-3"
+      ],
+      "status": "SKIP",
+      "tier": "standard",
+      "title": "with no FFmpeg anywhere the message says so in the platform's own words (no Homebrew on Windows)"
+    },
+    {
+      "area": "regress",
+      "duration_ms": 683,
+      "evidence": [
+        "daemon pid 68019 answered after 292 ms"
+      ],
+      "id": "regress.encoder_unavailable_wording",
+      "message": "Screen Recording is not granted to the package under test (System Settings > Privacy & Security > Screen Recording): `capturemann targets --displays-only` failed (exit 4 (0x00000004)): {\"error\":{\"code\":\"permission_missing\",\"message\":\"Screen Recording permission is not granted....",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "bug: hardware_encoder_unavailable text named a Mac",
+        "REC-WIN section 5"
+      ],
+      "status": "SKIP",
+      "tier": "full",
+      "title": "a recording the hardware encoder refuses ends with neutral wording and leaves no bundle"
+    },
+    {
+      "area": "zz",
+      "duration_ms": 368,
+      "evidence": [],
+      "id": "zz.crash_events",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "bug: recording stop crash 0xC0000409",
+        "bug: illegal instruction"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "no crash of a CaptureMann program was logged (Windows event log, macOS DiagnosticReports) during the whole run"
+    }
+  ],
+  "run": {
+    "commit": "dc33dfb6",
+    "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+    "finished": "2026-11-29T04:56:36Z",
+    "flags": "--tier full --package-dir /Users/trungtran/source/repos/capturemann/target/bundle/CaptureMann-dev.app/Contents/MacOS --daemon /Users/trungtran/source/repos/capturemann/target/release/cm-daemon --out /var/folders/xm/d48xc26519j40jmsdcwh6v040000gp/T//cm-regress-mac-20261129T045449Z --who cm-regress via regress.sh --verdict PARTIAL --allow screen --commit dc33dfb6",
+    "gpu": "n/a",
+    "hashes": [
+      [
+        "capturemann",
+        "25c759bc0b890be8b20c4d8500770c759048defa31c6ae3bdb257a690631699a"
+      ],
+      [
+        "cm-mcp",
+        "58fed550745b46a68eeba4eca10448d39fed23186bb6607a0d0c8d074bfd1b4d"
+      ],
+      [
+        "cm-daemon",
+        "258372e79cd02ce7914eae48ca91385444d39db9806a39f0164d65216dccd235"
+      ],
+      [
+        "cm-desktop",
+        "c13e00517f59c262168aa39ff5b91831d59f270a16584014ac45da6b352f6dc1"
+      ],
+      [
+        "cm-overlay",
+        "3344d115659c636a008fd66923d809ff3a0bd993c9f9110febaddf8287380766"
+      ],
+      [
+        "ffmpeg",
+        "9d2caa9f6ce8e9c511b2a9c7e7b4aa413eb0f862ea180b3db022ac0d23de934d"
+      ],
+      [
+        "ffprobe",
+        "58526acdf4b660a34e238bd3935b5c986e7f8db5e57db18876eccf504d42b8d6"
+      ],
+      [
+        "llama-server",
+        "2d2f23f10af13462871d300c8d9fdf55064d215118107a85dec8d635ee0fdccc"
+      ]
+    ],
+    "os": "Darwin 25.6.0 arm64",
+    "package_dir": "/Users/trungtran/source/repos/capturemann/target/bundle/CaptureMann-dev.app/Contents/MacOS",
+    "platform": "macos",
+    "started": "2026-11-29T04:54:50Z",
+    "tier": "full",
+    "verdict": "PARTIAL",
+    "version": "0.3.8",
+    "who": "cm-regress via regress.sh"
+  },
+  "schema": 1,
+  "summary": {
+    "fail": 2,
+    "pass": 43,
+    "skip": 35,
+    "total": 80
+  }
+}
