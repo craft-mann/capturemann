@@ -242,6 +242,7 @@ macro_rules! trn {
 
 #[cfg(test)]
 mod tests {
+    static GLOBAL_LANGUAGE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     use super::*;
 
     #[test]
@@ -279,6 +280,7 @@ mod tests {
 
     #[test]
     fn the_override_is_per_thread_and_restores() {
+        let _g = GLOBAL_LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
         let before = language();
         with_language(Lang::Vi, || {
             assert_eq!(language(), Lang::Vi);
@@ -294,7 +296,9 @@ mod tests {
     #[test]
     fn the_epoch_changes_on_a_switch_only() {
         // The global language is shared by every test of this binary: this is the only test
-        // that sets it, and it puts English back.
+        // that sets it, and it puts English back. The lock keeps the override test from reading
+        // the global while it is Vi.
+        let _g = GLOBAL_LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
         set_language(Lang::En);
         let e0 = epoch();
         set_language(Lang::En);
