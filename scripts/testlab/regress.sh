@@ -73,13 +73,6 @@ regress_macos() {
   if [ "$daemon" = "$root/target/release/cm-daemon" ]; then
     echo "building cm-daemon (release) for the headless cases"
     (cd "$root" && cargo build --release --locked -p cm-daemon) || die "cm-daemon did not build"
-    # An ad-hoc signed binary is known to macOS by its hash, so each rebuild lost its Screen Recording grant (found Nov 29, 2026).
-    # Sign it with the local dev identity and a fixed identifier: the grant then survives rebuilds (grant it once).
-    if security find-identity -v -p codesigning 2>/dev/null | grep -q '"CaptureMann Local Dev"'; then
-      codesign --force -s "CaptureMann Local Dev" -i dev.capturemann.regress.cm-daemon "$daemon" >/dev/null 2>&1 \
-        && echo "cm-daemon signed with CaptureMann Local Dev (identifier dev.capturemann.regress.cm-daemon)" \
-        || echo "regress.sh: could not sign cm-daemon; Screen Recording must be granted again after each build" >&2
-    fi
   fi
   [ -x "$daemon" ] || die "no cm-daemon at $daemon"
   echo "cm-daemon: $(ls -l "$daemon" | awk '{print $6, $7, $8}') ($daemon)"   # cm-daemon has no --version: running it would start a daemon
