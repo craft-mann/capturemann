@@ -22,3 +22,5 @@ Plan: `release-0.3.8-plan.md`. Updated as work lands; "done" means committed wit
 | 3g APT listing | Others | Done: `linux-apt.md` says why both architectures are listed | `a6d09967` |
 | 3g winget | Others | Open: account matter | |
 | 3g DMG public check | Others | Open: after the build | |
+| Crash: misheard word starting with punctuation | Bugfix | Fixed (Nov 30): the underline range of a misheard word ignored leading punctuation (`...cũng`) and ended inside a multi-byte letter, so gpui panicked opening the audio editor; `core_range` with a test; the maintainer opened the recording that crashed ("Audio recording 2026-11-30 10.34") in the refreshed dev bundle and it no longer crashes. All files built before `0fd0bb2b` carry the bug and are rebuilt | `0fd0bb2b` |
+| 3e Vietnamese review applied | Others | Done (Nov 30): 121 changes from the native review, 488 drafts accepted, `Thử nghiệm` kept short for the Preview tag | `ecfc3329` |
