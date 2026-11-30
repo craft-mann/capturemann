@@ -87,6 +87,8 @@ fn main() {
     let _ = std::fs::remove_file(&mic);
     #[cfg(unix)]
     std::os::unix::fs::symlink(audio.canonicalize().unwrap(), &mic).unwrap();
+    #[cfg(not(unix))]
+    std::fs::copy(&audio, &mic).unwrap();
     std::fs::write(
         work.join("manifest.json"),
         json!({
