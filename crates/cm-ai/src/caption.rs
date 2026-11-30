@@ -119,10 +119,16 @@ pub fn split_to_fit(line: &CaptionLine) -> Vec<CaptionLine> {
         .enumerate()
         .map(|(i, p)| {
             done += p.chars().count();
+            // Each piece's share of the time is half by characters, half equal, so a short piece
+            // of a long replacement is never left with a few milliseconds (a share by characters
+            // alone gave 0.01 s lines when a 100-character phrase went into a 2 s line). The line
+            // cannot be given more time than it had: when it grows into many pieces they are short.
             let end = if i + 1 == n {
                 line.end.ticks()
             } else {
-                line.start.ticks() + span * done as i64 / total.max(1) as i64
+                let chars = done as f64 / total.max(1) as f64;
+                let equal = (i + 1) as f64 / n as f64;
+                line.start.ticks() + (span as f64 * (0.5 * chars + 0.5 * equal)).round() as i64
             };
             let l = CaptionLine {
                 start: MediaTime::from_ticks(at),
@@ -882,5 +888,38 @@ mod tests {
             ..line.clone()
         };
         assert_eq!(split_to_fit(&short), vec![short.clone()]);
+    }
+
+    #[test]
+    fn the_pieces_of_a_long_replacement_keep_a_share_of_the_time_each() {
+        // A 2 s line that grew into a 100-character phrase's worth of text: no piece is left with
+        // a few milliseconds, whatever its length in characters.
+        let words: Vec<String> = (0..40)
+            .map(|i| {
+                if i % 9 == 0 {
+                    "a".into()
+                } else {
+                    "tuyệt vời lắm".into()
+                }
+            })
+            .collect();
+        let line = CaptionLine {
+            start: MediaTime::from_ticks(1000),
+            end: MediaTime::from_ticks(1000 + 2 * TICKS_PER_SECOND),
+            text: words.join(" "),
+        };
+        let out = split_to_fit(&line);
+        let n = out.len() as i64;
+        assert!(n >= 4);
+        let span = 2 * TICKS_PER_SECOND;
+        for l in &out {
+            assert!(
+                l.end.ticks() - l.start.ticks() >= span / (2 * n) - 1,
+                "a piece of {} ticks of {span} in {n} pieces",
+                l.end.ticks() - l.start.ticks()
+            );
+        }
+        assert_eq!(out[0].start, line.start);
+        assert_eq!(out.last().unwrap().end, line.end);
     }
 }
