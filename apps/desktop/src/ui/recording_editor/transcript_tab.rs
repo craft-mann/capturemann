@@ -956,7 +956,7 @@ impl RecordingEditor {
             .iter()
             .filter_map(|&i| {
                 let r = tt.spans.get(i)?.range.clone();
-                let r = r.start..r.start + tools::core_word(&tt.text[r.clone()]).len().max(1);
+                let r = tools::core_range(&tt.text, r);
                 Some((
                     r,
                     HighlightStyle {

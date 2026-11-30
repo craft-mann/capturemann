@@ -43,6 +43,21 @@ pub fn core_word(s: &str) -> &str {
     s.trim_matches(|c: char| !textmatch::is_word_char(c))
 }
 
+/// The byte range of the word without its punctuation, inside `text`, for the word at `range`
+/// (`“Hũ,` gives the range of `Hũ`). Always on character boundaries; the whole `range` when the word
+/// has no letters.
+pub fn core_range(text: &str, range: std::ops::Range<usize>) -> std::ops::Range<usize> {
+    let Some(word) = text.get(range.clone()) else {
+        return range;
+    };
+    let core = core_word(word);
+    if core.is_empty() {
+        return range;
+    }
+    let off = core.as_ptr() as usize - word.as_ptr() as usize;
+    range.start + off..range.start + off + core.len()
+}
+
 /// How many times `word` occurs as a whole word (any case) in the caption lines: the N of "Fix
 /// all N", and the `matches` the daemon answers.
 pub fn occurrences(lines: &[CaptionLine], word: &str) -> usize {
@@ -630,5 +645,19 @@ mod tests {
         assert!(title_allowed("Weekly sync", "Altus pricing"));
         assert!(!title_allowed("Weekly sync", " Weekly sync "));
         assert!(!title_allowed("a", "  "));
+    }
+
+    #[test]
+    fn the_core_of_a_word_skips_punctuation_on_both_sides_on_char_boundaries() {
+        let t = "say “Hũ,” now";
+        let start = t.find('“').unwrap();
+        let end = t.find(',').unwrap() + 4; // the comma and the closing quote
+        let r = core_range(t, start..end);
+        assert_eq!(&t[r.clone()], "Hũ");
+        assert!(t.is_char_boundary(r.start) && t.is_char_boundary(r.end));
+        // No letters: the whole range, not a byte count.
+        let t = "a — b";
+        let d = t.find('—').unwrap();
+        assert_eq!(core_range(t, d..d + 3), d..d + 3);
     }
 }
