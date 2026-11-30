@@ -245,7 +245,7 @@ impl Inner {
                 (None, Some(t)) => &t.words,
                 _ => &[],
             };
-            let pass = replace_pass(
+            let mut pass = replace_pass(
                 &mut lines,
                 words,
                 &spec.find,
@@ -269,6 +269,27 @@ impl Inner {
                 o.insert("revision".into(), Value::Null);
                 o.insert("changed".into(), json!(false));
                 return Ok(with_language(v));
+            }
+            // A corrected word can be longer than the one it replaces. A line of the transcript that
+            // then passes the row rules is dealt out over two or more lines (same words, same order,
+            // its time shared by characters) instead of refusing the fix. A translation's lines
+            // pair up with the original's, so there the limits of `set_captions` still apply.
+            if translation.is_none() {
+                let mut out: Vec<CaptionLine> = Vec::with_capacity(lines.len());
+                let mut touched: Vec<bool> = Vec::with_capacity(lines.len());
+                for (i, l) in lines.into_iter().enumerate() {
+                    if pass.touched[i] && !textmatch::rows_ok(&l.text) {
+                        for piece in cm_ai::caption::split_to_fit(&l) {
+                            out.push(piece);
+                            touched.push(true);
+                        }
+                    } else {
+                        out.push(l);
+                        touched.push(pass.touched[i]);
+                    }
+                }
+                lines = out;
+                pass.touched = touched;
             }
             // The same limits as `set_captions`: a replacement may not make a line too long.
             if let Some((i, _)) = lines

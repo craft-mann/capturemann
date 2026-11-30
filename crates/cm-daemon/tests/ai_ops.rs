@@ -1704,16 +1704,36 @@ async fn au_7_fix_words_and_replace_in_transcript() {
     .unwrap();
     assert_eq!(far["changed"], false);
     assert_eq!(revisions(&r), revs);
-    // A result over two rows of 42 characters is refused and changes nothing.
-    let e = user(
+    // A result over two rows of 42 characters is not refused: the line is dealt out over lines that
+    // keep the rules (same words, in order), one revision.
+    let long = user(
         &r,
         "fix_transcript_words",
-        json!({"word": "save", "replacement": "word ".repeat(30)}),
+        json!({"word": "save", "replacement": "word ".repeat(30).trim_end()}),
     )
     .await
-    .unwrap_err();
-    assert_eq!(code(&e), ErrorCode::InvalidInput);
-    assert_eq!(revisions(&r), revs);
+    .unwrap();
+    assert_eq!(long["changed"], true);
+    assert_eq!(revisions(&r), revs + 1);
+    let lines = user(&r, "get_captions", json!({})).await.unwrap();
+    let rows_ok = |t: &str| {
+        let rows: Vec<&str> = t.split('\n').collect();
+        rows.len() <= 2 && rows.iter().all(|x| x.chars().count() <= 42)
+    };
+    let all = lines["lines"].as_array().unwrap();
+    assert!(all.iter().all(|l| rows_ok(l["text"].as_str().unwrap())));
+    let words = all
+        .iter()
+        .map(|l| l["text"].as_str().unwrap().replace('\n', " "))
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert_eq!(
+        words.matches("word").count(),
+        30 * long["replacements"].as_u64().unwrap() as usize
+    );
+    user(&r, "undo", json!({})).await.unwrap();
+    let back = user(&r, "get_captions", json!({})).await.unwrap();
+    assert!(!back["lines"].to_string().contains("word word"));
     // Input checks.
     for (m, bad) in [
         (

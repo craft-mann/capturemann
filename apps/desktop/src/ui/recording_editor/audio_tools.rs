@@ -23,7 +23,7 @@ use crate::recedit::voice::{clock, speaker_colour, Row};
 use crate::recedit::voice_panels as rules;
 use crate::theme::{type_scale, Color, Theme};
 use crate::ui::components::{
-    button_with_icon, icon, icon_button, label_fill, shrink_text, switch, ButtonKind,
+    button_with_icon, ellipsis_text, icon, icon_button, label_fill, shrink_text, switch, ButtonKind,
 };
 use crate::ui::paint::{rgba_of, TextExt};
 use crate::ui::settings::widgets::{segment, segmented, small_button_with_icon};
@@ -304,7 +304,7 @@ impl RecordingEditor {
                 .child(self.vp.rename.clone())
                 .into_any_element()
         } else {
-            label_fill(SharedString::from(sp.name.clone()))
+            ellipsis_text(SharedString::from(sp.name.clone()))
                 .text_size(px(13.5))
                 .font_weight(FontWeight::SEMIBOLD)
                 .into_any_element()
@@ -363,24 +363,26 @@ impl RecordingEditor {
             .gap(px(9.))
             .child(avatar(t, &sp.name, colour, 22.))
             .child(
+                // The name on one line, the time and share under it: the row is only as wide as
+                // the 330 px panel, and beside the three icons a name had room for a few letters.
                 div()
                     .flex_1()
                     .min_w(px(0.))
                     .flex()
-                    .text_color(rgba_of(colour))
-                    .child(name_el),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .mono()
-                    .tnum()
-                    .text_size(px(11.5))
-                    .text_color(rgba_of(t.mist))
-                    .child(SharedString::from(rules::share_label(
-                        rules::talk_time(&s.voice.segments, id),
-                        share,
-                    ))),
+                    .flex_col()
+                    .gap(px(1.))
+                    .child(div().flex().text_color(rgba_of(colour)).child(name_el))
+                    .child(
+                        div()
+                            .mono()
+                            .tnum()
+                            .text_size(px(11.5))
+                            .text_color(rgba_of(t.mist))
+                            .child(SharedString::from(rules::share_label(
+                                rules::talk_time(&s.voice.segments, id),
+                                share,
+                            ))),
+                    ),
             )
             .child(
                 div()

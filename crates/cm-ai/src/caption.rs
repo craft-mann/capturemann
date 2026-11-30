@@ -57,6 +57,84 @@ pub fn wrap_rows(text: &str, width: usize) -> Vec<String> {
     rows
 }
 
+/// A line whose text grew (a corrected word was longer) made into lines that keep the row rules:
+/// one line when it still fits, else the words dealt out evenly over as many lines as the rules
+/// need, each with its share of the time by characters. Lines come out in order and do not overlap;
+/// the first starts and the last ends where `line` did.
+pub fn split_to_fit(line: &CaptionLine) -> Vec<CaptionLine> {
+    let words: Vec<&str> = line.text.split_whitespace().collect();
+    let fits = |s: &str| {
+        let rows = rows_for(s);
+        rows.len() <= MAX_ROWS && rows.iter().all(|r| r.chars().count() <= MAX_ROW_CHARS)
+    };
+    let whole = words.join(" ");
+    if words.is_empty() || fits(&whole) {
+        let mut l = line.clone();
+        if !words.is_empty() {
+            l.text = rows_for(&whole).join("\n");
+        }
+        return vec![l];
+    }
+    // The least number of lines (greedy), then the same number dealt out evenly.
+    let mut count = 1;
+    let mut cur = String::new();
+    for w in &words {
+        let cand = if cur.is_empty() {
+            (*w).to_owned()
+        } else {
+            format!("{cur} {w}")
+        };
+        if !cur.is_empty() && !fits(&cand) {
+            count += 1;
+            cur = (*w).to_owned();
+        } else {
+            cur = cand;
+        }
+    }
+    let target = whole.chars().count().div_ceil(count);
+    let mut pieces: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for w in &words {
+        let cand = if cur.is_empty() {
+            (*w).to_owned()
+        } else {
+            format!("{cur} {w}")
+        };
+        if !cur.is_empty() && (!fits(&cand) || cand.chars().count() > target) {
+            pieces.push(std::mem::take(&mut cur));
+            cur = (*w).to_owned();
+        } else {
+            cur = cand;
+        }
+    }
+    if !cur.is_empty() {
+        pieces.push(cur);
+    }
+    let total: usize = pieces.iter().map(|p| p.chars().count()).sum();
+    let span = (line.end.ticks() - line.start.ticks()).max(0);
+    let (mut done, n) = (0usize, pieces.len());
+    let mut at = line.start.ticks();
+    pieces
+        .into_iter()
+        .enumerate()
+        .map(|(i, p)| {
+            done += p.chars().count();
+            let end = if i + 1 == n {
+                line.end.ticks()
+            } else {
+                line.start.ticks() + span * done as i64 / total.max(1) as i64
+            };
+            let l = CaptionLine {
+                start: MediaTime::from_ticks(at),
+                end: MediaTime::from_ticks(end),
+                text: rows_for(&p).join("\n"),
+            };
+            at = end;
+            l
+        })
+        .collect()
+}
+
 /// The rows of a line: one row when it fits, else two rows split as evenly as the width allows,
 /// else the greedy wrap.
 pub(crate) fn rows_for(text: &str) -> Vec<String> {
@@ -768,5 +846,41 @@ mod tests {
         assert!(out.iter().all(|l| !l.text.contains("inside")));
         assert!(out.iter().all(|l| !l.text.contains("three")));
         assert_eq!(out.len(), 4);
+    }
+
+    #[test]
+    fn a_line_that_grew_is_dealt_out_over_lines_that_fit() {
+        let text = "một hai ba bốn năm sáu bảy tám chín mười mười một mười hai mười ba Claude mười bốn mười lăm";
+        let line = CaptionLine {
+            start: MediaTime::from_ticks(0),
+            end: MediaTime::from_ticks(6 * TICKS_PER_SECOND),
+            text: text.into(),
+        };
+        let out = split_to_fit(&line);
+        assert!(out.len() >= 2);
+        let joined = out
+            .iter()
+            .map(|l| l.text.replace('\n', " "))
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(joined, text, "no word lost or reordered");
+        assert_eq!(out[0].start, line.start);
+        assert_eq!(out.last().unwrap().end, line.end);
+        for w in out.windows(2) {
+            assert_eq!(w[0].end, w[1].start, "in order, no gap, no overlap");
+        }
+        for l in &out {
+            let rows: Vec<&str> = l.text.split('\n').collect();
+            assert!(
+                rows.len() <= MAX_ROWS && rows.iter().all(|r| r.chars().count() <= MAX_ROW_CHARS)
+            );
+            assert!(l.end > l.start);
+        }
+        // A line that fits is left as one line.
+        let short = CaptionLine {
+            text: "xin chào".into(),
+            ..line.clone()
+        };
+        assert_eq!(split_to_fit(&short), vec![short.clone()]);
     }
 }
