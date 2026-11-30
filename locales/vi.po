@@ -1,6 +1,6 @@
 # Vietnamese (Tiếng Việt) catalogue of the CaptureMann UI.
-# Entries marked `#, fuzzy` are drafts (117 entries added after the Nov 6, 2026 full review: Windows and Linux wording, plus 2 of Nov 10, 2026: the partial transcript, 13 of Nov 10, 2026: the AI page options for lines to leave out, 1 of Nov 10, 2026: preparing the sound in the editor, 17 of Nov 15, 2026: the Click Guide of a window and picture viewer drafts from the design boards S16, S17, S19, and 13 of Nov 15, 2026: the Text colour Auto of board S21, and 17 of Nov 15, 2026: the Published filter and the Published card of boards S22 and S23); the app shows them anyway.
-# The rest of the catalogue was reviewed by the maintainer (native reading: 0.2.0 strings Oct 27, 2026; the remaining draft sheet Nov 6, 2026) and carries no `fuzzy` flag.
+# Entries marked `#, fuzzy` are drafts the app shows anyway. None are left: the 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`).
+# Everything else was reviewed by the maintainer (native reading: 0.2.0 strings Oct 27, 2026; the remaining draft sheet Nov 6, 2026).
 # Entries with `# FACT: owner review required` state what the app really does (privacy, permissions,
 # deletion, confirmations): read each one. Terms follow locales/vi-glossary.md.
 msgid ""
@@ -260,7 +260,6 @@ msgid "Also delete the copies on {services} (permanent)"
 msgstr "Đồng thời xoá các bản sao trên {services} (vĩnh viễn)"
 
 # FACT: owner review required
-#, fuzzy
 msgid "Also deleted {n} online copy for good."
 msgid_plural "Also deleted {n} online copies for good."
 msgstr[0] "Đã xoá vĩnh viễn thêm {n} bản sao trực tuyến."
@@ -818,7 +817,6 @@ msgstr "Sao chép cấu hình ứng dụng khách vào bộ nhớ tạm"
 msgid "Copy config"
 msgstr "Sao chép cấu hình"
 
-#, fuzzy
 msgid "Copy file link"
 msgstr "Sao chép liên kết tệp"
 
@@ -843,20 +841,17 @@ msgstr "Sao chép liên kết sau khi tải lên"
 msgid "Copy the link when an upload finishes"
 msgstr "Sao chép liên kết khi tải lên xong"
 
-#, fuzzy
 msgid "Copy {platform} link"
 msgstr "Sao chép liên kết {platform}"
 
 msgid "Corner radius"
 msgstr "Bán kính góc"
 
-#, fuzzy
 msgid "Could not create the socket folder"
-msgstr "Không tạo được thư mục của ổ cắm IPC"
+msgstr "Không thể tạo thư mục socket IPC"
 
-#, fuzzy
 msgid "Could not open the IPC endpoint"
-msgstr "Không mở được điểm cuối IPC"
+msgstr "Không thể mở điểm kết nối IPC"
 
 msgid "Could not reach the server: {error} Check your connection and try again."
 msgstr "Không thể kết nối với máy chủ: {error} Hãy kiểm tra kết nối và thử lại."
@@ -1022,7 +1017,6 @@ msgid "Cut the selection"
 msgstr "Xoá đoạn đã chọn"
 
 # NOTE: glossary has "cut" = "Xoá đoạn"; the tab label "Cuts" is "Đoạn xoá".
-#, fuzzy
 msgid "Cuts ({n})"
 msgid_plural "Cuts ({n})"
 msgstr[0] "Đoạn xoá ({n})"
@@ -1068,7 +1062,6 @@ msgid "Delete \"{title}\" ({size})"
 msgstr "Xoá “{title}” ({size})"
 
 # FACT: owner review required
-#, fuzzy
 msgid "Delete \"{title}\" ({size}) and permanently delete {n} remote copy"
 msgid_plural "Delete \"{title}\" ({size}) and permanently delete {n} remote copies"
 msgstr[0] "Xoá “{title}” ({size}) và xoá vĩnh viễn {n} bản sao trực tuyến"
@@ -1225,7 +1218,6 @@ msgstr "Đang tải xuống {percent}%"
 msgid "Downloads the model from the internet"
 msgstr "Tải mô hình từ internet"
 
-#, fuzzy
 msgid "Drag on the image to set the visible area, then press Enter to apply it. The original and the annotations outside it are kept."
 msgstr "Kéo trên ảnh để đặt vùng hiển thị, rồi nhấn Enter để áp dụng. Ảnh gốc và các chú thích nằm ngoài vùng này vẫn được giữ."
 
@@ -1783,11 +1775,9 @@ msgstr "Cần một mô hình ở trên"
 msgid "Network"
 msgstr "Mạng"
 
-#, fuzzy
 msgid "New captures are saved to a folder on this computer until it is back."
 msgstr "Bản chụp mới được lưu vào một thư mục trên máy tính này cho đến khi kết nối trở lại."
 
-#, fuzzy
 msgid "Folder: {path}"
 msgstr "Thư mục: {path}"
 
@@ -1970,7 +1960,6 @@ msgstr "Chưa đăng nhập trên {this_computer}."
 msgid "Note"
 msgstr "Ghi chú"
 
-#, fuzzy
 msgid "Nothing can be saved or shown."
 msgstr "Không thể lưu hay hiển thị gì."
 
@@ -2052,13 +2041,11 @@ msgstr "Một tệp MP4 chỉ gồm màn hình. Các bản ghi gốc được gi
 msgid "One MP4 with the screen. The original tracks are untouched. {captions}"
 msgstr "Một tệp MP4 chỉ gồm màn hình. Các bản ghi gốc được giữ nguyên. {captions}"
 
-#, fuzzy
 msgid "The words for this part are still being made."
-msgstr "Lời của đoạn này vẫn đang được tạo."
+msgstr "Đang chép lời đoạn này."
 
-#, fuzzy
 msgid "The transcript is being written on {this_computer}. The first part is below and the rest follows by itself. Speaker labels follow when it is complete."
-msgstr "Bản chép lời đang được tạo trên {this_computer}. Phần đầu ở bên dưới, phần còn lại sẽ tự đến. Nhãn người nói được thêm khi bản chép lời hoàn tất."
+msgstr "Bản chép lời đang được tạo trên {this_computer}. Phần đầu đã có bên dưới. Phần còn lại sẽ tự động được bổ sung, rồi đến nhãn người nói khi bản chép lời hoàn tất."
 
 msgid "Partial transcript"
 msgstr "Bản chép lời một phần"
@@ -2262,7 +2249,6 @@ msgstr "Đăng lên một Trang bạn quản lý."
 msgid "Preparing the preview…"
 msgstr "Đang chuẩn bị bản xem trước…"
 
-#, fuzzy
 msgid "Preparing the sound… {pct} %"
 msgstr "Đang chuẩn bị âm thanh… {pct} %"
 
@@ -2346,15 +2332,12 @@ msgstr "Đăng video?"
 msgid "Published"
 msgstr "Đã đăng"
 
-#, fuzzy
 msgid "Published on {platform}"
 msgstr "Đã đăng trên {platform}"
 
-#, fuzzy
 msgid "Published {when}"
 msgstr "Đã đăng {when}"
 
-#, fuzzy
 msgid "Published · {platforms}"
 msgstr "Đã đăng · {platforms}"
 
@@ -2364,9 +2347,8 @@ msgstr "Bản này chưa hỗ trợ đăng: {message}"
 msgid "Publish…"
 msgstr "Đăng…"
 
-#, fuzzy
 msgid "Publish… in the header sends it to another platform. Visibility is changed on the platform."
-msgstr "Nút Đăng… ở thanh trên gửi video tới một nền tảng khác. Chế độ hiển thị được đổi trên nền tảng."
+msgstr "Nhấn “Đăng…” trên thanh đầu trang để gửi video tới nền tảng khác. Bạn có thể đổi chế độ hiển thị trên nền tảng đó."
 
 msgid "Purpose"
 msgstr "Mục đích"
@@ -2728,7 +2710,6 @@ msgstr "Hiện trong Finder"
 msgid "Revert to original"
 msgstr "Về bản gốc"
 
-#, fuzzy
 msgid "Row {row} has {n} character (the limit is {limit})"
 msgid_plural "Row {row} has {n} characters (the limit is {limit})"
 msgstr[0] "Hàng {row} có {n} ký tự (giới hạn là {limit})"
@@ -3053,9 +3034,8 @@ msgstr "Bắt đầu quay?"
 msgid "Started by agent via MCP"
 msgstr "Do tác nhân bắt đầu qua MCP"
 
-#, fuzzy
 msgid "Started by agent via the command line"
-msgstr "Do tác nhân bắt đầu qua dòng lệnh"
+msgstr "Do tác nhân AI khởi chạy qua dòng lệnh"
 
 msgid "Started by agent {client}"
 msgstr "Do tác nhân {client} bắt đầu"
@@ -3309,7 +3289,6 @@ msgstr "Không thể mở thư viện nên không có nơi lưu bản chụp."
 msgid "The library couldn’t be opened, so there is nowhere to save recordings."
 msgstr "Không thể mở thư viện nên không có nơi lưu bản ghi."
 
-#, fuzzy
 msgid "The library did not answer. Check that its folder is reachable and its path is not too long, then try again."
 msgstr "Thư viện không phản hồi. Hãy kiểm tra thư mục có truy cập được không và đường dẫn có quá dài không, rồi thử lại."
 
@@ -3358,7 +3337,6 @@ msgstr "Trang đăng dùng lựa chọn này làm mặc định. Nếu chọn C�
 msgid "The publish was not confirmed, so nothing was sent to YouTube."
 msgstr "Việc đăng chưa được xác nhận nên chưa có gì được gửi lên YouTube."
 
-#, fuzzy
 msgid "The recording area is too small: each side must be at least {min} px."
 msgstr "Vùng quay quá nhỏ: mỗi cạnh phải dài ít nhất {min} px."
 
@@ -3804,9 +3782,8 @@ msgid "Window {id} not found"
 msgstr "Không tìm thấy cửa sổ {id}"
 
 # FACT: owner review required
-#, fuzzy
 msgid "The window \"{title}\" is no longer available"
-msgstr "Cửa sổ \"{title}\" không còn nữa"
+msgstr "Cửa sổ “{title}” không còn khả dụng"
 
 msgid "Window {window_id}"
 msgstr "Cửa sổ {window_id}"
@@ -3911,7 +3888,6 @@ msgstr "Thu phóng {scale} lần"
 msgid "Zoom {scale} times, selected"
 msgstr "Thu phóng {scale} lần, đã chọn"
 
-#, fuzzy
 msgid "Zooms ({n})"
 msgid_plural "Zooms ({n})"
 msgstr[0] "Thu phóng ({n})"
@@ -4104,7 +4080,6 @@ msgstr "hôm qua"
 msgid "your library folder"
 msgstr "thư mục thư viện của bạn"
 
-#, fuzzy
 msgid "{account} · {when}"
 msgstr "{account} · {when}"
 
@@ -4266,27 +4241,22 @@ msgstr "{name}, {status}."
 msgid "{name}, {total} connected, {needing} need to reconnect."
 msgstr "{name}, {total} đã kết nối, {needing} cần kết nối lại."
 
-#, fuzzy
 msgid "{n} account connected"
 msgid_plural "{n} accounts connected"
 msgstr[0] "{n} tài khoản đã kết nối"
 
-#, fuzzy
 msgid "{n} annotation, none selected"
 msgid_plural "{n} annotations, none selected"
 msgstr[0] "{n} chú thích, chưa chọn mục nào"
 
-#, fuzzy
 msgid "{n} caption breaks the rules (42 characters a row, 2 rows, 1 to 7 s)."
 msgid_plural "{n} captions break the rules (42 characters a row, 2 rows, 1 to 7 s)."
-msgstr[0] "{n} phụ đề vi phạm quy tắc (42 ký tự mỗi dòng, 2 dòng, từ 1 đến 7 giây)."
+msgstr[0] "{n} phụ đề chưa đáp ứng quy tắc (tối đa 42 ký tự mỗi dòng, tối đa 2 dòng, thời lượng từ 1 đến 7 giây)."
 
-#, fuzzy
 msgid "{n} channel"
 msgid_plural "{n} channels"
 msgstr[0] "{n} kênh"
 
-#, fuzzy
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "{n} ngày trước"
@@ -4294,7 +4264,6 @@ msgstr[0] "{n} ngày trước"
 msgid "{n} h ago"
 msgstr "{n} giờ trước"
 
-#, fuzzy
 msgid "{n} item"
 msgid_plural "{n} items"
 msgstr[0] "{n} mục"
@@ -4305,12 +4274,10 @@ msgstr "{n} phút trước"
 msgid "{n} percent"
 msgstr "{n} phần trăm"
 
-#, fuzzy
 msgid "{n} pixel"
 msgid_plural "{n} pixels"
 msgstr[0] "{n} pixel"
 
-#, fuzzy
 msgid "{n} platform"
 msgid_plural "{n} platforms"
 msgstr[0] "{n} nền tảng"
@@ -4318,22 +4285,18 @@ msgstr[0] "{n} nền tảng"
 msgid "{n} rows (the limit is {limit})"
 msgstr "{n} dòng (giới hạn là {limit})"
 
-#, fuzzy
 msgid "{n} second"
 msgid_plural "{n} seconds"
 msgstr[0] "{n} giây"
 
-#, fuzzy
 msgid "{n} suggested. Nothing is blurred until you accept. Click a dashed box on the image to accept just that one."
 msgid_plural "{n} suggested. Nothing is blurred until you accept. Click a dashed box on the image to accept just that one."
-msgstr[0] "Đã gợi ý {n}. Không có gì bị làm mờ cho đến khi bạn chấp nhận. Nhấp vào một ô nét đứt trên ảnh để chỉ chấp nhận ô đó."
+msgstr[0] "Có {n} vùng đề xuất làm mờ. Nhấp vào khung nét đứt trên ảnh để chấp nhận riêng vùng đó. Chỉ các vùng được chấp nhận mới được làm mờ."
 
-#, fuzzy
 msgid "{n} word"
 msgid_plural "{n} words"
 msgstr[0] "{n} từ"
 
-#, fuzzy
 msgid "{n} zoom in this recording"
 msgid_plural "{n} zooms in this recording"
 msgstr[0] "{n} lần thu phóng trong bản ghi này"
@@ -4357,7 +4320,6 @@ msgstr "{platform} đã giữ ở chế độ {privacy}"
 msgid "{platform} · {account}"
 msgstr "{platform} · {account}"
 
-#, fuzzy
 msgid "{platform} · {privacy}"
 msgstr "{platform} · {privacy}"
 
@@ -5816,7 +5778,6 @@ msgctxt "sort key"
 msgid "Date"
 msgstr "Ngày"
 
-#, fuzzy
 msgctxt "sort key"
 msgid "Date published"
 msgstr "Ngày đăng"
@@ -5865,7 +5826,6 @@ msgctxt "stat tile"
 msgid "Pauses"
 msgstr "Lần tạm dừng"
 
-#, fuzzy
 msgctxt "stat tile"
 msgid "Published"
 msgstr "Đã đăng"
@@ -6209,15 +6169,13 @@ msgctxt "timeline lane"
 msgid "Captions"
 msgstr "Phụ đề"
 
-#, fuzzy
 msgid "Replaced {n} place in the captions."
 msgid_plural "Replaced {n} places in the captions."
 msgstr[0] "Đã thay thế {n} chỗ trong phụ đề."
 
-#, fuzzy
 msgid "{n} line · click text to edit, a time to jump"
 msgid_plural "{n} lines · click text to edit, a time to jump"
-msgstr[0] "{n} dòng · nhấn chữ để sửa, nhấn giờ để chuyển tới"
+msgstr[0] "{n} dòng · nhấp vào chữ để sửa, nhấp vào mốc thời gian để chuyển đến vị trí đó"
 
 msgid "Balanced accuracy and speed. A good choice with 8 GB of memory."
 msgstr "Cân bằng giữa độ chính xác và tốc độ. Lựa chọn tốt khi máy có 8 GB bộ nhớ."
@@ -6325,20 +6283,17 @@ msgstr "Hãy nhập thuật ngữ trước."
 msgid "{n} doubtful"
 msgstr "{n} nghi ngờ"
 
-#, fuzzy
 msgid "{kept} of {n} caption edit was kept; the rest could not be matched."
 msgid_plural "{kept} of {n} caption edits were kept; the rest could not be matched."
-msgstr[0] "Giữ lại {kept} trong {n} chỉnh sửa phụ đề; phần còn lại không khớp được."
+msgstr[0] "Đã giữ lại {kept} trong {n} chỉnh sửa phụ đề. Các chỉnh sửa còn lại không khớp được với nội dung mới."
 
-#, fuzzy
 msgid "{n} caption edit could not be kept because its words changed."
 msgid_plural "{n} caption edits could not be kept because their words changed."
-msgstr[0] "Không giữ được {n} chỉnh sửa phụ đề vì lời đã thay đổi."
+msgstr[0] "Không thể giữ lại {n} chỉnh sửa phụ đề vì nội dung lời nói đã thay đổi."
 
-#, fuzzy
 msgid "{n} caption edit was kept where the same words were heard again."
 msgid_plural "{n} caption edits were kept where the same words were heard again."
-msgstr[0] "Đã giữ {n} chỉnh sửa phụ đề ở những chỗ nghe lại đúng những từ đó."
+msgstr[0] "Đã giữ lại {n} chỉnh sửa phụ đề ở những đoạn nhận dạng được cùng nội dung lời nói."
 
 msgctxt "glossary entry"
 msgid "Edit"
@@ -6649,7 +6604,6 @@ msgstr "Không có cửa sổ nào khớp với “{query}”."
 msgid "No windows are open."
 msgstr "Không có cửa sổ nào đang mở."
 
-#, fuzzy
 msgid "All apps, {n} window"
 msgid_plural "All apps, {n} windows"
 msgstr[0] "Tất cả ứng dụng, {n} cửa sổ"
@@ -6705,7 +6659,6 @@ msgstr "Tìm cửa sổ"
 msgid "Search windows by title or app"
 msgstr "Tìm cửa sổ theo tiêu đề hoặc ứng dụng"
 
-#, fuzzy
 msgid "Search {n} window by title or app"
 msgid_plural "Search {n} windows by title or app"
 msgstr[0] "Tìm {n} cửa sổ theo tiêu đề hoặc ứng dụng"
@@ -6723,7 +6676,6 @@ msgid "Windows"
 msgstr "Cửa sổ"
 
 # NOTE: one note for all apps hidden by Privacy; {apps} is a list of app names.
-#, fuzzy
 msgid "{apps} is hidden by your Privacy settings."
 msgid_plural "{apps} are hidden by your Privacy settings."
 msgstr[0] "{apps} bị ẩn theo cài đặt Quyền riêng tư của bạn."
@@ -6752,12 +6704,10 @@ msgctxt "window list"
 msgid "Last used"
 msgstr "Dùng gần đây"
 
-#, fuzzy
 msgid "{app}, {n} window"
 msgid_plural "{app}, {n} windows"
 msgstr[0] "{app}, {n} cửa sổ"
 
-#, fuzzy
 msgid "{n} window"
 msgid_plural "{n} windows"
 msgstr[0] "{n} cửa sổ"
@@ -6765,11 +6715,9 @@ msgstr[0] "{n} cửa sổ"
 msgid "{shown} of {total} windows"
 msgstr "{shown} trong {total} cửa sổ"
 
-#, fuzzy
 msgid "{shown} of {total} · needs attention"
 msgstr "{shown} trên {total} · cần chú ý"
 
-#, fuzzy
 msgid "{shown} of {total} · published"
 msgstr "{shown} trên {total} · đã đăng"
 
@@ -6834,7 +6782,6 @@ msgstr "{pct}% · Đang chờ…"
 msgid "{pct}% · less than a minute left"
 msgstr "{pct}% · còn chưa đến 1 phút"
 
-#, fuzzy
 msgid "{platform} is processing"
 msgstr "{platform} đang xử lý"
 
@@ -6968,17 +6915,15 @@ msgstr "Phép thử 60 fps quay màn hình của bạn nên luôn hỏi trước
 msgid "{agent} is asking to run “{title}”. You set this tool to Ask first in Settings → Agents & CLI."
 msgstr "{agent} muốn chạy “{title}”. Bạn đã đặt công cụ này ở chế độ Hỏi trước trong Cài đặt → Tác nhân & CLI."
 
-#, fuzzy
 msgid "{n} more parameter not shown"
 msgid_plural "{n} more parameters not shown"
 msgstr[0] "{n} tham số khác không được hiển thị"
 
 # FACT: owner review required
 #. FACT: owner review required (confirmation guarantee)
-#, fuzzy
 msgid "{n} tool is set differently from its default. Resetting puts every tool back to its default: tools that change something run without asking, and starting a recording asks first."
 msgid_plural "{n} tools are set differently from their defaults. Resetting puts every tool back to its default: tools that change something run without asking, and starting a recording asks first."
-msgstr[0] "{n} công cụ đang khác với mặc định. Đặt lại sẽ đưa mọi công cụ về mặc định: công cụ làm thay đổi dữ liệu chạy không cần hỏi, còn việc bắt đầu quay sẽ hỏi trước."
+msgstr[0] "{n} công cụ có cài đặt khác mặc định. Đặt lại sẽ khôi phục mặc định cho mọi công cụ. Khi đó, công cụ làm thay đổi dữ liệu sẽ chạy ngay, còn thao tác bắt đầu quay sẽ yêu cầu xác nhận trước."
 
 msgid "{row}. Changed from the default."
 msgstr "{row}. Đã khác với mặc định."
@@ -7085,7 +7030,6 @@ msgstr "Chuyển các bản sao cũ vào {trash}…"
 msgid "Move to {trash}"
 msgstr "Chuyển vào {trash}"
 
-#, fuzzy
 msgid "Moved {n} capture to {trash}"
 msgid_plural "Moved {n} captures to {trash}"
 msgstr[0] "Đã chuyển {n} bản chụp vào {trash}"
@@ -7183,7 +7127,6 @@ msgstr "Thư viện cũ vẫn đang được dùng. Các bản chụp đã sao c
 msgid "There isn’t enough room: the move needs {needed} free and the new folder has {free}."
 msgstr "Không đủ chỗ: việc chuyển cần trống {needed} nhưng thư mục mới chỉ có {free}."
 
-#, fuzzy
 msgid "This folder already holds a CaptureMann library with {n} capture ({size}). CaptureMann uses it after it restarts. The captures in your current library stay where they are."
 msgid_plural "This folder already holds a CaptureMann library with {n} captures ({size}). CaptureMann uses it after it restarts. The captures in your current library stay where they are."
 msgstr[0] "Thư mục này đã có một thư viện CaptureMann với {n} bản chụp ({size}). CaptureMann dùng nó sau khi khởi động lại. Các bản chụp trong thư viện hiện tại vẫn ở nguyên chỗ."
@@ -7206,7 +7149,6 @@ msgstr "Máy tính và biểu tượng khay hệ thống cũng cho thấy màn h
 msgid "Your desktop cannot share a whole screen."
 msgstr "Máy tính này không thể chia sẻ toàn màn hình."
 
-#, fuzzy
 msgid "Your {n} capture ({size}) is copied to the new folder and checked. Nothing is deleted from the old folder. CaptureMann uses the new folder after it restarts."
 msgid_plural "Your {n} captures ({size}) are copied to the new folder and checked. Nothing is deleted from the old folder. CaptureMann uses the new folder after it restarts."
 msgstr[0] "{n} bản chụp ({size}) được sao chép sang thư mục mới và kiểm tra. Không có gì bị xoá khỏi thư mục cũ. CaptureMann dùng thư mục mới sau khi khởi động lại."
@@ -7214,12 +7156,10 @@ msgstr[0] "{n} bản chụp ({size}) được sao chép sang thư mục mới v�
 msgid "{kind} is still running. Wait for it to finish, then change the library folder. Nothing is cancelled for you."
 msgstr "{kind} vẫn đang chạy. Hãy chờ xong rồi đổi thư mục thư viện. Không có gì bị huỷ thay bạn."
 
-#, fuzzy
 msgid "{n} capture in the old folder was copied and checked. It moves to {trash}, where you can restore it. Anything that changed since the copy stays where it is."
 msgid_plural "{n} captures in the old folder were copied and checked. They move to {trash}, where you can restore them. Anything that changed since the copy stays where it is."
 msgstr[0] "{n} bản chụp trong thư mục cũ đã được sao chép và kiểm tra. Chúng được chuyển vào {trash}, nơi bạn có thể khôi phục. Bản nào đã thay đổi sau khi sao chép vẫn ở nguyên chỗ."
 
-#, fuzzy
 msgid "{n} capture stayed in the old folder: it changed after it was copied, or it was not found."
 msgid_plural "{n} captures stayed in the old folder: they changed after they were copied, or they were not found."
 msgstr[0] "{n} bản chụp vẫn ở thư mục cũ: đã thay đổi sau khi sao chép hoặc không tìm thấy."
@@ -7342,9 +7282,8 @@ msgstr "Chỉ đo mức âm. Không có gì được ghi; micrô tự tắt khi 
 msgid "Live camera"
 msgstr "Camera trực tiếp"
 
-#, fuzzy
 msgid "Live on {platform}"
-msgstr "Đã phát trên {platform}"
+msgstr "Đã sẵn sàng xem trên {platform}"
 
 msgid "Look again"
 msgstr "Tìm lại"
@@ -7667,7 +7606,6 @@ msgstr "Điểm đánh dấu {label} lúc {time}"
 msgid "Microphone and system audio together"
 msgstr "Micrô và âm thanh hệ thống cùng nhau"
 
-#, fuzzy
 msgid "No transcript yet. Transcribe the recording to read it here; it runs on {this_computer}."
 msgstr "Chưa có bản chép lời. Hãy chép lời bản ghi để đọc ở đây; việc này chạy ngay trên {this_computer}."
 
@@ -7821,7 +7759,6 @@ msgstr "nói chồng"
 msgid "Recommended for Vietnamese meetings. Slower. Best for translation to English."
 msgstr "Khuyên dùng cho cuộc họp tiếng Việt. Chậm hơn. Tốt nhất để dịch sang tiếng Anh."
 
-#, fuzzy
 msgid "Everything here runs on {this_computer}. Nothing is downloaded unless you press Download, and nothing is sent anywhere."
 msgstr "Mọi thứ ở đây chạy ngay trên {this_computer}. Không có gì được tải xuống trừ khi bạn nhấn Tải xuống, và không có gì được gửi đi đâu cả."
 
@@ -7864,9 +7801,8 @@ msgstr "Kiểm thử không thành công"
 msgid "The text model did not answer."
 msgstr "Mô hình văn bản không phản hồi."
 
-#, fuzzy
 msgid "Transcripts, speakers, translations and reports, made on {this_computer}."
-msgstr "Bản chép lời, người nói, bản dịch và báo cáo, tạo ngay trên {this_computer}."
+msgstr "Chép lời, nhận diện người nói, dịch và tạo báo cáo ngay trên {this_computer}."
 
 msgid "Used for “My microphone only hears me”"
 msgstr "Dùng cho tùy chọn “Micrô của tôi chỉ nghe thấy tôi”"
@@ -7974,9 +7910,8 @@ msgstr "Biên bản cuộc họp"
 msgid "Microphone access is off for CaptureMann."
 msgstr "CaptureMann chưa được phép dùng micrô."
 
-#, fuzzy
 msgid "Microphone access is off. Turn it on in {settings_app} to record your voice."
-msgstr "Quyền truy cập micrô đang tắt. Hãy bật trong {settings_app} để ghi giọng của bạn."
+msgstr "Quyền truy cập micrô đang tắt. Hãy bật trong {settings_app} để ghi giọng nói của bạn."
 
 msgid "Microphone level"
 msgstr "Mức micrô"
@@ -8044,7 +7979,6 @@ msgstr "Tóm tắt"
 msgid "System audio needs Screen Recording permission on macOS."
 msgstr "Âm thanh hệ thống cần quyền Ghi màn hình trên macOS."
 
-#, fuzzy
 msgid "System audio needs Screen Recording permission. Turn it on in {settings_app}, or record the microphone only."
 msgstr "Âm thanh hệ thống cần quyền Ghi màn hình. Hãy bật trong {settings_app}, hoặc chỉ ghi micrô."
 
@@ -8357,7 +8291,6 @@ msgstr "Giọng nói chỉ nằm trong bộ nhớ"
 msgid "Name of the meeting"
 msgstr "Tên cuộc họp"
 
-#, fuzzy
 msgid "Whisper only translates into English. Choose a text model on {this_computer} on the AI page."
 msgstr "Whisper chỉ dịch sang tiếng Anh. Hãy chọn một mô hình văn bản trên {this_computer} ở trang AI."
 
@@ -8385,15 +8318,12 @@ msgstr "Đang viết báo cáo… {percent}%"
 msgid "{language} needs a text model"
 msgstr "{language} cần một mô hình văn bản"
 
-#, fuzzy
 msgid "{model} on {this_computer}. Any language; each line keeps its start and end."
 msgstr "{model} trên {this_computer}. Mọi ngôn ngữ; mỗi dòng giữ nguyên thời điểm bắt đầu và kết thúc."
 
-#, fuzzy
 msgid "{model} · on {this_computer}"
 msgstr "{model} · trên {this_computer}"
 
-#, fuzzy
 msgid "{model} · runs on {this_computer}"
 msgstr "{model} · chạy trên {this_computer}"
 
@@ -8612,7 +8542,6 @@ msgctxt "report template"
 msgid "suggested"
 msgstr "gợi ý"
 
-#, fuzzy
 msgctxt "section"
 msgid "Published"
 msgstr "Đã đăng"
@@ -8629,13 +8558,11 @@ msgstr "Kèm thời điểm trích dẫn"
 msgid "Speakers are found after the transcript is written, and this starts by itself unless you turned it off in Settings."
 msgstr "Người nói được nhận diện sau khi bản chép lời xong, và việc này tự chạy trừ khi bạn đã tắt trong Cài đặt."
 
-#, fuzzy
 msgid "The transcript is being written on {this_computer}. A long recording takes several minutes. You don’t need to press anything: it appears here when it’s done, and speaker labels follow."
-msgstr "Bản chép lời đang được tạo trên {this_computer}. Bản ghi dài có thể mất vài phút. Bạn không cần bấm gì cả: nó sẽ hiện ở đây khi xong, rồi đến phần nhãn người nói."
+msgstr "Bản chép lời đang được tạo trên {this_computer}. Với bản ghi dài, quá trình này mất vài phút. Kết quả sẽ tự động xuất hiện tại đây khi hoàn tất, sau đó nhãn người nói sẽ được bổ sung."
 
-#, fuzzy
 msgid "This runs on {this_computer} and takes a few minutes for a long recording. You don’t need to press anything: the speakers appear here when it’s done."
-msgstr "Việc này chạy trên {this_computer} và mất vài phút với bản ghi dài. Bạn không cần bấm gì cả: người nói sẽ hiện ở đây khi xong."
+msgstr "Quá trình này chạy trên {this_computer} và mất vài phút với bản ghi dài. Danh sách người nói sẽ tự động xuất hiện tại đây khi hoàn tất."
 
 msgid "Waiting for the transcript"
 msgstr "Đang chờ bản chép lời"
@@ -8744,7 +8671,6 @@ msgstr "Đang tìm các mô hình tích hợp…"
 msgid "The engine could not start."
 msgstr "Bộ máy không khởi động được."
 
-#, fuzzy
 msgid "The model runs inside CaptureMann and nothing leaves {this_computer}."
 msgstr "Mô hình chạy ngay trong CaptureMann và không có gì rời khỏi {this_computer}."
 
@@ -8754,7 +8680,6 @@ msgstr "Con trỏ chuột nằm trong video; chưa được ghi thành một b�
 msgid "The text engine is missing from this copy of CaptureMann. Reinstall CaptureMann."
 msgstr "Bản CaptureMann này thiếu bộ máy văn bản. Hãy cài lại CaptureMann."
 
-#, fuzzy
 msgid "{this_computer_cap} has {memory} GB of memory. The model runs inside CaptureMann and nothing leaves {this_computer}."
 msgstr "{this_computer_cap} có {memory} GB bộ nhớ. Mô hình chạy ngay trong CaptureMann và không có gì rời khỏi {this_computer}."
 
@@ -8785,9 +8710,8 @@ msgstr "So sánh giọng nói để cùng một người luôn có cùng một n
 msgid "No built-in model is available in this version yet. Check for an update."
 msgstr "Phiên bản này chưa có mô hình tích hợp nào. Hãy kiểm tra bản cập nhật."
 
-#, fuzzy
 msgid "Reports are written by the text model built into CaptureMann, which runs on {this_computer}. Download it on the AI page; nothing is sent anywhere else."
-msgstr "Báo cáo được viết bởi mô hình văn bản tích hợp trong CaptureMann, chạy ngay trên {this_computer}. Hãy tải nó trong trang AI; không có gì được gửi đi nơi khác."
+msgstr "Báo cáo do mô hình văn bản tích hợp trong CaptureMann tạo ngay trên {this_computer}. Hãy tải mô hình ở trang AI. Dữ liệu được xử lý hoàn toàn trên máy."
 
 msgid "The built-in text engine is not part of this copy of CaptureMann. Reinstall CaptureMann, or use a build that includes the engine."
 msgstr "Bản CaptureMann này không có công cụ văn bản tích hợp. Hãy cài lại CaptureMann hoặc dùng bản có kèm công cụ này."
@@ -8795,7 +8719,6 @@ msgstr "Bản CaptureMann này không có công cụ văn bản tích hợp. Hã
 msgid "Recommended"
 msgstr "Đề xuất"
 
-#, fuzzy
 msgid "{this_computer_cap} may not have enough free memory for this model."
 msgstr "{this_computer_cap} có thể không đủ bộ nhớ trống cho mô hình này."
 
@@ -8891,7 +8814,6 @@ msgid "What this system is missing"
 msgstr "Hệ thống này còn thiếu gì"
 
 #. FACT: owner review required (privacy)
-#, fuzzy
 msgid "When something goes wrong, copy this and paste it into a bug report. It has the version, {your_computer}, permissions, models, a few settings and the last warnings. It has no audio, no transcripts and no file names. Nothing is sent: check it, then paste it yourself."
 msgstr "Khi có sự cố, hãy sao chép nội dung này và dán vào báo cáo lỗi. Nội dung gồm phiên bản, {your_computer}, quyền truy cập, các mô hình, vài cài đặt và những cảnh báo gần nhất. Không có âm thanh, bản chép lời hay tên tệp. Không có gì được gửi đi: hãy kiểm tra rồi tự dán."
 
@@ -9317,7 +9239,6 @@ msgctxt "filter chip"
 msgid "Imported"
 msgstr "Đã nhập"
 
-#, fuzzy
 msgctxt "filter chip"
 msgid "Needs attention"
 msgstr "Cần chú ý"
@@ -9393,171 +9314,136 @@ msgstr "Tạo một video MP4 kết hợp màn hình, khung hình camera và âm
 msgid "The recording is saved, but the single MP4 needs FFmpeg. Reinstall CaptureMann (it includes its own copy), or set CM_FFMPEG to ffmpeg.exe, then press Export on the recording."
 msgstr "Đã lưu bản ghi nhưng không thể xuất video MP4 do thiếu FFmpeg. Vui lòng cài đặt lại CaptureMann (đã tích hợp sẵn FFmpeg) hoặc thiết lập CM_FFMPEG trỏ đến tệp ffmpeg.exe, sau đó nhấn Xuất tại bản ghi để thử lại."
 
-#, fuzzy
 msgid "Camera access is denied. Turn it on in {settings_path}, including Let desktop apps access your camera."
-msgstr "Quyền truy cập camera bị từ chối. Hãy bật trong {settings_path}, kể cả mục Cho phép ứng dụng trên máy tính để bàn truy cập camera của bạn."
+msgstr "Quyền truy cập camera bị từ chối. Hãy bật quyền trong {settings_path}, bao gồm mục “Cho phép ứng dụng trên máy tính để bàn truy cập camera của bạn”."
 
-#, fuzzy
 msgid "CaptureMann isn't allowed to read these files. Check the permissions of the folder they are in."
 msgstr "CaptureMann chưa được phép đọc các tệp này. Hãy kiểm tra quyền của thư mục chứa chúng."
 
-#, fuzzy
 msgid "Microphone access is off. Turn it on in {settings_path}, including Let desktop apps access your microphone."
-msgstr "Quyền truy cập micrô đang tắt. Hãy bật trong {settings_path}, kể cả mục Cho phép ứng dụng trên máy tính để bàn truy cập micrô của bạn."
+msgstr "Quyền truy cập micrô đang tắt. Hãy bật quyền trong {settings_path}, bao gồm mục “Cho phép ứng dụng trên máy tính để bàn truy cập micrô của bạn”."
 
-#, fuzzy
 msgid "Show in File Explorer"
 msgstr "Hiện trong File Explorer"
 
-#, fuzzy
 msgid "Your organization blocks this. Only an administrator can allow it."
 msgstr "Tổ chức của bạn chặn mục này. Chỉ quản trị viên mới có thể cho phép."
 
-#, fuzzy
 msgctxt "button"
 msgid "Show in File Explorer"
 msgstr "Hiện trong File Explorer"
 
-#, fuzzy
 msgctxt "button"
 msgid "Show in folder"
 msgstr "Hiện trong thư mục"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Credential Manager"
 msgstr "Credential Manager"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Keychain"
 msgstr "Keychain"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Linux"
 msgstr "Linux"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Macs"
 msgstr "máy Mac"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Settings"
 msgstr "Cài đặt"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Settings > Privacy & security > Camera"
 msgstr "Cài đặt > Quyền riêng tư & bảo mật > Camera"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Settings > Privacy & security > Microphone"
 msgstr "Cài đặt > Quyền riêng tư & bảo mật > Micrô"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "System Settings"
 msgstr "Cài đặt Hệ thống"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "System Settings > Privacy & Security > Camera"
 msgstr "Cài đặt Hệ thống > Quyền riêng tư & Bảo mật > Camera"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "System Settings > Privacy & Security > Microphone"
 msgstr "Cài đặt Hệ thống > Quyền riêng tư & Bảo mật > Micrô"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "This Mac"
 msgstr "Máy Mac này"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "This computer"
 msgstr "Máy tính này"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "Windows"
 msgstr "Windows"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "computers"
 msgstr "máy tính"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "keyring"
 msgstr "chuỗi khoá"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "macOS"
 msgstr "macOS"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "menu bar"
 msgstr "thanh menu"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "notification area"
 msgstr "khu vực thông báo"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "system tray"
 msgstr "khay hệ thống"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "the Recycle Bin"
 msgstr "Thùng rác"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "the Trash"
 msgstr "Thùng rác"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "this Mac"
 msgstr "máy Mac này"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "this computer"
 msgstr "máy tính này"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "your Mac"
 msgstr "máy Mac của bạn"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "your computer"
 msgstr "máy tính của bạn"
 
-#, fuzzy
 msgctxt "platform word"
 msgid "your system settings"
 msgstr "cài đặt hệ thống của bạn"
 
-#, fuzzy
 msgid "This computer has no usable hardware H.264 encoder for this recording. Try a lower resolution, update Windows and the graphics driver, or use a computer with a hardware video encoder (most computers since about 2016)."
 msgstr "Máy tính này không có bộ mã hóa H.264 phần cứng dùng được cho bản ghi này. Hãy thử độ phân giải thấp hơn, cập nhật Windows và trình điều khiển đồ họa, hoặc dùng máy tính có bộ mã hóa video phần cứng (hầu hết máy từ khoảng năm 2016)."
 
-#, fuzzy
 msgid "This computer has no usable hardware H.264 encoder for this recording. Try a lower resolution, update your graphics driver, or use a computer with a hardware video encoder (most computers since about 2016)."
 msgstr "Máy tính này không có bộ mã hóa H.264 phần cứng dùng được cho bản ghi này. Hãy thử độ phân giải thấp hơn, cập nhật trình điều khiển đồ họa, hoặc dùng máy tính có bộ mã hóa video phần cứng (hầu hết máy từ khoảng năm 2016)."
 
@@ -9567,136 +9453,104 @@ msgstr "Không tìm thấy một tệp cần thiết. Tệp có thể đã bị 
 msgid "Something went wrong while working with a file. Try again, and if it keeps happening, please report it."
 msgstr "Đã xảy ra sự cố khi làm việc với một tệp. Hãy thử lại; nếu vẫn lỗi, vui lòng báo cho chúng tôi."
 
-#, fuzzy
 msgid "Auto-redact needs a Windows text recognition language. Add one in Settings > Time & language > Language & region (it installs the text recognition part), then restart CaptureMann."
-msgstr "Tự động che cần một ngôn ngữ nhận dạng văn bản của Windows. Hãy thêm một ngôn ngữ trong Settings > Time & language > Language & region (phần nhận dạng văn bản sẽ được cài đặt kèm), rồi khởi động lại CaptureMann."
+msgstr "Để dùng Tự động che, hãy thêm một ngôn ngữ có hỗ trợ nhận dạng văn bản trong Windows. Vào Settings > Time & language > Language & region để thêm ngôn ngữ và cài kèm tính năng nhận dạng văn bản, rồi khởi động lại CaptureMann."
 
-#, fuzzy
 msgid "Camera access is denied: add your user to the video group (sudo usermod -aG video $USER), then log in again. You can also record without the camera."
-msgstr "Quyền truy cập camera bị từ chối: hãy thêm người dùng của bạn vào nhóm video (sudo usermod -aG video $USER), rồi đăng nhập lại. Bạn cũng có thể quay mà không dùng camera."
+msgstr "Quyền truy cập camera bị từ chối. Hãy thêm tài khoản người dùng vào nhóm video bằng lệnh `sudo usermod -aG video $USER`, rồi đăng nhập lại. Bạn cũng có thể quay mà không dùng camera."
 
-#, fuzzy
 msgid "Check that your output is not muted and that PipeWire is running."
-msgstr "Hãy kiểm tra thiết bị phát chưa bị tắt tiếng và PipeWire đang chạy."
+msgstr "Hãy kiểm tra xem đầu ra âm thanh có đang bật tiếng và PipeWire có đang chạy hay không."
 
-#, fuzzy
 msgid "Couldn’t open the save dialog"
 msgstr "Không thể mở hộp thoại lưu"
 
-#, fuzzy
 msgid "Cursor position is saved with the recording on X11, so the editor can draw and zoom on it. On Wayland the pointer is part of the video and cannot be edited."
 msgstr "Vị trí con trỏ được lưu cùng bản ghi trên X11, nên trình chỉnh sửa có thể vẽ và thu phóng theo con trỏ. Trên Wayland, con trỏ nằm sẵn trong video và không thể chỉnh sửa."
 
-#, fuzzy
 msgid "Leaving apps out of a recording"
 msgstr "Loại ứng dụng khỏi bản ghi"
 
-#, fuzzy
 msgid "No key assigned yet; choose one in your desktop’s keyboard settings"
 msgstr "Chưa gán phím; hãy chọn một phím trong cài đặt bàn phím của môi trường desktop"
 
-#, fuzzy
 msgid "Not available on Linux: every window on the screen is recorded, CaptureMann's own included"
 msgstr "Không khả dụng trên Linux: mọi cửa sổ trên màn hình đều được quay, kể cả cửa sổ của chính CaptureMann"
 
-#, fuzzy
 msgid "Not available on Linux: the desktop hands CaptureMann the whole picture, so a recording shows every window on the screen, CaptureMann’s own included. Close or move what you do not want recorded."
 msgstr "Không khả dụng trên Linux: môi trường desktop đưa cho CaptureMann toàn bộ hình ảnh, nên bản ghi hiển thị mọi cửa sổ trên màn hình, kể cả cửa sổ của chính CaptureMann. Hãy đóng hoặc di chuyển những gì bạn không muốn quay."
 
-#, fuzzy
 msgid "On Linux the webcam bubble is hidden while recording, because the desktop cannot keep it out of the video. The webcam is still recorded as its own track and appears in the export."
 msgstr "Trên Linux, bong bóng webcam bị ẩn khi đang quay, vì môi trường desktop không thể loại nó khỏi video. Webcam vẫn được ghi thành một bản ghi riêng và xuất hiện trong bản xuất."
 
-#, fuzzy
 msgid "Plays a short chime and checks that CaptureMann can hear it."
 msgstr "Phát một tiếng chuông ngắn và kiểm tra CaptureMann có nghe được không."
 
-#, fuzzy
 msgid "Read a cursor track"
 msgstr "Đọc bản ghi con trỏ"
 
-#, fuzzy
 msgid "Read publishing rules"
 msgstr "Đọc quy tắc đăng"
 
-#, fuzzy
 msgid "Recording a region is not available on this desktop. Record the whole screen or a window."
 msgstr "Môi trường desktop này không hỗ trợ quay một vùng. Hãy quay toàn màn hình hoặc một cửa sổ."
 
-#, fuzzy
 msgid "Recording a window or a region is not available on this desktop. Record the whole screen."
 msgstr "Môi trường desktop này không hỗ trợ quay một cửa sổ hay một vùng. Hãy quay toàn màn hình."
 
-#, fuzzy
 msgid "Recording one window needs an X11 session on this desktop. Record the whole screen or a region."
 msgstr "Quay một cửa sổ cần phiên X11 trên môi trường desktop này. Hãy quay toàn màn hình hoặc một vùng."
 
-#, fuzzy
 msgid "Screenshot settings"
 msgstr "Cài đặt ảnh chụp màn hình"
 
 # FACT: owner review required (what the permission is for; Linux has no prompt)
-#, fuzzy
 msgid "Shows your webcam in the bubble and records it as its own track. Linux has no camera prompt: if access is denied, add your user to the video group and log in again."
 msgstr "Hiển thị webcam trong bong bóng và ghi thành một bản ghi riêng. Linux không có hộp thoại xin quyền camera: nếu quyền truy cập bị từ chối, hãy thêm người dùng của bạn vào nhóm video và đăng nhập lại."
 
-#, fuzzy
 msgid "States are read without asking the system."
-msgstr "Trạng thái được đọc mà không cần hỏi hệ thống."
+msgstr "Ứng dụng đọc trạng thái quyền mà không gửi yêu cầu cấp quyền đến hệ thống."
 
-#, fuzzy
 msgid "The bubble is not shown on screen while recording on Linux. Its shape and size are used when the recording is exported, and the editor can move it."
 msgstr "Trên Linux, bong bóng không hiển thị trên màn hình khi đang quay. Hình dạng và kích thước của nó được dùng khi xuất bản ghi, và trình chỉnh sửa có thể di chuyển nó."
 
-#, fuzzy
 msgid "The video is encoded with hardware H.264 (VA-API) when this computer has it, otherwise in software as VP9. The recording’s details say which."
 msgstr "Video được mã hóa bằng H.264 phần cứng (VA-API) khi máy tính này hỗ trợ, nếu không thì mã hóa bằng phần mềm sang VP9. Chi tiết của bản ghi cho biết dùng loại nào."
 
-#, fuzzy
 msgid "There is no StatusNotifier host on this desktop. On GNOME turn on the “AppIndicator and KStatusNotifierItem Support” extension; KDE, XFCE, Cinnamon and MATE need nothing. Use the launcher window meanwhile."
 msgstr "Môi trường desktop này không có StatusNotifier host. Trên GNOME, hãy bật tiện ích “AppIndicator and KStatusNotifierItem Support”; KDE, XFCE, Cinnamon và MATE không cần gì thêm. Trong lúc đó, hãy dùng cửa sổ trình khởi chạy."
 
-#, fuzzy
 msgid "Tray icon unavailable"
 msgstr "Biểu tượng khay hệ thống không khả dụng"
 
-#, fuzzy
 msgid "What happens before a screenshot is taken."
 msgstr "Những gì diễn ra trước khi chụp ảnh màn hình."
 
-#, fuzzy
 msgid "Your desktop and the tray icon also show that the microphone is in use. Stop from either one if this window is hidden."
 msgstr "Môi trường desktop và biểu tượng khay hệ thống cũng cho biết micrô đang được dùng. Nếu cửa sổ này bị ẩn, hãy dừng từ một trong hai nơi đó."
 
-#, fuzzy
 msgctxt "settings group"
 msgid "Screenshots"
 msgstr "Ảnh chụp màn hình"
 
-#, fuzzy
 msgctxt "settings page"
 msgid "Capture"
 msgstr "Chụp"
 
-#, fuzzy
 msgid "Transcribe"
 msgstr "Chép lời"
 
-#, fuzzy
 msgid "This desktop has no global shortcuts for apps. Use its own keyboard settings instead."
 msgstr "Môi trường desktop này không có phím tắt toàn cục cho ứng dụng. Hãy dùng phần cài đặt bàn phím của chính nó."
 
-#, fuzzy
 msgid "Linux does not ask per app. On this desktop CaptureMann records the screen without a dialog; the desktop shows its recording indicator while it runs. Neither the microphone nor the camera is gated by the system."
-msgstr "Linux không hỏi quyền theo từng ứng dụng. Trên môi trường desktop này, CaptureMann ghi màn hình mà không hiện hộp thoại; desktop hiển thị chỉ báo đang ghi khi bản ghi chạy. Cả micrô lẫn camera đều không bị hệ thống chặn bằng quyền."
+msgstr "Linux không hỏi quyền theo từng ứng dụng. Trên môi trường desktop này, CaptureMann quay màn hình trực tiếp và hệ thống hiển thị chỉ báo trong lúc quay. Hệ thống cũng không yêu cầu cấp quyền riêng cho micrô hoặc camera."
 
-#, fuzzy
 msgid "Linux does not ask per app. Your desktop asks which screen to share when CaptureMann records, and neither the microphone nor the camera is gated by the system."
-msgstr "Linux không hỏi quyền theo từng ứng dụng. Môi trường desktop của bạn sẽ hỏi chia sẻ màn hình nào khi CaptureMann ghi, còn micrô và camera đều không bị hệ thống chặn bằng quyền."
+msgstr "Linux không hỏi quyền theo từng ứng dụng. Khi CaptureMann bắt đầu quay, môi trường desktop sẽ yêu cầu bạn chọn màn hình để chia sẻ. Hệ thống không yêu cầu cấp quyền riêng cho micrô hoặc camera."
 
-#, fuzzy
 msgid "Shown in the video only: this desktop does not let programs record the pointer’s position or clicks"
-msgstr "Chỉ hiện trong video: desktop này không cho chương trình ghi vị trí hay lượt nhấp của con trỏ"
+msgstr "Con trỏ chỉ xuất hiện trong video. Môi trường desktop này không cho ứng dụng ghi riêng vị trí con trỏ hoặc thao tác nhấp chuột"
 
 msgid "Can't fit under {max} MB at {width} px and {fps} fps."
 msgstr "Không thể xuất tệp dưới {max} MB với chiều rộng {width} px và tốc độ {fps} khung hình/giây."
@@ -9835,7 +9689,6 @@ msgctxt "button"
 msgid "Export…"
 msgstr "Xuất…"
 
-#, fuzzy
 msgctxt "button"
 msgid "Exporting {pct}%"
 msgstr "Đang xuất {pct}%"
@@ -9858,58 +9711,45 @@ msgstr "Đang tạo GIF từ bản ghi màn hình: {pct}%"
 msgid "{title} · Making a GIF of the screen: {pct}%"
 msgstr "{title} · Đang tạo GIF từ bản ghi màn hình: {pct}%"
 
-#, fuzzy
 msgid "Add a phrase"
 msgstr "Thêm một cụm từ"
 
-#, fuzzy
 msgid "Leave out lines the audio does not hold"
-msgstr "Bỏ các dòng mà âm thanh không có"
+msgstr "Bỏ các dòng chép lời không có lời nói tương ứng trong âm thanh"
 
-#, fuzzy
 msgid "Lines of a new transcript that contain one of these phrases are left out and counted. Capitals, accents and punctuation do not matter."
-msgstr "Các dòng của bản ghi mới có chứa một trong những cụm từ này sẽ bị bỏ và được đếm. Chữ hoa, dấu và dấu câu không ảnh hưởng."
+msgstr "Các dòng trong bản chép lời mới có chứa một trong những cụm từ này sẽ được loại bỏ và đếm lại. Việc so khớp bỏ qua khác biệt về chữ hoa, dấu tiếng Việt và dấu câu."
 
-#, fuzzy
 msgid "Lines to leave out"
 msgstr "Các dòng cần bỏ"
 
-#, fuzzy
 msgid "No phrases yet. Nothing is left out unless you add one."
 msgstr "Chưa có cụm từ nào. Sẽ không bỏ dòng nào nếu bạn chưa thêm."
 
-#, fuzzy
 msgid "Part of a line, any capitals or accents"
-msgstr "Một phần của dòng, chữ hoa hay dấu đều được"
+msgstr "Nhập một phần nội dung dòng, có thể dùng chữ hoa hoặc chữ thường, có dấu hoặc không dấu"
 
-#, fuzzy
 msgid "Phrase to leave out"
 msgstr "Cụm từ cần bỏ"
 
-#, fuzzy
 msgid "Remove {phrase}"
-msgstr "Xóa {phrase}"
+msgstr "Xoá {phrase}"
 
-#, fuzzy
 msgid "Sometimes a transcript has a sentence that nobody said, over a stretch with no speech. Such lines are left out of new transcripts and counted; the check looks at the sound, not at the words."
-msgstr "Đôi khi bản ghi có một câu không ai nói, nằm ở đoạn không có tiếng nói. Những dòng như vậy sẽ bị bỏ khỏi bản ghi mới và được đếm; việc kiểm tra dựa vào âm thanh, không dựa vào từ ngữ."
+msgstr "Đôi khi bản chép lời có câu không ai nói, được tạo từ đoạn âm thanh không có lời nói. Những dòng này sẽ được loại bỏ khỏi bản chép lời mới và đếm lại. Việc kiểm tra dựa trên âm thanh, không dựa trên nội dung chữ."
 
-#, fuzzy
 msgid "That phrase is already in the list."
 msgstr "Cụm từ này đã có trong danh sách."
 
-#, fuzzy
 msgid "The list is full. Remove a phrase to add another."
-msgstr "Danh sách đã đầy. Hãy xóa một cụm từ để thêm cụm khác."
+msgstr "Danh sách đã đầy. Hãy xoá một cụm từ để thêm cụm khác."
 
-#, fuzzy
 msgid "Type at least three letters first."
 msgstr "Hãy nhập ít nhất ba chữ cái trước."
 
-#, fuzzy
 msgctxt "ignored phrase"
 msgid "Remove"
-msgstr "Xóa"
+msgstr "Xoá"
 
 msgid "Copied {n} word"
 msgid_plural "Copied {n} words"
@@ -9943,47 +9783,36 @@ msgstr "Chọn vùng văn bản"
 msgid "Read the text in a screenshot"
 msgstr "Nhận dạng văn bản trong ảnh chụp màn hình"
 
-#, fuzzy
 msgid "1 picture"
 msgstr "1 ảnh"
 
-#, fuzzy
 msgid "{n} pictures"
 msgstr "{n} ảnh"
 
-#, fuzzy
 msgid "Pictures are saved as PNG. Camera and location data are not copied."
-msgstr "Ảnh được lưu dưới dạng PNG. Dữ liệu máy ảnh và vị trí không được sao chép."
+msgstr "Ảnh được lưu dưới dạng PNG. Thông tin về máy ảnh và vị trí chụp được loại bỏ."
 
-#, fuzzy
 msgid "{name} is saved as a PNG ({reason}). Camera and location data are not copied."
-msgstr "{name} được lưu dưới dạng PNG ({reason}). Dữ liệu máy ảnh và vị trí không được sao chép."
+msgstr "{name} được lưu dưới dạng PNG ({reason}). Thông tin về máy ảnh và vị trí chụp được loại bỏ."
 
-#, fuzzy
 msgid "Reading the picture"
 msgstr "Đang đọc ảnh"
 
-#, fuzzy
 msgid "Saving into the library"
 msgstr "Đang lưu vào thư viện"
 
-#, fuzzy
 msgid "Too large: pictures up to 16,384 px on a side and 50 megapixels"
 msgstr "Quá lớn: ảnh tối đa 16.384 px mỗi cạnh và 50 megapixel"
 
-#, fuzzy
 msgid "colours converted to 8-bit RGB"
 msgstr "màu được chuyển sang RGB 8 bit"
 
-#, fuzzy
 msgid "turned upright"
 msgstr "được xoay đúng chiều"
 
-#, fuzzy
 msgid "an animation, first frame only"
 msgstr "ảnh động, chỉ giữ khung hình đầu tiên"
 
-#, fuzzy
 msgctxt "import status"
 msgid "Converted"
 msgstr "Đã chuyển đổi"
@@ -9992,376 +9821,294 @@ msgctxt "tool group"
 msgid "Select"
 msgstr "Chọn"
 
-#, fuzzy
 msgctxt "tool group"
 msgid "Shapes"
 msgstr "Hình"
 
-#, fuzzy
 msgctxt "tool group"
 msgid "Text"
 msgstr "Văn bản"
 
-#, fuzzy
 msgctxt "tool group"
 msgid "Highlighter"
 msgstr "Bút tô sáng"
 
-#, fuzzy
 msgctxt "tool group"
 msgid "Markers"
-msgstr "Dấu"
+msgstr "Điểm đánh dấu"
 
-#, fuzzy
 msgctxt "tool group"
 msgid "Emphasis"
 msgstr "Nhấn mạnh"
 
-#, fuzzy
 msgctxt "tool group"
 msgid "Redact"
 msgstr "Che thông tin"
 
-#, fuzzy
 msgctxt "tool group"
 msgid "Crop"
 msgstr "Cắt xén"
 
-#, fuzzy
 msgctxt "tool"
 msgid "Callout"
 msgstr "Chú thích"
 
-#, fuzzy
 msgctxt "tool"
 msgid "Spotlight"
-msgstr "Tiêu điểm"
+msgstr "Vùng nổi bật"
 
-#, fuzzy
 msgctxt "tool"
 msgid "Stamp"
-msgstr "Con dấu"
+msgstr "Dấu"
 
-#, fuzzy
 msgctxt "tool tooltip"
 msgid "in {group}"
 msgstr "trong {group}"
 
-#, fuzzy
 msgid "{group}: {tool}"
 msgstr "{group}: {tool}"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Corners"
 msgstr "Bo góc"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Dim"
 msgstr "Làm tối"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Fill"
 msgstr "Màu nền"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Kind"
 msgstr "Loại"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Line style"
 msgstr "Kiểu nét"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Numbering"
 msgstr "Cách đánh số"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Order"
 msgstr "Thứ tự"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Outside the holes"
-msgstr "Vùng bên ngoài các lỗ"
+msgstr "Vùng bên ngoài các vùng sáng"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Size"
 msgstr "Kích thước"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Start at"
 msgstr "Bắt đầu từ"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Style"
 msgstr "Kiểu"
 
-#, fuzzy
 msgctxt "annotation setting"
 msgid "Text"
 msgstr "Văn bản"
 
-#, fuzzy
 msgctxt "callout handle"
 msgid "Tail tip"
-msgstr "Đầu đuôi"
+msgstr "Đầu mút đuôi"
 
-#, fuzzy
 msgctxt "callout style"
 msgid "Box"
 msgstr "Hộp"
 
-#, fuzzy
 msgctxt "callout style"
 msgid "Bubble"
 msgstr "Bong bóng"
 
-#, fuzzy
 msgctxt "spotlight outside"
 msgid "Blur"
 msgstr "Làm mờ"
 
-#, fuzzy
 msgctxt "spotlight outside"
 msgid "Dim"
 msgstr "Làm tối"
 
-#, fuzzy
 msgctxt "stamp glyph"
 msgid "?"
 msgstr "?"
 
-#, fuzzy
 msgctxt "stamp label"
 msgid "After"
 msgstr "Sau"
 
-#, fuzzy
 msgctxt "stamp label"
 msgid "Before"
 msgstr "Trước"
 
-#, fuzzy
 msgctxt "stamp"
 msgid "Check mark"
 msgstr "Dấu tích"
 
-#, fuzzy
 msgctxt "stamp"
 msgid "Cross"
-msgstr "Dấu gạch chéo"
+msgstr "Dấu X"
 
-#, fuzzy
 msgctxt "stamp"
 msgid "Exclamation mark"
 msgstr "Dấu chấm than"
 
-#, fuzzy
 msgctxt "stamp"
 msgid "Question mark"
 msgstr "Dấu hỏi"
 
-#, fuzzy
 msgid "+ Ellipse"
-msgstr "+ Elip"
+msgstr "+ Hình elip"
 
-#, fuzzy
 msgid "+ Rectangle"
 msgstr "+ Hình chữ nhật"
 
-#, fuzzy
 msgid "Add a label"
 msgstr "Thêm nhãn"
 
-#, fuzzy
 msgid "Callout text"
 msgstr "Nội dung chú thích"
 
-#, fuzzy
 msgid "Delete step {badge}"
 msgstr "Xoá bước {badge}"
 
-#, fuzzy
 msgid "Drag on the image to place a callout, then type its text."
 msgstr "Kéo trên ảnh để đặt chú thích, rồi nhập nội dung."
 
-#, fuzzy
 msgid "Ellipse {n}"
-msgstr "Elip {n}"
+msgstr "Hình elip {n}"
 
-#, fuzzy
 msgid "Holes {n} of {max}"
-msgstr "Lỗ {n} trên {max}"
+msgstr "Vùng sáng {n} trên {max}"
 
-#, fuzzy
 msgid "Numbering {text}"
 msgstr "Đánh số {text}"
 
-#, fuzzy
 msgid "Rectangle {n}"
 msgstr "Hình chữ nhật {n}"
 
-#, fuzzy
 msgid "Remove {name}"
 msgstr "Xoá {name}"
 
-#, fuzzy
 msgid "Start at one less"
 msgstr "Giảm số bắt đầu"
 
-#, fuzzy
 msgid "Start at one more"
 msgstr "Tăng số bắt đầu"
 
-#, fuzzy
 msgid "Start at"
 msgstr "Bắt đầu từ"
 
-#, fuzzy
 msgid "Step {badge}: {text}"
 msgstr "Bước {badge}: {text}"
 
-#, fuzzy
 msgid "Step {badge}"
 msgstr "Bước {badge}"
 
-#, fuzzy
 msgid "Type the callout text"
 msgstr "Nhập nội dung chú thích"
 
-#, fuzzy
 msgid "Drag the blue dot to aim the tail. Moving the box keeps the tail tip where it is. The box grows to fit the text."
-msgstr "Kéo chấm xanh để chỉnh đuôi. Di chuyển hộp không làm dịch đầu đuôi. Hộp tự giãn theo nội dung."
+msgstr "Kéo chấm xanh để chỉnh hướng đuôi chú thích. Khi di chuyển hộp, đầu mút đuôi vẫn giữ nguyên vị trí. Hộp tự giãn theo nội dung."
 
-#, fuzzy
 msgid "One spotlight per image: drawing another shape adds a hole to it. It goes under your arrows and callouts, so they stay bright."
-msgstr "Mỗi ảnh có một tiêu điểm: vẽ thêm hình sẽ thêm một lỗ vào đó. Nó nằm dưới mũi tên và chú thích nên chúng vẫn sáng."
+msgstr "Mỗi ảnh có một hiệu ứng Vùng nổi bật. Vẽ thêm hình để tạo thêm vùng sáng. Hiệu ứng nằm dưới mũi tên và chú thích để các đối tượng này vẫn sáng rõ."
 
-#, fuzzy
 msgid "Blur here is only a look. To hide information, use Blur (B) or Pixelate (X)."
-msgstr "Làm mờ ở đây chỉ là hiệu ứng nhìn. Để che thông tin, hãy dùng Làm mờ (B) hoặc Pixel hoá (X)."
+msgstr "Hiệu ứng làm mờ này chỉ dùng để trình bày. Để che thông tin, hãy dùng công cụ Làm mờ (B) hoặc Pixel hoá (X)."
 
-#, fuzzy
 msgid "Drag to reorder: the numbers follow. Deleting a step renumbers the rest. Labels sit right of the badge and flip left near the image edge. After Z come AA, AB."
-msgstr "Kéo để sắp xếp lại: số thứ tự đi theo. Xoá một bước sẽ đánh số lại các bước còn lại. Nhãn nằm bên phải huy hiệu và lật sang trái gần mép ảnh. Sau Z là AA, AB."
+msgstr "Kéo để sắp xếp lại các bước và tự động cập nhật số thứ tự. Khi xoá một bước, các bước còn lại được đánh số lại. Nhãn nằm bên phải số hoặc chữ đánh dấu bước và chuyển sang trái khi gần mép ảnh. Sau Z là AA, AB."
 
-#, fuzzy
 msgid "Click the image to place a stamp. Symbols are drawn as shapes, so they look the same on every system."
-msgstr "Nhấp vào ảnh để đặt con dấu. Ký hiệu được vẽ bằng hình nên trông giống nhau trên mọi hệ thống."
+msgstr "Nhấp vào ảnh để đặt dấu. Các ký hiệu được vẽ bằng hình dạng để hiển thị giống nhau trên mọi hệ thống."
 
 msgid "Fit to window"
 msgstr "Vừa cửa sổ"
 
-#, fuzzy
 msgid "Actual size (100%)"
 msgstr "Kích thước thực (100%)"
 
-#, fuzzy
 msgid "Custom: {n}%"
-msgstr "Tùy chỉnh: {n}%"
+msgstr "Tuỳ chỉnh: {n}%"
 
-#, fuzzy
 msgid "Zoom"
 msgstr "Thu phóng"
 
-#, fuzzy
 msgid "Images"
 msgstr "Ảnh"
 
-#, fuzzy
 msgid "Show or hide the image strip"
 msgstr "Hiện hoặc ẩn dải ảnh"
 
-#, fuzzy
 msgid "Image strip"
 msgstr "Dải ảnh"
 
-#, fuzzy
 msgid "Previous image"
 msgstr "Ảnh trước"
 
-#, fuzzy
 msgid "Next image"
 msgstr "Ảnh tiếp theo"
 
-#, fuzzy
 msgid "Removes every annotation, crop and redaction."
 msgstr "Xoá mọi chú thích, vùng cắt và vùng che."
 
-#, fuzzy
 msgid "Copies all the text in the image. Select text copies only the part you select."
-msgstr "Sao chép toàn bộ văn bản trong ảnh. Chọn vùng văn bản chỉ sao chép phần bạn chọn."
+msgstr "Sao chép toàn bộ văn bản trong ảnh. Công cụ Chọn vùng văn bản chỉ sao chép phần được chọn."
 
-#, fuzzy
 msgid "{pos} of {total}"
 msgstr "{pos} trên {total}"
 
-#, fuzzy
 msgid "{title}, {annotations}, {place}"
 msgstr "{title}, {annotations}, {place}"
 
-#, fuzzy
 msgid "{title}, {place}"
 msgstr "{title}, {place}"
 
-#, fuzzy
 msgid "{n} annotation"
 msgid_plural "{n} annotations"
 msgstr[0] "{n} chú thích"
 
-#, fuzzy
 msgid "Type text"
 msgstr "Nhập văn bản"
 
-#, fuzzy
 msgid "Double-click or Enter to edit"
 msgstr "Nhấp đúp hoặc nhấn Enter để sửa"
 
-#, fuzzy
 msgid "click to edit"
 msgstr "nhấp để sửa"
 
-#, fuzzy
 msgctxt "field"
 msgid "Name"
 msgstr "Tên"
 
-#, fuzzy
 msgctxt "edit hint"
 msgid "save"
 msgstr "lưu"
 
-#, fuzzy
 msgctxt "edit hint"
 msgid "rename"
 msgstr "đổi tên"
 
-#, fuzzy
 msgctxt "edit hint"
 msgid "cancel"
-msgstr "hủy"
+msgstr "huỷ"
 
-#, fuzzy
 msgctxt "annotation kind"
 msgid "callout"
 msgstr "chú thích"
 
-#, fuzzy
 msgctxt "annotation kind"
 msgid "spotlight"
 msgstr "vùng nổi bật"
 
-#, fuzzy
 msgctxt "annotation kind"
 msgid "stamp"
 msgstr "dấu"
@@ -11157,7 +10904,6 @@ msgstr "{n} khung hình"
 msgid "{n} of {max}"
 msgstr "{n} trên {max}"
 
-#, fuzzy
 msgid "{n} screenshot, use the arrows to change the order"
 msgid_plural "{n} screenshots, use the arrows to change the order"
 msgstr[0] "{n} ảnh chụp màn hình · dùng mũi tên để đổi thứ tự"
@@ -11420,17 +11166,14 @@ msgctxt "lens shape"
 msgid "Rounded"
 msgstr "Bo tròn"
 
-#, fuzzy
 msgctxt "line style"
 msgid "Dashed"
 msgstr "Nét đứt"
 
-#, fuzzy
 msgctxt "line style"
 msgid "Dotted"
 msgstr "Nét chấm"
 
-#, fuzzy
 msgctxt "line style"
 msgid "Solid"
 msgstr "Nét liền"
@@ -11459,7 +11202,6 @@ msgctxt "move area"
 msgid "Source"
 msgstr "Nguồn"
 
-#, fuzzy
 msgctxt "navigation"
 msgid "Click Guides"
 msgstr "Hướng dẫn thao tác"
@@ -11509,516 +11251,398 @@ msgid "Start guide"
 msgstr "Bắt đầu hướng dẫn"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "A scrolling page as one image"
-msgstr "Một trang cuộn thành một ảnh"
+msgstr "Chụp trang cuộn thành một ảnh dài"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "Agents can’t reach CaptureMann. Open Agents & CLI to see which app and how to fix it."
 msgstr "Tác nhân không kết nối được với CaptureMann. Mở Tác nhân & CLI để xem ứng dụng nào và cách khắc phục."
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "CaptureMann has no library, so agents can’t reach it. Open Agents & CLI for details."
 msgstr "CaptureMann không có thư viện nên tác nhân không kết nối được. Mở Tác nhân & CLI để xem chi tiết."
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "CaptureMann is not serving an agent endpoint, so agents can’t reach it. Open Agents & CLI for details."
 msgstr "CaptureMann chưa mở điểm kết nối cho tác nhân nên tác nhân không kết nối được. Mở Tác nhân & CLI để xem chi tiết."
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "MCP offline · {reason}"
 msgstr "MCP ngoại tuyến · {reason}"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "MCP ready · stdio and socket"
 msgstr "MCP sẵn sàng · stdio và socket"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "Not available on this desktop: Wayland gives CaptureMann no click events."
-msgstr "Không khả dụng trên màn hình nền này: Wayland không cho CaptureMann nhận sự kiện nhấp chuột."
+msgstr "Không khả dụng trong môi trường desktop này vì Wayland không cung cấp thông tin về thao tác nhấp chuột cho CaptureMann."
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "Not available while a Long Shot or a recording is running."
 msgstr "Không khả dụng khi đang chụp dài hoặc đang quay."
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "Set a shortcut in Settings"
 msgstr "Đặt phím tắt trong Cài đặt"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "another app owns the socket"
 msgstr "một ứng dụng khác đang giữ socket"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "{name}, not available. {reason}"
 msgstr "{name}, không khả dụng. {reason}"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "{name}, running"
 msgstr "{name}, đang chạy"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgid "{name}, shortcut {chord}"
 msgstr "{name}, phím tắt {chord}"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgctxt "capture dock"
 msgid "Click Guide"
 msgstr "Hướng dẫn thao tác"
 
 # NOTE: added with board S14 (sidebar tiles and agent status); owner review required
-#, fuzzy
 msgctxt "capture dock"
 msgid "Long Shot"
 msgstr "Chụp dài"
 
-#, fuzzy
 msgid "Agent"
-msgstr "Agent"
+msgstr "Tác nhân AI"
 
-#, fuzzy
 msgid "Auto scroll stops here and keeps 1 frame. Try Hand scroll for pages that redraw while scrolling."
-msgstr "Cuộn tự động dừng tại đây và giữ lại 1 khung hình. Hãy thử Cuộn tay với các trang vẽ lại khi cuộn."
+msgstr "Cuộn tự động dừng tại đây và giữ lại 1 khung hình. Hãy thử Cuộn thủ công với các trang cập nhật lại nội dung khi cuộn."
 
-#, fuzzy
 msgid "Auto scroll stops here and keeps {n} frames. Try Hand scroll for pages that redraw while scrolling."
-msgstr "Cuộn tự động dừng tại đây và giữ lại {n} khung hình. Hãy thử Cuộn tay với các trang vẽ lại khi cuộn."
+msgstr "Cuộn tự động dừng tại đây và giữ lại {n} khung hình. Hãy thử Cuộn thủ công với các trang cập nhật lại nội dung khi cuộn."
 
-#, fuzzy
 msgid "End of page · press Stop"
 msgstr "Hết trang · nhấn Dừng"
 
-#, fuzzy
 msgid "Esc to stop"
 msgstr "Nhấn Esc để dừng"
 
-#, fuzzy
 msgid "It reached {limit} px, the longest image CaptureMann can edit. Everything up to there is kept."
-msgstr "Ảnh đã đạt {limit} px, chiều dài tối đa mà CaptureMann có thể chỉnh sửa. Mọi thứ đến đó đều được giữ lại."
+msgstr "Ảnh đã đạt chiều dài tối đa {limit} px mà CaptureMann có thể chỉnh sửa. Toàn bộ phần đã chụp được giữ lại."
 
-#, fuzzy
 msgid "Keep scrolling"
 msgstr "Tiếp tục cuộn"
 
-#, fuzzy
 msgid "Long Shot saved at the size limit"
-msgstr "Đã lưu Ảnh dài ở giới hạn kích thước"
+msgstr "Đã lưu ảnh chụp dài khi đạt giới hạn kích thước"
 
-#, fuzzy
 msgid "Scroll back up a little"
 msgstr "Cuộn ngược lên một chút"
 
-#, fuzzy
 msgid "Scroll back up a little and keep going, or stop and keep the 1 frame so far."
 msgstr "Cuộn ngược lên một chút rồi tiếp tục, hoặc dừng và giữ lại 1 khung hình đã chụp."
 
-#, fuzzy
 msgid "Scroll back up a little and keep going, or stop and keep the {n} frames so far."
 msgstr "Cuộn ngược lên một chút rồi tiếp tục, hoặc dừng và giữ lại {n} khung hình đã chụp."
 
-#, fuzzy
 msgid "Started by an agent or the command line"
-msgstr "Do một agent hoặc dòng lệnh khởi chạy"
+msgstr "Do tác nhân AI hoặc dòng lệnh khởi chạy"
 
-#, fuzzy
 msgid "Stop and keep"
 msgstr "Dừng và giữ lại"
 
-#, fuzzy
 msgid "Stopped where the page jumped"
 msgstr "Đã dừng ở chỗ trang bị nhảy"
 
-#, fuzzy
 msgid "Stopped with Esc. Everything up to here is kept: 1 frame, {size}."
-msgstr "Đã dừng bằng Esc. Mọi thứ đến đây đều được giữ lại: 1 khung hình, {size}."
+msgstr "Đã dừng bằng Esc. Đã giữ lại toàn bộ phần đã chụp, gồm 1 khung hình, {size}."
 
-#, fuzzy
 msgid "Stopped with Esc. Everything up to here is kept: {n} frames, {size}."
-msgstr "Đã dừng bằng Esc. Mọi thứ đến đây đều được giữ lại: {n} khung hình, {size}."
+msgstr "Đã dừng bằng Esc. Đã giữ lại toàn bộ phần đã chụp, gồm {n} khung hình, {size}."
 
-#, fuzzy
 msgid "The last part didn’t line up"
 msgstr "Phần cuối không khớp"
 
-#, fuzzy
 msgid "Try Hand scroll"
-msgstr "Thử Cuộn tay"
+msgstr "Thử Cuộn thủ công"
 
-#, fuzzy
 msgid "to stop"
 msgstr "để dừng"
 
-#, fuzzy
 msgid "Following “{window}” · clicks only"
-msgstr "Đang theo dõi “{window}” · chỉ ghi lượt nhấp"
+msgstr "Đang theo dõi “{window}” · chỉ ghi thao tác nhấp chuột"
 
-#, fuzzy
 msgid "Paused · the followed window closed"
 msgstr "Đã tạm dừng · cửa sổ đang theo dõi đã đóng"
 
-#, fuzzy
 msgid "Paused · {rest}"
 msgstr "Đã tạm dừng · {rest}"
 
-#, fuzzy
 msgid "Pick a window…"
 msgstr "Chọn một cửa sổ…"
 
-#, fuzzy
 msgid "Pick another window"
 msgstr "Chọn cửa sổ khác"
 
-#, fuzzy
 msgid "Show the picture at full size"
-msgstr "Xem ảnh ở kích thước đầy đủ"
+msgstr "Xem ảnh ở kích thước gốc"
 
-#, fuzzy
 msgid "Step {n} · full size {w} × {h}"
-msgstr "Bước {n} · kích thước đầy đủ {w} × {h}"
+msgstr "Bước {n} · kích thước gốc {w} × {h}"
 
-#, fuzzy
 msgid "Stop and open guide"
 msgstr "Dừng và mở hướng dẫn"
 
-#, fuzzy
 msgid "Stop or Esc cancels"
 msgstr "Dừng hoặc Esc để huỷ"
 
-#, fuzzy
 msgid "Tall picture · click to see full size"
-msgstr "Ảnh dài · nhấp để xem đầy đủ"
+msgstr "Ảnh dài · nhấp để xem ở kích thước gốc"
 
-#, fuzzy
 msgid "The followed window"
 msgstr "Cửa sổ đang theo dõi"
 
-#, fuzzy
 msgid "Window closed"
 msgstr "Cửa sổ đã đóng"
 
-#, fuzzy
 msgid "{window} closed"
 msgstr "{window} đã đóng"
 
-#, fuzzy
 msgid "The Click Guide is paused. Your {n} step is kept."
 msgid_plural "The Click Guide is paused. Your {n} steps are kept."
 msgstr[0] "Hướng dẫn thao tác đã tạm dừng. {n} bước của bạn vẫn được giữ."
 
-#, fuzzy
 msgctxt "window picker for a Click Guide"
 msgid "3-second countdown after Start guide"
 msgstr "Đếm ngược 3 giây sau khi bấm Bắt đầu hướng dẫn"
 
-#, fuzzy
 msgctxt "window picker for a Click Guide"
 msgid "Follow a window"
 msgstr "Theo dõi một cửa sổ"
 
-#, fuzzy
 msgctxt "window picker for a Click Guide"
 msgid "Only clicks inside this window become steps. Clicks anywhere else are ignored."
-msgstr "Chỉ các lượt nhấp trong cửa sổ này mới thành bước. Nhấp ở nơi khác sẽ bị bỏ qua."
+msgstr "Chỉ thao tác nhấp trong cửa sổ này mới được ghi thành bước. Các thao tác nhấp ở nơi khác sẽ được bỏ qua."
 
-#, fuzzy
 msgid "CaptureMann could not open its agent endpoint, so agents can’t reach it. Open Agents & CLI for details."
 msgstr "CaptureMann không mở được điểm kết nối cho tác nhân nên tác nhân không kết nối được. Mở Tác nhân & CLI để xem chi tiết."
 
-#, fuzzy
 msgid "Auto: busy picture, outline added"
 msgstr "Tự động: ảnh nhiều chi tiết, đã thêm viền chữ"
 
-#, fuzzy
 msgid "Auto: pick the text colour from the picture"
 msgstr "Tự động: chọn màu chữ theo ảnh"
 
-#, fuzzy
 msgid "Auto: picked from the picture (dark)"
 msgstr "Tự động: chọn theo ảnh (ảnh tối)"
 
-#, fuzzy
 msgid "Auto: picked from the picture (light)"
 msgstr "Tự động: chọn theo ảnh (ảnh sáng)"
 
-#, fuzzy
 msgid "Auto: picked from the picture when text is placed"
 msgstr "Tự động: chọn theo ảnh khi đặt chữ"
 
-#, fuzzy
 msgid "Dark text (#111111)"
 msgstr "Chữ tối (#111111)"
 
-#, fuzzy
 msgid "Light text (#FFFFFF)"
 msgstr "Chữ sáng (#FFFFFF)"
 
-#, fuzzy
 msgid "Outline on: {width} px · {color}"
 msgstr "Có viền chữ: {width} px · {color}"
 
-#, fuzzy
 msgid "Your last colour (Text tool)"
-msgstr "Màu bạn chọn lần trước (công cụ Chữ)"
+msgstr "Màu đã chọn lần trước (công cụ Văn bản)"
 
-#, fuzzy
 msgctxt "colour tag"
 msgid "AUTO"
 msgstr "TỰ ĐỘNG"
 
-#, fuzzy
 msgctxt "text colour mode"
 msgid "Auto"
 msgstr "Tự động"
 
-#, fuzzy
 msgctxt "text colour mode"
 msgid "Dark"
 msgstr "Tối"
 
-#, fuzzy
 msgctxt "text colour mode"
 msgid "Light"
 msgstr "Sáng"
 
-#, fuzzy
 msgid "It reached the size limit of {limit} px. Everything up to there is kept."
-msgstr "Ảnh đã đạt giới hạn kích thước {limit} px. Mọi thứ đến đó đều được giữ lại."
+msgstr "Ảnh đã đạt giới hạn kích thước {limit} px. Toàn bộ phần đã chụp được giữ lại."
 
-#, fuzzy
 msgid "It reached the size limit of 50 megapixels. Everything up to there is kept."
-msgstr "Ảnh đã đạt giới hạn kích thước 50 megapixel. Mọi thứ đến đó đều được giữ lại."
+msgstr "Ảnh đã đạt giới hạn 50 megapixel. Toàn bộ phần đã chụp được giữ lại."
 
-#, fuzzy
 msgid "The window was moved or resized. Everything up to there is kept: 1 frame, {size}."
-msgstr "Cửa sổ đã bị di chuyển hoặc đổi kích thước. Mọi thứ đến đó đều được giữ lại: 1 khung hình, {size}."
+msgstr "Cửa sổ đã di chuyển hoặc đổi kích thước. Đã giữ lại toàn bộ phần đã chụp, gồm 1 khung hình, {size}."
 
-#, fuzzy
 msgid "The window was moved or resized. Everything up to there is kept: {n} frames, {size}."
-msgstr "Cửa sổ đã bị di chuyển hoặc đổi kích thước. Mọi thứ đến đó đều được giữ lại: {n} khung hình, {size}."
+msgstr "Cửa sổ đã di chuyển hoặc đổi kích thước. Đã giữ lại toàn bộ phần đã chụp, gồm {n} khung hình, {size}."
 
-#, fuzzy
 msgid "The window was closed. Everything up to there is kept: 1 frame, {size}."
-msgstr "Cửa sổ đã bị đóng. Mọi thứ đến đó đều được giữ lại: 1 khung hình, {size}."
+msgstr "Cửa sổ đã đóng. Đã giữ lại toàn bộ phần đã chụp, gồm 1 khung hình, {size}."
 
-#, fuzzy
 msgid "The window was closed. Everything up to there is kept: {n} frames, {size}."
-msgstr "Cửa sổ đã bị đóng. Mọi thứ đến đó đều được giữ lại: {n} khung hình, {size}."
+msgstr "Cửa sổ đã đóng. Đã giữ lại toàn bộ phần đã chụp, gồm {n} khung hình, {size}."
 
-#, fuzzy
 msgid "A click was not saved: {reason}"
-msgstr "Một lần nhấp chưa được lưu: {reason}"
+msgstr "Không thể lưu một thao tác nhấp chuột vì {reason}"
 
-#, fuzzy
 msgid "CaptureMann is still saving the earlier clicks"
 msgstr "CaptureMann vẫn đang lưu các lần nhấp trước đó"
 
-#, fuzzy
 msgid "Mouse clicks only; keystrokes are never recorded"
-msgstr "Chỉ ghi các lần nhấp chuột; không bao giờ ghi phím bấm"
+msgstr "Chỉ ghi thao tác nhấp chuột, không ghi thao tác gõ phím"
 
-#, fuzzy
 msgid "Records"
 msgstr "Ghi lại"
 
-#, fuzzy
 msgid "Start a Click Guide: CaptureMann will take a screenshot of each mouse click (clicks only; keystrokes are never recorded)"
-msgstr "Bắt đầu Hướng dẫn thao tác: CaptureMann sẽ chụp ảnh màn hình sau mỗi lần nhấp chuột (chỉ ghi các lần nhấp; không bao giờ ghi phím bấm)"
+msgstr "Bắt đầu Hướng dẫn thao tác. CaptureMann sẽ chụp ảnh màn hình khi bạn nhấp chuột, chỉ ghi thao tác nhấp chuột và không ghi thao tác gõ phím"
 
-#, fuzzy
 msgid "Start a Click Guide?"
 msgstr "Bắt đầu Hướng dẫn thao tác?"
 
-#, fuzzy
 msgid "Start a new guide to keep going."
 msgstr "Hãy bắt đầu một hướng dẫn mới để tiếp tục."
 
-#, fuzzy
 msgid "Start guide"
 msgstr "Bắt đầu hướng dẫn"
 
-#, fuzzy
 msgid "Stop and start a new guide to keep going."
 msgstr "Hãy dừng và bắt đầu một hướng dẫn mới để tiếp tục."
 
-#, fuzzy
 msgid "The guide reached {max} steps and was saved."
 msgstr "Hướng dẫn đã đạt {max} bước và đã được lưu."
 
-#, fuzzy
 msgid "{agent} is asking to run “{title}”. This action always asks you first."
 msgstr "{agent} muốn chạy “{title}”. Thao tác này luôn hỏi bạn trước."
 
-#, fuzzy
 msgid "{n} steps left"
 msgstr "Còn {n} bước"
 
-#, fuzzy
 msgid "A board takes screenshots only. Deselect the recordings, audio and Click Guides."
-msgstr "Bảng ảnh chỉ nhận ảnh chụp màn hình. Hãy bỏ chọn bản ghi hình, âm thanh và hướng dẫn Click Guide."
+msgstr "Bảng ảnh chỉ nhận ảnh chụp màn hình. Hãy bỏ chọn bản ghi hình, âm thanh và Hướng dẫn thao tác."
 
-#, fuzzy
 msgid "Select at least 2 screenshots to make a board."
 msgstr "Hãy chọn ít nhất 2 ảnh chụp màn hình để tạo bảng ảnh."
 
-#, fuzzy
 msgid "A board holds up to 12 screenshots; {n} are selected."
 msgstr "Bảng ảnh chứa tối đa 12 ảnh chụp màn hình; bạn đã chọn {n}."
 
-#, fuzzy
 msgid "The file name pattern has a mistake: use only the keys below, each between braces."
 msgstr "Mẫu tên tệp có lỗi: chỉ dùng các khóa bên dưới, mỗi khóa đặt trong dấu ngoặc nhọn."
 
 msgid "Click through a task once; each click becomes a numbered step. Clicks only, never keystrokes."
 msgstr "Nhấp qua một tác vụ một lần; mỗi lần nhấp trở thành một bước có số. Chỉ ghi lần nhấp, không bao giờ ghi phím gõ."
 
-#, fuzzy
 msgid "Got it"
 msgstr "Đã hiểu"
 
-#, fuzzy
 msgid "It works and it is ready to use, but how it looks and behaves may still change in the next releases."
 msgstr "Tính năng hoạt động và sẵn sàng dùng, nhưng giao diện và cách hoạt động có thể còn thay đổi ở các bản sau."
 
-#, fuzzy
 msgid "New and still changing. Your files are safe and stay readable. Click to send feedback."
 msgstr "Tính năng mới và còn thay đổi. Tệp của bạn an toàn và vẫn đọc được. Nhấp để gửi phản hồi."
 
-#, fuzzy
 msgid "Pick a window or an area, then scroll; the pictures are joined into one tall image."
 msgstr "Chọn một cửa sổ hoặc một vùng rồi cuộn; các ảnh được ghép thành một ảnh dài."
 
-#, fuzzy
 msgid "Preview. New and still changing."
-msgstr "Xem trước. Tính năng mới và còn thay đổi."
+msgstr "Bản thử nghiệm. Tính năng mới và đang được hoàn thiện."
 
-#, fuzzy
 msgid "Preview: new and still changing."
-msgstr "Xem trước: tính năng mới và còn thay đổi."
+msgstr "Bản thử nghiệm. Tính năng mới và đang được hoàn thiện."
 
-#, fuzzy
 msgid "Saving your Long Shot or guide…"
-msgstr "Đang lưu Ảnh dài hoặc hướng dẫn của bạn…"
+msgstr "Đang lưu ảnh chụp dài hoặc hướng dẫn của bạn…"
 
-#, fuzzy
 msgid "Send feedback"
 msgstr "Gửi phản hồi"
 
-#, fuzzy
 msgid "Tell us what works and what doesn’t."
-msgstr "Cho chúng tôi biết điều gì dùng được và điều gì chưa."
+msgstr "Cho chúng tôi biết tính năng nào hoạt động tốt và tính năng nào còn gặp vấn đề."
 
-#, fuzzy
 msgid "What you captured so far is kept."
 msgstr "Phần bạn đã chụp được giữ lại."
 
-#, fuzzy
 msgid "Your Click Guides are normal guides and stay readable."
-msgstr "Các Hướng dẫn thao tác của bạn là hướng dẫn bình thường và vẫn đọc được."
+msgstr "Hướng dẫn thao tác được lưu dưới dạng hướng dẫn thông thường và có thể tiếp tục mở xem."
 
-#, fuzzy
 msgid "Your Long Shots are normal screenshots and stay readable."
-msgstr "Các Ảnh dài của bạn là ảnh chụp bình thường và vẫn đọc được."
+msgstr "Ảnh chụp dài được lưu dưới dạng ảnh chụp màn hình thông thường và có thể tiếp tục mở xem."
 
-#, fuzzy
 msgid "{name} is in preview"
-msgstr "{name} đang ở bản xem trước"
+msgstr "{name} đang ở giai đoạn thử nghiệm"
 
-#, fuzzy
 msgid "{name}, preview"
-msgstr "{name}, bản xem trước"
+msgstr "{name}, bản thử nghiệm"
 
-#, fuzzy
 msgid "{title} (Preview)"
-msgstr "{title} (Xem trước)"
+msgstr "{title} (Bản thử nghiệm)"
 
-#, fuzzy
 msgid "{title}, preview"
-msgstr "{title}, bản xem trước"
+msgstr "{title}, bản thử nghiệm"
 
-#, fuzzy
 msgctxt "preview label"
 msgid "Preview"
-msgstr "Xem trước"
+msgstr "Thử nghiệm"
 
-#, fuzzy
 msgid "The window moved. The Click Guide is paused."
 msgstr "Cửa sổ đã bị di chuyển. Hướng dẫn thao tác đã tạm dừng."
 
-#, fuzzy
 msgid "Your {n} step is kept. Put the window where you want it, then resume."
 msgid_plural "Your {n} steps are kept. Put the window where you want it, then resume."
 msgstr[0] "{n} bước của bạn vẫn được giữ. Đặt cửa sổ về vị trí mong muốn rồi tiếp tục."
 
-#, fuzzy
 msgid "Pick 2 to 12 screenshots and put them into one picture: a pair, a grid, a strip or a free layout."
-msgstr "Chọn từ 2 đến 12 ảnh chụp và ghép vào một ảnh: cặp, lưới, dải hoặc bố cục tự do."
+msgstr "Chọn từ 2 đến 12 ảnh chụp màn hình và ghép thành một ảnh theo bố cục cặp, lưới, dải hoặc tự do."
 
-#, fuzzy
 msgid "Your boards and the screenshots in them are normal screenshots and stay readable."
-msgstr "Các bảng ảnh của bạn và những ảnh chụp trong đó là ảnh chụp bình thường và vẫn đọc được."
+msgstr "Bảng ảnh và ảnh chụp trong đó được lưu dưới dạng ảnh chụp màn hình thông thường và có thể tiếp tục mở xem."
 
-#, fuzzy
 msgctxt "feature name"
 msgid "Boards"
 msgstr "Bảng ảnh"
 
-#, fuzzy
 msgid "{n} section may not be in the report language"
 msgid_plural "{n} sections may not be in the report language"
 msgstr[0] "{n} mục có thể không viết bằng ngôn ngữ của báo cáo"
 
-#, fuzzy
 msgctxt "report field"
 msgid "Label"
 msgstr "Nhãn"
 
-#, fuzzy
 msgctxt "report field"
 msgid "Name"
 msgstr "Tên"
 
-#, fuzzy
 msgctxt "report field"
 msgid "Owner"
 msgstr "Người phụ trách"
 
-#, fuzzy
 msgctxt "report field"
 msgid "Step"
 msgstr "Bước"
 
-#, fuzzy
 msgctxt "report field"
 msgid "Task"
 msgstr "Công việc"
 
-#, fuzzy
 msgctxt "report field"
 msgid "Term"
 msgstr "Thuật ngữ"
 
-#, fuzzy
 msgctxt "report field"
 msgid "Text"
 msgstr "Nội dung"
 
-#, fuzzy
 msgctxt "report section"
 msgid "Follow-ups for next time"
-msgstr "Việc theo dõi cho lần sau"
+msgstr "Việc cần tiếp tục theo dõi trong lần sau"
 
 msgid "After capture"
 msgstr "Sau khi chụp"
@@ -12527,605 +12151,493 @@ msgid "The recording is saved, but the single MP4 needs FFmpeg. Install it with 
 msgstr "Đã lưu bản ghi, nhưng MP4 đơn cần FFmpeg. Hãy cài bằng trình quản lý gói của bạn (ví dụ sudo apt install ffmpeg), rồi nhấn Xuất trên bản ghi."
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "Search all captures"
 msgstr "Tìm trong tất cả bản chụp"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "Search audio"
 msgstr "Tìm âm thanh"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "Search click guides"
 msgstr "Tìm hướng dẫn thao tác"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "Search recordings"
 msgstr "Tìm bản ghi"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "Search screenshots"
 msgstr "Tìm ảnh chụp màn hình"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "Version {version}, open what’s new"
 msgstr "Phiên bản {version}, xem có gì mới"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "What’s new"
 msgstr "Có gì mới"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "something needs attention"
 msgstr "có mục cần chú ý"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "agent state"
 msgid "Busy"
 msgstr "Bận"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "agent state"
 msgid "Off"
 msgstr "Tắt"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "agent state"
 msgid "Ready"
 msgstr "Sẵn sàng"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "capture dock"
 msgid "Audio"
 msgstr "Âm thanh"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "capture dock"
 msgid "Quick Capture…"
 msgstr "Chụp nhanh…"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "capture dock"
 msgid "Stop"
 msgstr "Dừng"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "capture dock"
 msgid "Stop recording, {time}, shortcut {chord}"
 msgstr "Dừng quay, {time}, phím tắt {chord}"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgctxt "shortcut"
 msgid "Click Guide"
 msgstr "Hướng dẫn thao tác"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "After the review"
 msgstr "Sau khi xem lại"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Click a word to play from there"
-msgstr "Bấm vào một từ để phát từ đó"
+msgstr "Nhấp vào một từ để phát từ vị trí đó"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Close the pause review"
-msgstr "Đóng phần xem lại quãng lặng"
+msgstr "Đóng phần xem lại khoảng lặng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Cut"
 msgstr "Xoá đoạn"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Cut all {n}"
-msgstr "Xoá cả {n}"
+msgstr "Xoá cả {n} khoảng lặng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Cuts are joined with a short crossfade; the transcript times move with them."
-msgstr "Các chỗ xoá được nối bằng hiệu ứng chuyển mờ ngắn; thời gian của bản chép lời dời theo."
+msgstr "Các đoạn còn lại được nối bằng hiệu ứng chuyển tiếp âm thanh ngắn. Mốc thời gian trong bản chép lời được điều chỉnh theo."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Follow playback"
 msgstr "Theo dõi khi phát"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Following playback"
 msgstr "Đang theo dõi khi phát"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Hear it"
 msgstr "Nghe thử"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Keep"
 msgstr "Giữ lại"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Name this speaker"
 msgstr "Đặt tên người nói"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "No pauses longer than {threshold}"
-msgstr "Không có quãng lặng nào dài hơn {threshold}"
+msgstr "Không có khoảng lặng nào dài hơn {threshold}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Pause review"
-msgstr "Xem lại quãng lặng"
+msgstr "Xem lại khoảng lặng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Pause {i} of {n}"
-msgstr "Quãng lặng {i} trên {n}"
+msgstr "Khoảng lặng {i} trên {n}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Pauses longer than"
-msgstr "Quãng lặng dài hơn"
+msgstr "Khoảng lặng dài hơn"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Player"
 msgstr "Trình phát"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Renames {n} turn"
 msgid_plural "Renames {n} turns"
 msgstr[0] "Đổi tên {n} lượt nói"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Review {n} pause"
 msgid_plural "Review {n} pauses"
-msgstr[0] "Xem lại {n} quãng lặng"
+msgstr[0] "Xem lại {n} khoảng lặng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{before} → {after}"
 msgstr "{before} → {after}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{cut}, {kept} kept · {shorter} shorter"
 msgstr "{cut}, giữ {kept} · ngắn hơn {shorter}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{length} at {time}"
 msgstr "{length} tại {time}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{now} of {total}"
 msgstr "{now} trên {total}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{n} pause cut"
 msgid_plural "{n} pauses cut"
-msgstr[0] "{n} quãng lặng đã xoá"
+msgstr[0] "Đã xoá {n} khoảng lặng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Add a marker"
 msgstr "Thêm điểm đánh dấu"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Back {secs} s, pause, forward {secs} s"
 msgstr "Lùi {secs} giây, tạm dừng, tiến {secs} giây"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Cut the selection"
 msgstr "Xoá đoạn đã chọn"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "One frame"
 msgstr "Một khung hình"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "One second"
 msgstr "Một giây"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Play and pause"
 msgstr "Phát và tạm dừng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Redo"
 msgstr "Làm lại"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Restore a cut"
 msgstr "Khôi phục đoạn đã xoá"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Set the In point"
 msgstr "Đặt điểm vào"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Set the Out point"
 msgstr "Đặt điểm ra"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Snapping on or off"
 msgstr "Bật hoặc tắt bám dính"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "This list"
 msgstr "Danh sách này"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "editor shortcut"
 msgid "Undo"
 msgstr "Hoàn tác"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "speaker colour"
 msgid "Amber"
 msgstr "Hổ phách"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "speaker colour"
 msgid "Blue"
 msgstr "Xanh dương"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "speaker colour"
 msgid "Green"
 msgstr "Xanh lá"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "speaker colour"
 msgid "Pink"
 msgstr "Hồng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "speaker colour"
 msgid "Sky"
 msgstr "Xanh da trời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "speaker colour"
 msgid "Violet"
 msgstr "Tím"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Find pauses"
 msgstr "Tìm quãng lặng"
 
 # Draft (0.3.8, Claude): owner review required
-#, fuzzy
 msgid "Save as"
 msgstr "Lưu thành"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Audio file…"
 msgstr "Tệp âm thanh…"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Choose a built-in text model on this computer on the AI page. Nothing leaves this computer."
 msgstr "Hãy chọn mô hình văn bản tích hợp trên máy này ở trang AI. Không có gì rời khỏi máy này."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Close find and replace"
 msgstr "Đóng tìm và thay thế"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Couldn’t change the transcript"
 msgstr "Không thể sửa bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Couldn’t rename the recording"
 msgstr "Không thể đổi tên bản ghi"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Find and replace in a transcript"
 msgstr "Tìm và thay thế trong bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Fix all {n}"
-msgstr "Sửa cả {n}"
+msgstr "Sửa cả {n} chỗ"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Fix misheard words in a transcript"
-msgstr "Sửa các từ nghe nhầm trong bản chép lời"
+msgstr "Sửa các từ nhận dạng sai trong bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Fix this one"
-msgstr "Sửa từ này"
+msgstr "Sửa chỗ này"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Fixes go into the transcript, SRT and VTT. The audio does not change."
 msgstr "Chỗ sửa được ghi vào bản chép lời, SRT và VTT. Âm thanh không thay đổi."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Made on this computer. The title changes only when you use it."
-msgstr "Tạo trên máy này. Tiêu đề chỉ đổi khi bạn dùng nó."
+msgstr "Được tạo trên máy tính này. Tiêu đề sẽ đổi khi bạn chọn dùng gợi ý."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Might be misheard"
-msgstr "Có thể nghe nhầm"
+msgstr "Có thể nhận dạng sai"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "More transcript actions"
 msgstr "Thêm thao tác với bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Next pause (keeps this one)"
-msgstr "Quãng lặng tiếp theo (giữ quãng này)"
+msgstr "Khoảng lặng tiếp theo (giữ khoảng này)"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "No markers yet. Press M to add one at the playhead."
-msgstr "Chưa có điểm đánh dấu. Nhấn M để thêm một điểm tại vị trí phát."
+msgstr "Chưa có điểm đánh dấu. Nhấn M để thêm tại vị trí đầu phát."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Panel"
 msgstr "Bảng bên"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Play {time}"
-msgstr "Phát {time}"
+msgstr "Phát từ {time}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Playback speed of the selection"
 msgstr "Tốc độ phát của phần đã chọn"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Previous pause"
-msgstr "Quãng lặng trước"
+msgstr "Khoảng lặng trước"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Re-generate…"
 msgstr "Tạo lại…"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Reading the transcript…"
 msgstr "Đang đọc bản chép lời…"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Replace this one"
 msgstr "Thay thế chỗ này"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Replaced: the words and their times. Kept: the speaker names, and your fixes wherever the same words are heard again."
-msgstr "Được thay: các từ và thời gian của chúng. Được giữ: tên người nói, và chỗ bạn đã sửa ở nơi nào nghe lại đúng các từ đó."
+msgstr "Tạo lại các từ và mốc thời gian tương ứng. Giữ tên người nói và áp dụng lại các chỉnh sửa ở những đoạn nhận dạng được cùng nội dung lời nói."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Save the transcript as"
 msgstr "Lưu bản chép lời thành"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Scroll to stop following"
 msgstr "Cuộn để ngừng theo dõi"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Speaker names in SRT"
 msgstr "Tên người nói trong SRT"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Suggest a title from a transcript"
 msgstr "Gợi ý tiêu đề từ bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Suggest a title from the transcript"
 msgstr "Gợi ý tiêu đề từ bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Suggest title"
 msgstr "Gợi ý tiêu đề"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Suggest title needs a text model"
 msgstr "Gợi ý tiêu đề cần một mô hình văn bản"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Suggested title"
 msgstr "Tiêu đề gợi ý"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "The word as it should read"
-msgstr "Từ như nó cần được viết"
+msgstr "Cách viết đúng của từ"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Transcribe the recording first; the title is suggested from its words."
-msgstr "Hãy chép lời bản ghi trước; tiêu đề được gợi ý từ lời của nó."
+msgstr "Hãy chép lời bản ghi trước để gợi ý tiêu đề dựa trên nội dung lời nói."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "Whole word"
 msgstr "Cả từ"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{hint} · words with a dotted line may be misheard"
-msgstr "{hint} · các từ có đường chấm có thể bị nghe nhầm"
+msgstr "{hint} · các từ có gạch chân dạng chấm có thể đã được nhận dạng sai"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{k} of {n}"
 msgstr "{k} / {n}"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{n} match"
 msgid_plural "{n} matches"
 msgstr[0] "{n} kết quả"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{n} word replaced. Undo takes it back."
 msgid_plural "{n} words replaced. Undo takes it back."
-msgstr[0] "Đã thay {n} từ. Hoàn tác sẽ đưa nó về như cũ."
+msgstr[0] "Đã thay {n} từ. Có thể hoàn tác để khôi phục nội dung trước khi thay."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{word} at {time}, might be misheard. Press Enter to fix it."
-msgstr "{word} lúc {time}, có thể nghe nhầm. Nhấn Enter để sửa."
+msgstr "{word} tại {time}, có thể đã được nhận dạng sai. Nhấn Enter để sửa."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgid "{word} at {time}. Press Enter to play from here."
 msgstr "{word} lúc {time}. Nhấn Enter để phát từ đây."
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "audio panel"
 msgid "M to add"
 msgstr "M để thêm"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "audio panel"
 msgid "MARKERS"
 msgstr "ĐIỂM ĐÁNH DẤU"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "audio panel"
 msgid "Markers"
 msgstr "Điểm đánh dấu"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "audio panel tab"
 msgid "Minutes"
 msgstr "Biên bản"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "audio panel tab"
 msgid "Speakers"
 msgstr "Người nói"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "button"
 msgid "Open AI page"
 msgstr "Mở trang AI"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "button"
 msgid "Suggest another"
 msgstr "Gợi ý tiêu đề khác"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "button"
 msgid "Use this title"
 msgstr "Dùng tiêu đề này"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "field"
 msgid "Correct word"
 msgstr "Từ đúng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "field"
 msgid "Find in the transcript"
 msgstr "Tìm trong bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "field"
 msgid "Replace with"
 msgstr "Thay bằng"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
-#, fuzzy
 msgctxt "player"
 msgid "Speed"
 msgstr "Tốc độ"
