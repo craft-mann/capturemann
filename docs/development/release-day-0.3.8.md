@@ -6,7 +6,7 @@ Written on Nov 28, 2026 from `release-day-0.3.7.md` (the pattern; its steps appl
 
 - Everything is on local `main` (65+ commits above the public head). Version bumped to 0.3.8 (`dc33dfb6`). **Push is the maintainer's** [M]: `git push public main`, wait for CI and the Security scan.
 - macOS DMGs built by the maintainer on Nov 28 and checked: arm64 `5f44951a8e0929f3750257c854240b198bc647af731bdfd06184a3fe67c95a7a`, x86_64 `6abcf6fba8272c43b997d72a440390b1f55bbf7a0a05b52fba0c1b502880e8e4`; stapled, Gatekeeper accepts, app 0.3.8 with the right architecture. The app inside carries no stapled ticket (as the DMG is stapled).
-- Full gate (Nov 28, tree of `dc33dfb6`): fmt, clippy `-D warnings` and `cargo deny` clean; tests all passed except `cm-i18n` `the_override_is_per_thread_and_restores`, a race on the global language with the epoch test (passed alone 9 of 9 runs); fixed in `43f3da1f` with a test lock and re-run on `cm-i18n` only (6 of 6). Not re-run as a whole workspace.
+- Full gate (Nov 30, tree of `4ed5e8ba`, the code of the release): fmt, clippy `-D warnings`, `cargo test --workspace --locked` and `cargo deny check` all passed (rc 0). The Nov 28 run had one flaky `cm-i18n` test, fixed in `43f3da1f`. The Trivy secret scan runs in CI (Security scan).
 - Windows: lab build regression run first (CI package is not available before the push); repeat on the CI package after the push.
 
 ## Steps
