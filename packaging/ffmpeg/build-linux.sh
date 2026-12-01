@@ -59,7 +59,7 @@ if [ "$vaapi" = "1" ]; then
   HWACCELS="h264_vaapi,hevc_vaapi"
 fi
 MUXERS="mp4,mov,webm,matroska,gif,image2,rawvideo,wav,pcm_f32le,pcm_s16le,null"
-DEMUXERS="mov,matroska,wav,image2,rawvideo,gif,pcm_f32le,pcm_s16le,mp3"
+DEMUXERS="mov,matroska,wav,image2,rawvideo,gif,pcm_f32le,pcm_s16le,mp3,ffmetadata"
 PARSERS="h264,hevc,aac,mjpeg,png,opus,vp9,ffv1,gif,mpegaudio"
 BSFS="aac_adtstoasc,h264_mp4toannexb,hevc_mp4toannexb,extract_extradata,null,vp9_superframe,vp9_superframe_split"
 PROTOCOLS="file,pipe"
@@ -71,7 +71,7 @@ REQUIRED_ENCODERS="aac libvpx-vp9 libopus gif ffv1 mjpeg pcm_f32le pcm_s24le raw
 [ "$vaapi" != "1" ] || REQUIRED_ENCODERS="$REQUIRED_ENCODERS h264_vaapi"
 REQUIRED_DECODERS="h264 hevc vp9 aac pcm_s16le pcm_f32le png mjpeg ffv1 rawvideo mp3float"
 REQUIRED_MUXERS="mp4 webm matroska gif image2 rawvideo wav f32le null"
-REQUIRED_DEMUXERS="mov matroska wav image2 rawvideo f32le gif mp3"
+REQUIRED_DEMUXERS="mov matroska wav image2 rawvideo f32le gif mp3 ffmetadata"
 REQUIRED_FILTERS="alphamerge aformat aresample atempo atrim adelay amix apad alimiter asetpts crop format fps hflip overlay paletteuse palettegen scale setpts setsar split tpad trim loudnorm ebur128 concat anullsrc anullsink"
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

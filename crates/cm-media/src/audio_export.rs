@@ -146,6 +146,100 @@ pub struct AudioPlan {
     pub date: Option<String>,
     /// File names (in the bundle) that feed the export.
     pub files: Vec<String>,
+    /// Chapters of an M4A export (0.3.9): the recording's markers on the output timeline, as
+    /// `(start in seconds, title)`, sorted. Empty when the recording has none, or the edit list
+    /// removed them all.
+    pub chapters: Vec<(f64, String)>,
+    /// The `ffmetadata` file [`export_audio`] writes for [`AudioPlan::chapters`] (a temporary
+    /// file next to the output); `None` until then.
+    pub chapters_file: Option<PathBuf>,
+}
+
+/// The text of an `ffmetadata` file that gives an M4A its chapters: `(start, title)` as made by
+/// [`plan_audio`], `total_s` the output length. A chapter ends where the next starts, the last at
+/// `total_s`; a recording that does not start with a marker gets a first chapter from 0
+/// called `first_title`.
+pub fn chapters_ffmetadata(chapters: &[(f64, String)], total_s: f64, first_title: &str) -> String {
+    let mut list: Vec<(f64, String)> = chapters.to_vec();
+    if list.first().is_none_or(|c| c.0 > 0.5) {
+        list.insert(0, (0.0, first_title.to_owned()));
+    }
+    let esc = |t: &str| {
+        t.replace('\\', "\\\\")
+            .replace('=', "\\=")
+            .replace(';', "\\;")
+            .replace('#', "\\#")
+            .replace('\n', " ")
+    };
+    let mut out = String::from(";FFMETADATA1\n");
+    for (i, (start, title)) in list.iter().enumerate() {
+        let end = list.get(i + 1).map_or(total_s, |n| n.0);
+        let (a, b) = (
+            (start * 1000.0).round() as i64,
+            (end * 1000.0).round() as i64,
+        );
+        if b <= a {
+            continue;
+        }
+        out.push_str(&format!(
+            "[CHAPTER]\nTIMEBASE=1/1000\nSTART={a}\nEND={b}\ntitle={}\n",
+            esc(title)
+        ));
+    }
+    out
+}
+
+/// The markers of a manifest as chapters on the output timeline (see [`AudioPlan::chapters`]):
+/// recorded time to session time through the pause gaps, then through the edit timeline; a marker in
+/// cut-out material is dropped; two markers closer than 2 s keep the first.
+fn marker_chapters(
+    manifest: &Value,
+    gaps: &[PauseGap],
+    tl: &cm_core::Timeline,
+) -> Vec<(f64, String)> {
+    let Some(list) = manifest.get("markers").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut found: Vec<(f64, String)> = Vec::new();
+    for (i, m) in list.iter().enumerate() {
+        let Some(at) = m.get("at").and_then(Value::as_i64) else {
+            continue;
+        };
+        let session = recorded_to_session(gaps, MediaTime::from_ticks(at));
+        let Some(out) = tl.source_to_output(session) else {
+            continue;
+        };
+        let title = m
+            .get("label")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map_or_else(|| format!("Marker {}", i + 1), str::to_owned);
+        found.push((secs_of(out), title));
+    }
+    found.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut kept: Vec<(f64, String)> = Vec::new();
+    for c in found {
+        if kept.last().is_none_or(|l| c.0 - l.0 >= 2.0) {
+            kept.push(c);
+        }
+    }
+    kept
+}
+
+/// Session time of a recorded time (the pauses taken out): each pause before it adds its length.
+fn recorded_to_session(gaps: &[PauseGap], recorded: MediaTime) -> MediaTime {
+    let mut sorted: Vec<&PauseGap> = gaps.iter().collect();
+    sorted.sort_by_key(|g| g.from);
+    let mut shift = 0i64;
+    for g in sorted {
+        if recorded.ticks() > g.from.ticks() - shift {
+            shift += (g.to - g.from).ticks();
+        } else {
+            break;
+        }
+    }
+    MediaTime::from_ticks(recorded.ticks() + shift)
 }
 
 struct Found {
@@ -373,6 +467,12 @@ pub fn plan_audio(
             .to_owned(),
         date,
         files: found.into_iter().map(|f| f.file).collect(),
+        chapters: if opts.format == AudioFormat::M4a {
+            marker_chapters(manifest, &gaps, &tl)
+        } else {
+            Vec::new()
+        },
+        chapters_file: None,
     })
 }
 
@@ -468,6 +568,18 @@ pub fn encode_args(
     out: &Path,
 ) -> Vec<String> {
     let mut args = input_args(plan);
+    // The chapters come from one more input, an `ffmetadata` file (M4A only).
+    let chapters_input = (opts.format == AudioFormat::M4a)
+        .then_some(plan.chapters_file.as_ref())
+        .flatten();
+    if let Some(f) = chapters_input {
+        args.extend([
+            "-f".into(),
+            "ffmetadata".into(),
+            "-i".into(),
+            f.to_string_lossy().into_owned(),
+        ]);
+    }
     args.extend(["-loglevel", "warning", "-progress", "pipe:1"].map(String::from));
     let tail = match opts.loudness_lufs {
         // loudnorm resamples to 192 kHz internally: bring it back to 48 kHz after it.
@@ -487,7 +599,26 @@ pub fn encode_args(
         }
         .into(),
     ]);
-    args.extend(["-map_metadata", "-1"].map(String::from));
+    // `-map_metadata -1` would also empty the titles of the chapters; with chapters only the
+    // global tags are dropped.
+    args.extend(
+        [
+            if chapters_input.is_some() {
+                "-map_metadata:g"
+            } else {
+                "-map_metadata"
+            },
+            "-1",
+        ]
+        .map(String::from),
+    );
+    // `-map_chapters` takes the input index: the audio files come first.
+    args.extend([
+        "-map_chapters".into(),
+        chapters_input
+            .map_or(-1, |_| plan.inputs.len() as i64)
+            .to_string(),
+    ]);
     args.extend(["-metadata".into(), format!("title={}", plan.title)]);
     if let Some(d) = &plan.date {
         args.extend(["-metadata".into(), format!("date={d}")]);
@@ -673,6 +804,20 @@ fn run_capture(
     }
 }
 
+/// Whether this FFmpeg can read the demuxer `name` (`ffmpeg -demuxers`).
+fn has_demuxer(tools: &Tools, name: &str) -> bool {
+    cm_platform::process::command(&tools.ffmpeg)
+        .args(["-hide_banner", "-demuxers"])
+        .stdin(Stdio::null())
+        .output()
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .any(|l| l.split_whitespace().nth(1).is_some_and(|w| w == name))
+        })
+        .unwrap_or(false)
+}
+
 /// Exports the audio of the bundle in `bundle` into its `exports/` folder. `progress` gets 0..1
 /// (1.0 after the rename). The masters are only read.
 pub fn export_audio(
@@ -685,7 +830,7 @@ pub fn export_audio(
 ) -> Result<AudioOutcome, ExportError> {
     let caps = probe_caps(tools)?;
     check_components(tools, opts)?;
-    let plan = plan_audio(bundle, manifest, opts, caps.amix_normalize())?;
+    let mut plan = plan_audio(bundle, manifest, opts, caps.amix_normalize())?;
     let exports = bundle.join(EXPORTS_DIR);
     fs::create_dir_all(&exports).map_err(|e| io_err("create", &exports, &e))?;
     sweep_stale(&exports);
@@ -699,6 +844,20 @@ pub fn export_audio(
         paths: vec![part.clone()],
         dirs: Vec::new(),
     };
+    // Chapters need the `ffmetadata` demuxer; an older bundled FFmpeg without it exports without.
+    if !plan.chapters.is_empty() && !has_demuxer(tools, "ffmetadata") {
+        plan.chapters.clear();
+    }
+    if !plan.chapters.is_empty() {
+        let meta = exports.join(format!(
+            "{name}.{}-{nonce}.chapters.part",
+            std::process::id()
+        ));
+        let text = chapters_ffmetadata(&plan.chapters, plan.duration_s, &plan.title);
+        fs::write(&meta, text).map_err(|e| io_err("write", &meta, &e))?;
+        cleanup.paths.push(meta.clone());
+        plan.chapters_file = Some(meta);
+    }
     progress(0.0);
 
     // Pass 1 (only with a loudness target).
@@ -756,6 +915,10 @@ pub fn export_audio(
         return Err(CmError::internal("FFmpeg wrote an empty audio file").into());
     }
     fs::rename(&part, &final_path).map_err(|e| io_err("rename", &part, &e))?;
+    // The chapters file was only an input; `Cleanup` is told to keep the renamed output.
+    if let Some(f) = &plan.chapters_file {
+        let _ = fs::remove_file(f);
+    }
     cleanup.paths.clear();
     progress(1.0);
     Ok(AudioOutcome {
@@ -1041,5 +1204,35 @@ mod tests {
             AudioOptions::default_loudness(AudioFormat::M4a),
             Some(-16.0)
         );
+    }
+
+    #[test]
+    fn chapters_text_ends_each_chapter_where_the_next_begins_and_escapes() {
+        let c = vec![(5.0, "Intro".to_owned()), (15.25, "A=b; #1\nx".to_owned())];
+        let t = chapters_ffmetadata(&c, 30.0, "Title");
+        assert!(t.starts_with(";FFMETADATA1\n"));
+        // From 0 to the first marker, then the two markers, the last to the end.
+        assert!(t.contains("START=0\nEND=5000\ntitle=Title"), "{t}");
+        assert!(t.contains("START=5000\nEND=15250\ntitle=Intro"), "{t}");
+        assert!(
+            t.contains("START=15250\nEND=30000\ntitle=A\\=b\\; \\#1 x"),
+            "{t}"
+        );
+        // A first marker at the very start is the first chapter: no extra one.
+        let t = chapters_ffmetadata(&[(0.2, "Start".to_owned())], 10.0, "Title");
+        assert_eq!(t.matches("[CHAPTER]").count(), 1, "{t}");
+        assert!(t.contains("title=Start"));
+    }
+
+    #[test]
+    fn recorded_time_moves_past_the_pauses_before_it() {
+        let g = [PauseGap {
+            from: MediaTime::from_ticks(10 * 120_000),
+            to: MediaTime::from_ticks(14 * 120_000),
+        }];
+        let at =
+            |s: i64| recorded_to_session(&g, MediaTime::from_ticks(s * 120_000)).ticks() / 120_000;
+        assert_eq!(at(5), 5, "before the pause");
+        assert_eq!(at(12), 16, "after a 4 s pause");
     }
 }

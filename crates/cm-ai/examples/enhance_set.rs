@@ -74,10 +74,13 @@ fn main() {
         audio += samples.len() as f64 / 16_000.0;
         y.resize(samples.len(), 0.0);
         let name = c["wav"].as_str().unwrap();
-        write_wav(&out.join(name), &y);
+        let dst_wav = out.join(name);
+        std::fs::create_dir_all(dst_wav.parent().unwrap()).unwrap();
+        write_wav(&dst_wav, &y);
         for key in ["reference", "rttm"] {
             if let Some(f) = c[key].as_str() {
                 let dst = out.join(f);
+                std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
                 let _ = std::fs::remove_file(&dst);
                 std::os::unix::fs::symlink(sets.join(f).canonicalize().unwrap(), dst).unwrap();
             }

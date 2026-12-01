@@ -344,3 +344,73 @@ fn no_audio_and_cancel() {
         .unwrap_or_default();
     assert!(left.is_empty(), "{left:?}");
 }
+
+/// 0.3.9, chapters: the markers of a recording become the chapters of an M4A export on the output
+/// timeline: a marker inside the cut is dropped, one after it moves earlier by the cut, a first
+/// chapter from 0 carries the title, and a WAV export has none.
+#[test]
+fn m4a_gets_the_markers_as_chapters() {
+    let Some(t) = tools() else { return };
+    let opts = AudioOptions::default();
+    if !available(&t, &opts) {
+        return;
+    }
+    let (dir, mut m) = bundle(false);
+    m["markers"] = json!([
+        {"at": 5 * TPS, "label": "Intro", "by": "user"},
+        {"at": 15 * TPS, "label": "In the cut", "by": "user"},
+        {"at": 25 * TPS, "label": "Pricing; a=b", "by": "user"},
+        {"at": 26 * TPS},
+    ]);
+    let out = run(&t, dir.path(), &m, &opts);
+    let info = probe(
+        &t,
+        &out.path,
+        "chapter=start_time,end_time:chapter_tags=title",
+    );
+    let ch = info["chapters"].as_array().expect("chapters");
+    let got: Vec<(f64, f64, String)> = ch
+        .iter()
+        .map(|c| {
+            (
+                c["start_time"].as_str().unwrap().parse().unwrap(),
+                c["end_time"].as_str().unwrap().parse().unwrap(),
+                c["tags"]["title"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(got.len(), 3, "{got:?}");
+    assert_eq!(got[0].2, "Golden");
+    assert!(
+        (got[0].0 - 0.0).abs() < 0.01 && (got[0].1 - 5.0).abs() < 0.01,
+        "{got:?}"
+    );
+    assert_eq!(got[1].2, "Intro");
+    assert!(
+        (got[1].0 - 5.0).abs() < 0.01 && (got[1].1 - 15.0).abs() < 0.01,
+        "{got:?}"
+    );
+    assert_eq!(got[2].2, "Pricing; a=b", "special characters survive");
+    assert!(
+        (got[2].0 - 15.0).abs() < 0.01 && (got[2].1 - 30.0).abs() < 0.05,
+        "{got:?}"
+    );
+    assert!(!out.path.with_extension("m4a.chapters.part").exists());
+    assert!(
+        std::fs::read_dir(dir.path().join("exports"))
+            .unwrap()
+            .all(|e| !e
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .contains("chapters")),
+        "the temporary chapters file is removed"
+    );
+
+    // No markers: no chapters. WAV: none either.
+    let (dir2, m2) = bundle(false);
+    let plain = run(&t, dir2.path(), &m2, &opts);
+    assert!(probe(&t, &plain.path, "chapter=start_time")["chapters"]
+        .as_array()
+        .is_none_or(Vec::is_empty));
+}
