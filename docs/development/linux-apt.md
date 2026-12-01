@@ -4,9 +4,9 @@ A signed APT repository for Ubuntu 24.04 / Debian 13 and later, `amd64` and `arm
 `sudo apt install capturemann` installs the app with its libraries and `sudo apt upgrade` updates it. It is
 static files only: no server program. The tarball (minisign) and the single `.deb` downloads stay as they are.
 
-Status: **published** (since 0.3.0; updated for 0.3.6 on Nov 22, 2026). The repository is the release `apt` of
+Status: **published** (since 0.3.0; updated for 0.3.8 on Dec 1, 2026). The repository is the release `apt` of
 `craft-mann/capturemann` (decision A below: GitHub release assets, flat layout), signed with the key
-`516C CD4F C7B3 5167 8803 F71B DEB1 BB54 FAEF 557D`; it carries 0.3.0 to 0.3.6 for `amd64` and `arm64`. The tooling is
+`516C CD4F C7B3 5167 8803 F71B DEB1 BB54 FAEF 557D`; it carries 0.3.0 to 0.3.8 for `amd64` and `arm64`. The tooling is
 proved in a clean Ubuntu 24.04 environment (`L1-linux-0.3.0-packaging-apt-*`, and for the published repository
 `QA-0.3.6-linux-aarch64-public-release-2026-11-22-claude.md`). The sections below that show `https://apt.example.org/capturemann/`
 use it as a placeholder for the pool layout; the published one is:
