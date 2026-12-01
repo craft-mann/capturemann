@@ -16,7 +16,6 @@ Written on Dec 1, 2026 from `specs/plans/release-0.3.9-plan.md`. **Every line is
 ## New
 
 - **A "Faster" transcript model** *(if it wins)*: a quantised large-v3-turbo, `<x>` times faster than the current Turbo with word error within 0.5 points. Flash attention is used where it is faster and keeps word times intact.
-- **Echo removal from the microphone** *(only if the spike is a go and it builds on all three systems)*. When a call is played through speakers, the microphone records the other people again. A new file `mic.echo-free.wav` is made after Stop (the originals are never touched) and transcripts and speakers use it. Repeated words fell by `<x %>`. A setting turns it off. Does nothing with headphones.
 
 ## Changed
 
@@ -32,6 +31,7 @@ Written on Dec 1, 2026 from `specs/plans/release-0.3.9-plan.md`. **Every line is
 ## Known limits
 
 - **Speakers:** three ways to improve speaker finding were measured and none beat the current engine, so it is unchanged: smoothing the speaker of each word (11.36 % to 11.44 % words with the wrong speaker), grouping the voice prints again (better on 11 clips, worse on 11 unseen ones: 8.6 % against 10.0 %) and the WeSpeaker model (34 % against 19 %). Speaker finding can still merge two voices or split one, and with a very quiet speaker it can find too few; check the names before you share a transcript.
+- **Echo from speakers.** On a call played through speakers the microphone records the other people again, and a transcript of the microphone has their words twice. Removing the echo took 97 % of the repeated words away in a test, but it also cost the local speaker 8 points of words kept in double talk, so it is not in this release.
 - **No GPU transcription yet.** A Vulkan path for Windows and Linux moved to 0.4.0: we have no NVIDIA or AMD machine to measure it, and the Intel graphics of our test laptop cannot reach the goal. A finished transcript within 30 s after Stop is still not met on any system.
 - Windowed audio is checked on English and, in this release, on the Vietnamese set `<result>`; no 16 GB Mac run.
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards.
