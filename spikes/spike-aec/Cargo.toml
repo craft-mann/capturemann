@@ -1,0 +1,11 @@
+[package]
+name = "spike-aec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+webrtc-audio-processing = { version = "2.1", features = ["bundled"] }
+webrtc-audio-processing-config = "2.1"
+hound = "3.5"

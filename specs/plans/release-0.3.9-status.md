@@ -18,7 +18,7 @@ Plan: `release-0.3.9-plan.md`. QA: `release-0.3.9-qa-plan.md`. Updated as work l
 | 3 Turns aligned to words | Speakers | Open | |
 | 3 Spectral and VBx clustering | Speakers | Open | |
 | 3 WeSpeaker vs CAM++ | Speakers | Open | |
-| 4 Echo spike (build check, then measurement) | Echo removal | Open | |
+| 4 Echo spike (build check, then measurement) | Echo removal | Day 1 (Dec 1): builds on macOS arm64 and Linux aarch64 unpatched, on Windows x64 only with four patches (a vendored crate is needed anyway: meson downloads abseil at build time); simulated call: far-end words in the transcript 70 % to 2 %, local words kept 82 % to 74 % (not "no worse" yet); clean mic unchanged. Open: double-talk tuning, more clip pairs, Linux x86_64 build, real call recording | `verification/L1-0.3.9-echo-spike-aec3-2026-12-01-claude.md` |
 | QA passes 1 to 3 | Release | Open (first candidate) | |
 | QA passes 5 to 9 | Release | Open (release candidate) | |
 | Vietnamese drafts for the native reader | Release | Open | |
