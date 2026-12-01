@@ -62,6 +62,16 @@ pub fn wrap_rows(text: &str, width: usize) -> Vec<String> {
 /// need, each with its share of the time by characters. Lines come out in order and do not overlap;
 /// the first starts and the last ends where `line` did.
 pub fn split_to_fit(line: &CaptionLine) -> Vec<CaptionLine> {
+    split_to_fit_timed(line, &[])
+}
+
+/// [`split_to_fit`] with the transcript's word times (AI-1): where the words inside the line
+/// give a time for every cut, each piece starts and ends on a word time, so a split never moves
+/// a boundary into the middle of a word or across a speaker change. The cut after the `i`th of
+/// `n` new words goes to the end of the transcript word at the same relative place (the new text
+/// may have more or fewer words than the old). Without usable word times (none inside the line,
+/// or fewer than there are pieces) the time is shared as in [`split_to_fit`].
+pub fn split_to_fit_timed(line: &CaptionLine, times: &[Word]) -> Vec<CaptionLine> {
     let words: Vec<&str> = line.text.split_whitespace().collect();
     let fits = |s: &str| {
         let rows = rows_for(s);
@@ -110,6 +120,7 @@ pub fn split_to_fit(line: &CaptionLine) -> Vec<CaptionLine> {
     if !cur.is_empty() {
         pieces.push(cur);
     }
+    let cuts = word_cuts(line, &pieces, times);
     let total: usize = pieces.iter().map(|p| p.chars().count()).sum();
     let span = (line.end.ticks() - line.start.ticks()).max(0);
     let (mut done, n) = (0usize, pieces.len());
@@ -125,6 +136,8 @@ pub fn split_to_fit(line: &CaptionLine) -> Vec<CaptionLine> {
             // cannot be given more time than it had: when it grows into many pieces they are short.
             let end = if i + 1 == n {
                 line.end.ticks()
+            } else if let Some(c) = &cuts {
+                c[i]
             } else {
                 let chars = done as f64 / total.max(1) as f64;
                 let equal = (i + 1) as f64 / n as f64;
@@ -139,6 +152,40 @@ pub fn split_to_fit(line: &CaptionLine) -> Vec<CaptionLine> {
             l
         })
         .collect()
+}
+
+/// The cut times (one fewer than pieces) taken from the end of transcript words, or `None` when
+/// the words cannot give a strictly increasing cut for every piece boundary.
+fn word_cuts(line: &CaptionLine, pieces: &[String], times: &[Word]) -> Option<Vec<i64>> {
+    let (from, to) = (line.start.ticks(), line.end.ticks());
+    let inside: Vec<&Word> = times
+        .iter()
+        .filter(|w| w.start.ticks() >= from && w.end.ticks() <= to)
+        .collect();
+    let n = pieces.len();
+    if n < 2 || inside.len() < n {
+        return None;
+    }
+    let new_total: usize = pieces.iter().map(|p| p.split_whitespace().count()).sum();
+    if new_total == 0 {
+        return None;
+    }
+    let mut cuts = Vec::with_capacity(n - 1);
+    let mut seen = 0usize;
+    let mut last = from;
+    for p in &pieces[..n - 1] {
+        seen += p.split_whitespace().count();
+        // The old word that ends at the same relative place in the line.
+        let k = ((seen * inside.len()) as f64 / new_total as f64).round() as usize;
+        let k = k.clamp(1, inside.len() - 1);
+        let t = inside[k - 1].end.ticks();
+        if t <= last || t >= to {
+            return None;
+        }
+        cuts.push(t);
+        last = t;
+    }
+    Some(cuts)
 }
 
 /// The rows of a line: one row when it fits, else two rows split as evenly as the width allows,
@@ -852,6 +899,45 @@ mod tests {
         assert!(out.iter().all(|l| !l.text.contains("inside")));
         assert!(out.iter().all(|l| !l.text.contains("three")));
         assert_eq!(out.len(), 4);
+    }
+
+    #[test]
+    fn a_split_follows_the_word_times_of_the_transcript() {
+        // 8 old words, 0.5 s each, with an uneven pause after the 4th.
+        let times: Vec<Word> = (0..8)
+            .map(|i| {
+                let start = i as f64 * 0.5 + if i >= 4 { 1.0 } else { 0.0 };
+                w(&format!("w{i}"), start, start + 0.4)
+            })
+            .collect();
+        // One old word was replaced by a very long phrase: the line no longer fits.
+        let text =
+            "một hai ba bốn năm sáu bảy tám chín mười mười một mười hai mười ba mười bốn mười lăm";
+        let line = CaptionLine {
+            start: times[0].start,
+            end: times[7].end,
+            text: text.into(),
+        };
+        let out = split_to_fit_timed(&line, &times);
+        assert!(out.len() >= 2);
+        let word_ends: Vec<MediaTime> = times.iter().map(|t| t.end).collect();
+        assert_eq!(out[0].start, line.start);
+        assert_eq!(out.last().unwrap().end, line.end);
+        for p in &out[..out.len() - 1] {
+            assert!(
+                word_ends.contains(&p.end),
+                "a cut sits on a word end: {:?}",
+                p.end
+            );
+        }
+        for pair in out.windows(2) {
+            assert_eq!(pair[0].end, pair[1].start);
+            assert!(pair[1].end > pair[1].start);
+        }
+        // Without word times the share by characters is used, as before.
+        assert_eq!(split_to_fit_timed(&line, &[]), split_to_fit(&line));
+        // Fewer words than pieces: the same fallback.
+        assert_eq!(split_to_fit_timed(&line, &times[..1]), split_to_fit(&line));
     }
 
     #[test]

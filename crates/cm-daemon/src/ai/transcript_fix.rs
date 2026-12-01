@@ -274,22 +274,32 @@ impl Inner {
             // then passes the row rules is dealt out over two or more lines (same words, same order,
             // its time shared by characters) instead of refusing the fix. A translation's lines
             // pair up with the original's, so there the limits of `set_captions` still apply.
+            let mut lines_changed: Option<usize> = None;
             if translation.is_none() {
                 let mut out: Vec<CaptionLine> = Vec::with_capacity(lines.len());
                 let mut touched: Vec<bool> = Vec::with_capacity(lines.len());
+                // `lines_touched` counts the lines the user would call changed, so only the first
+                // piece of a split line is marked (the others are the same line, dealt out).
+                let mut changed_lines = 0usize;
                 for (i, l) in lines.into_iter().enumerate() {
                     if pass.touched[i] && !textmatch::rows_ok(&l.text) {
-                        for piece in cm_ai::caption::split_to_fit(&l) {
+                        for (k, piece) in cm_ai::caption::split_to_fit_timed(&l, words)
+                            .into_iter()
+                            .enumerate()
+                        {
                             out.push(piece);
                             touched.push(true);
+                            changed_lines += usize::from(k == 0);
                         }
                     } else {
+                        changed_lines += usize::from(pass.touched[i]);
                         out.push(l);
                         touched.push(pass.touched[i]);
                     }
                 }
                 lines = out;
                 pass.touched = touched;
+                lines_changed = Some(changed_lines);
             }
             // The same limits as `set_captions`: a replacement may not make a line too long.
             if let Some((i, _)) = lines
@@ -322,7 +332,7 @@ impl Inner {
             o.insert("replacements".into(), json!(pass.replaced));
             o.insert(
                 "lines_touched".into(),
-                json!(pass.touched.iter().filter(|t| **t).count()),
+                json!(lines_changed.unwrap_or_else(|| pass.touched.iter().filter(|t| **t).count())),
             );
             o.insert("revision".into(), json!(edit.revision.rev));
             o.insert("action".into(), json!(edit.revision.action));

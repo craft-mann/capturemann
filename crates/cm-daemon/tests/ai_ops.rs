@@ -1714,6 +1714,12 @@ async fn au_7_fix_words_and_replace_in_transcript() {
     .await
     .unwrap();
     assert_eq!(long["changed"], true);
+    // AI-1: `lines_touched` counts the lines changed, not the pieces a split made of them.
+    assert!(
+        long["lines_touched"].as_u64().unwrap() >= 1
+            && long["lines_touched"].as_u64() <= long["replacements"].as_u64(),
+        "{long}"
+    );
     assert_eq!(revisions(&r), revs + 1);
     let lines = user(&r, "get_captions", json!({})).await.unwrap();
     let rows_ok = |t: &str| {
