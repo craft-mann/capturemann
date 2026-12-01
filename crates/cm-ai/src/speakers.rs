@@ -1331,5 +1331,8 @@ pub fn find_voiceprint_files(roots: &[&Path]) -> Vec<PathBuf> {
     out
 }
 
+mod clean;
+pub use clean::{clean_labels, MIN_TURN_SECS, PAUSE_SECS, SNAP_WORDS};
+
 #[cfg(test)]
 mod tests;
