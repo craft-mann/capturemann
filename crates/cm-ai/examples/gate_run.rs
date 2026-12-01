@@ -146,6 +146,21 @@ fn run_asr(
         );
         let dropped_lines = dropped.len();
         tr.words = kept;
+        // `GATE_DUMP=<dir>`: the words of each clip as `<id>.words.json` (seconds), for the
+        // word-level speaker check (`word_speakers` example).
+        if let Ok(d) = std::env::var("GATE_DUMP") {
+            let words: Vec<Value> = tr
+                .words
+                .iter()
+                .map(|w| json!({"text": w.text, "start": w.start.as_secs_f64(), "end": w.end.as_secs_f64()}))
+                .collect();
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(
+                Path::new(&d).join(format!("{id}.words.json")),
+                json!(words).to_string(),
+            )
+            .unwrap();
+        }
         let hyp = tr.text();
         let mut row = json!({
             "type": "asr", "clip": id, "set": clip["set"], "language": language,
@@ -274,6 +289,18 @@ fn run_diar(clips: &[Value], dir: &Path, models: &Path, args: &[String]) -> usiz
         let audio_secs = samples.len() as f64 / 16_000.0;
         let truth = diarization_errors(&reference, &[], 0.25).reference_speakers;
         let (turns, took) = found_turns(&samples, models, None);
+        if let Ok(dd) = std::env::var("GATE_DUMP") {
+            let segs: Vec<Value> = turns
+                .iter()
+                .map(|t| json!({"start": t.start, "end": t.end, "speaker": t.speaker}))
+                .collect();
+            std::fs::create_dir_all(&dd).unwrap();
+            std::fs::write(
+                Path::new(&dd).join(format!("{id}.segments.json")),
+                json!(segs).to_string(),
+            )
+            .unwrap();
+        }
         let d = diarization_errors(&reference, &turns, 0.25);
         let (turns_n, took_n) = found_turns(&samples, models, Some(truth as u32));
         let dn = diarization_errors(&reference, &turns_n, 0.25);
