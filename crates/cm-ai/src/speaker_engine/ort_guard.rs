@@ -61,3 +61,17 @@ pub(crate) fn destroy<T>(value: T) {
     let _guard = lock();
     drop(value);
 }
+
+/// Create a sherpa-onnx object under the lock, with the environment held open by a keep-alive
+/// that the caller builds (`keeper` creates one, forgets it with `std::mem::forget` and says so).
+/// For objects made when no voice-print model is at hand (the speech enhancer, 0.3.9).
+pub(crate) fn create_keeping<T>(
+    keeper: impl FnOnce() -> bool,
+    make: impl FnOnce() -> Option<T>,
+) -> Option<T> {
+    let _guard = lock();
+    if KEEPERS.load(Ordering::SeqCst) == 0 && keeper() {
+        KEEPERS.fetch_add(1, Ordering::SeqCst);
+    }
+    make()
+}

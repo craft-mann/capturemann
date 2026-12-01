@@ -30,7 +30,9 @@ fn main() {
     let model = option(&args, "--model").expect("--model");
     let only = option(&args, "--set");
     let vad = SileroVad::load(Path::new(&model)).unwrap();
-    let m: Value = serde_json::from_str(&std::fs::read_to_string(sets.join("manifest.json")).unwrap()).unwrap();
+    let m: Value =
+        serde_json::from_str(&std::fs::read_to_string(sets.join("manifest.json")).unwrap())
+            .unwrap();
     for c in m["clips"].as_array().unwrap() {
         let id = c["id"].as_str().unwrap();
         if only.as_deref().is_some_and(|s| c["set"] != s) {

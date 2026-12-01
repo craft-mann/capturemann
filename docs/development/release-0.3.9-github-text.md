@@ -19,7 +19,7 @@ Written on Dec 1, 2026 from `specs/plans/release-0.3.9-plan.md`. **Every line is
 
 ## Changed
 
-- **Split lines keep word times.** When Fix all or Find and replace splits a long line, each piece starts and ends on a real word time, and the number of speaker turns in an export no longer changes.
+- **Split lines keep word times.** When Fix all or Find and replace splits a long line, each cut falls on the end of a real word. (A line that has to be split into more pieces than it has words, for example a one-word line given a very long replacement, still shares its time by characters.)
 - **`lines_touched`** in `fix_transcript_words` and `replace_in_transcript` counts the lines you would call changed, not the pieces after a split.
 - **Cut speaker names** in the 330 px panel show the full name in a tooltip, in every language.
 - **Music beds** *(if the fix wins for both languages)*: `<invented words per hour, before and after>`.
