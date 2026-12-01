@@ -6,14 +6,14 @@ Plan: `release-0.3.9-plan.md`. QA: `release-0.3.9-qa-plan.md`. Updated as work l
 | --- | --- | --- | --- |
 | CI: cancel test clock, Chocolatey retry | Others | Done, pushed Dec 1; CI result of the push to read | `3ba64ce3` |
 | 1.1 Time of split lines | Carry-over | Built with a test (`split_to_fit_timed`: cuts sit on transcript word ends, share by characters only without word times); speaker-turn count in an export not yet checked with a real transcript (QA pass 3) | `7948601c` |
-| 1.2 Cut speaker names (tooltip) | Carry-over | Built: the name is one line with an ellipsis and a tooltip with the full name (`speakers_tab.rs`); layout width tests pass; **not seen by eye yet** (dev bundle, QA pass 3) | next commit |
+| 1.2 Cut speaker names (tooltip) | Carry-over | Built (`b32616e0`): the name is one line with an ellipsis and a tooltip with the full name (`speakers_tab.rs`); layout width tests pass; **not seen by eye yet** (dev bundle, QA pass 3) | |
 | 1.3 `lines_touched` | Carry-over | Built: counts changed lines, not pieces; the daemon test failed before the change (2 for 1 line) and passes after; spec rows updated | `7948601c` |
 | 1.4 Last-word check on macOS | Carry-over | Open (needs consent for a real recording) | |
 | 1.5 Audio-gate speed baseline | Carry-over | Open (last, after part 2) | |
 | 1.6 Music beds vs Silero | Carry-over | Open | |
 | 1.7 Windowed audio beyond English | Carry-over | Open | |
-| 2 Flash attention (check against DTW first) | Faster transcripts | Open | |
-| 2 Quantised large-v3-turbo "Faster" | Faster transcripts | Open | |
+| 2 Flash attention (check against DTW first) | Faster transcripts | **Dropped by the plan's own rule** (checked in the source, Dec 1): the vendored whisper.cpp switches DTW token times off when flash attention is on (`whisper.cpp` line 3708: "dtw_token_timestamps is not supported with flash_attn - disabling"), and the product's word times come from DTW (`cm-ai/src/whisper.rs`, `load_with` already has the option, off by default). No measurement needed; the release text does not mention it | `vendor/whisper-rs-sys/whisper.cpp/src/whisper.cpp:3708` |
+| 2 Quantised large-v3-turbo "Faster" | Faster transcripts | Waiting for the maintainer: the q5_0 and q8_0 files must be downloaded once for the measurement (none on this Mac; Medium, Large v3 and Turbo are) | |
 | 3 Reference sets named (sizes, unseen set) | Speakers | Open (needs two recordings from the maintainer) | |
 | 3 Turns aligned to words | Speakers | Open | |
 | 3 Spectral and VBx clustering | Speakers | Open | |
