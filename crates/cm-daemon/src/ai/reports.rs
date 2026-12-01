@@ -32,6 +32,10 @@ pub const MAX_REPORT_MARKDOWN_CHARS: usize = 400_000;
 pub enum ReportFormat {
     Md,
     Txt,
+    /// Only the task sections, as a Markdown checklist (0.3.9).
+    Tasks,
+    /// Only the task sections, as an iCalendar file of to-dos (0.3.9).
+    Ics,
 }
 
 impl ReportFormat {
@@ -39,6 +43,8 @@ impl ReportFormat {
         match self {
             ReportFormat::Md => "md",
             ReportFormat::Txt => "txt",
+            ReportFormat::Tasks => "tasks.md",
+            ReportFormat::Ics => "ics",
         }
     }
 }
@@ -46,6 +52,20 @@ impl ReportFormat {
 /// `list_report_templates`.
 pub(super) fn list_templates() -> Value {
     json!({ "templates": report::templates().iter().map(|t| t.summary_json()).collect::<Vec<_>>() })
+}
+
+/// `DTSTAMP` of a calendar file: now, UTC, `YYYYMMDDTHHMMSSZ`.
+fn ics_stamp() -> String {
+    let n = time::OffsetDateTime::now_utc();
+    format!(
+        "{:04}{:02}{:02}T{:02}{:02}{:02}Z",
+        n.year(),
+        u8::from(n.month()),
+        n.day(),
+        n.hour(),
+        n.minute(),
+        n.second()
+    )
 }
 
 fn now_rfc3339() -> String {
@@ -323,10 +343,23 @@ impl Inner {
                     p
                 }
             };
-            let md = r.markdown_text_with(include_times);
+            let tasks_template = || {
+                report::find_template(&r.template).ok_or_else(|| {
+                    CmError::internal(format!(
+                        "the template `{}` of the report is gone",
+                        r.template
+                    ))
+                })
+            };
             let body = match format {
-                ReportFormat::Md => md,
-                ReportFormat::Txt => report::render::plain_text(&md),
+                ReportFormat::Md => r.markdown_text_with(include_times),
+                ReportFormat::Txt => {
+                    report::render::plain_text(&r.markdown_text_with(include_times))
+                }
+                ReportFormat::Tasks => {
+                    report::render::tasks_markdown_with(tasks_template()?, &r, include_times)
+                }
+                ReportFormat::Ics => report::render::tasks_ics(tasks_template()?, &r, &ics_stamp()),
             };
             let base = format!("{title} - {}", r.template_name).replace(['/', '\\', ':'], "-");
             // Never overwrite a file that is already there.

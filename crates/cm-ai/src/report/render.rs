@@ -205,6 +205,172 @@ pub fn markdown_with(template: &Template, report: &Report, include_times: bool) 
     out
 }
 
+/// Only the task sections of a report as a checklist (0.3.9, "action items out"): a title line and
+/// then `- [ ]` / `- [x]` items with the owner and due text, in the report's language. A report
+/// with no tasks answers a line saying so. Citation times follow each item when `include_times`.
+pub fn tasks_markdown_with(template: &Template, report: &Report, include_times: bool) -> String {
+    let words = Words::for_code(&report.language);
+    let title = report
+        .context
+        .title
+        .clone()
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| words.template_name(&template.id, &template.name));
+    let mut out = format!("# {title}\n\n");
+    let mut any = false;
+    for section in template
+        .sections
+        .iter()
+        .filter(|s| super::is_checkable(&s.id))
+    {
+        let items = report
+            .content
+            .get(&section.id)
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice);
+        if items.is_empty() {
+            continue;
+        }
+        any = true;
+        out.push_str(&format!("## {}\n\n", words.section_title(section)));
+        for (i, item) in items.iter().enumerate() {
+            let tick = Some(report.is_checked(&section.id, i));
+            render_item(section, item, tick, include_times, &words, &mut out);
+        }
+        if !out.ends_with("\n\n") {
+            out.push('\n');
+        }
+    }
+    if !any {
+        out.push_str(&format!("*{}*\n", words.nothing_found()));
+    }
+    while out.ends_with("\n\n") {
+        out.pop();
+    }
+    out
+}
+
+/// Escapes a text value of iCalendar (RFC 5545 section 3.3.11).
+fn ics_text(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace(';', "\\;")
+        .replace(',', "\\,")
+        .replace("\r\n", "\\n")
+        .replace('\n', "\\n")
+}
+
+/// One content line folded at 75 octets with a space continuation, ending in CRLF (RFC 5545
+/// section 3.1). Never cuts inside a UTF-8 character.
+fn ics_line(line: &str, out: &mut String) {
+    let mut count = 0usize;
+    for c in line.chars() {
+        let n = c.len_utf8();
+        if count + n > 75 {
+            out.push_str("\r\n ");
+            count = 1;
+        }
+        out.push(c);
+        count += n;
+    }
+    out.push_str("\r\n");
+}
+
+/// A due text that is a calendar date (`YYYY-MM-DD`) as `YYYYMMDD`; other texts ("Friday") are
+/// not guessed at and stay in the description.
+fn ics_due_date(due: &str) -> Option<String> {
+    let b = due.trim().as_bytes();
+    let ok = b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b.iter()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
+    ok.then(|| due.trim().replace('-', ""))
+}
+
+/// The task items of a report as an iCalendar file: one `VTODO` per item with its text as
+/// `SUMMARY`, the other fields and the moment in the recording in `DESCRIPTION`, `STATUS`
+/// `COMPLETED` or `NEEDS-ACTION` from the ticks, and a `DUE` date only when the due text is
+/// `YYYY-MM-DD`. `dtstamp` is the `DTSTAMP` (`YYYYMMDDTHHMMSSZ`); the `UID` of an item is stable
+/// (report id, section, index), so importing the file again updates the same to-dos.
+pub fn tasks_ics(template: &Template, report: &Report, dtstamp: &str) -> String {
+    let words = Words::for_code(&report.language);
+    let mut out = String::new();
+    ics_line("BEGIN:VCALENDAR", &mut out);
+    ics_line("VERSION:2.0", &mut out);
+    ics_line("PRODID:-//CaptureMann//Report tasks//EN", &mut out);
+    for section in template
+        .sections
+        .iter()
+        .filter(|s| super::is_checkable(&s.id))
+    {
+        let items = report
+            .content
+            .get(&section.id)
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice);
+        let Some(first) = section.fields.first() else {
+            continue;
+        };
+        for (i, item) in items.iter().enumerate() {
+            let summary = field_text(item, first, &words);
+            if summary.is_empty() {
+                continue;
+            }
+            let mut due_date = None;
+            let mut lines: Vec<String> = Vec::new();
+            for f in section.fields.iter().skip(1) {
+                let v = field_text(item, f, &words);
+                if v.is_empty() {
+                    continue;
+                }
+                if f.id == "due" {
+                    due_date = ics_due_date(&v);
+                }
+                lines.push(format!("{}: {v}", words.field_label(&f.label)));
+            }
+            if let Some(at) = item.get("at").and_then(Value::as_array) {
+                let times: Vec<String> = at
+                    .iter()
+                    .filter_map(Value::as_f64)
+                    .map(|t| format!("[{}]", stamp(t)))
+                    .collect();
+                if !times.is_empty() {
+                    lines.push(times.join(" "));
+                }
+            }
+            ics_line("BEGIN:VTODO", &mut out);
+            ics_line(
+                &format!("UID:{}-{}-{i}@capturemann", report.id, section.id),
+                &mut out,
+            );
+            ics_line(&format!("DTSTAMP:{dtstamp}"), &mut out);
+            ics_line(&format!("SUMMARY:{}", ics_text(&summary)), &mut out);
+            if !lines.is_empty() {
+                ics_line(
+                    &format!("DESCRIPTION:{}", ics_text(&lines.join("\n"))),
+                    &mut out,
+                );
+            }
+            if let Some(d) = due_date {
+                ics_line(&format!("DUE;VALUE=DATE:{d}"), &mut out);
+            }
+            let done = report.is_checked(&section.id, i);
+            ics_line(
+                if done {
+                    "STATUS:COMPLETED"
+                } else {
+                    "STATUS:NEEDS-ACTION"
+                },
+                &mut out,
+            );
+            ics_line("END:VTODO", &mut out);
+        }
+    }
+    ics_line("END:VCALENDAR", &mut out);
+    out
+}
+
 /// The Markdown of any report: the edited text, else the rendering of its content (without
 /// citation times).
 pub fn report_markdown(report: &Report) -> String {

@@ -295,13 +295,13 @@ pub enum ReportCmd {
         /// The report (see `ai report get <id>` for the list).
         report: Option<String>,
     },
-    /// Write a report as a Markdown or text file (`export_report`).
+    /// Write a report as a file (`export_report`): the whole report as Markdown or text, or only its tasks as a Markdown checklist or a calendar file.
     Export {
         /// Capture id of a recording.
         id: String,
         report: String,
-        /// `md` or `txt`.
-        #[arg(long, default_value = "md", value_parser = ["md", "txt"])]
+        /// `md` or `txt` (the whole report), `tasks` (the tasks as a Markdown checklist) or `ics` (the tasks as to-dos of a calendar file).
+        #[arg(long, default_value = "md", value_parser = ["md", "txt", "tasks", "ics"])]
         format: String,
         /// An existing absolute folder; default the recording's `exports/`.
         #[arg(long, value_name = "DIR")]

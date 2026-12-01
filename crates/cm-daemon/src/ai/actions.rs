@@ -1340,7 +1340,14 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
             let format = match f.str_req("format")?.as_str() {
                 "md" => ReportFormat::Md,
                 "txt" => ReportFormat::Txt,
-                _ => return Err(CmError::invalid_field("format", "must be `md` or `txt`")),
+                "tasks" => ReportFormat::Tasks,
+                "ics" => ReportFormat::Ics,
+                _ => {
+                    return Err(CmError::invalid_field(
+                        "format",
+                        "must be `md`, `txt`, `tasks` or `ics`",
+                    ))
+                }
             };
             AiOp::ExportReport {
                 capture_id: f.str_req("capture_id")?,

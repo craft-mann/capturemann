@@ -3304,7 +3304,7 @@ Subcommands:
 
 - `capturemann ai report templates`: List the templates (`list_report_templates`)
 - `capturemann ai report get`: Print a report as Markdown, or `--json`-style with the global flag; without a report id list the reports of the recording (`get_report`)
-- `capturemann ai report export`: Write a report as a Markdown or text file (`export_report`)
+- `capturemann ai report export`: Write a report as a file (`export_report`): the whole report as Markdown or text, or only its tasks as a Markdown checklist or a calendar file
 - `capturemann ai report delete`: Delete a report. One undo step
 - `capturemann ai report edit`: Replace a report's Markdown with the text of a file (`-` reads stdin). One undo step
 - `capturemann ai report check`: Tick (or with `--uncheck`, untick) a task of a report (`check_report_item`). One undo step
@@ -3390,7 +3390,7 @@ capturemann ai report get rec_06GYEVMCKZSRHR46 rpt_00000001
 
 #### `capturemann ai report export`
 
-Write a report as a Markdown or text file (`export_report`)
+Write a report as a file (`export_report`): the whole report as Markdown or text, or only its tasks as a Markdown checklist or a calendar file
 
 - **MCP tool:** `export_report`, Free, can be set to Ask first
 - **Asks on screen:** No, unless the user set the tool to Ask first in Settings > Agents & CLI.

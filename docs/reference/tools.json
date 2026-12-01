@@ -1,7 +1,7 @@
 {
   "server": {
     "name": "capturemann",
-    "version": "0.3.7"
+    "version": "0.3.8"
   },
   "toolCount": 93,
   "policyValues": {
@@ -9580,7 +9580,7 @@
       "previewParams": [],
       "spec": "AI-9",
       "cli": "ai report export",
-      "description": "Write a report as a Markdown (`md`) or plain text (`txt`) file, into `out_dir` (an existing absolute folder) or the recording's `exports/` folder. Never overwrites a file. Tier: Free (runs immediately; undoable where it edits a capture). The user can set this tool to Ask first in CaptureMann’s settings: the call then waits up to 5 minutes for an on-screen confirmation and fails with `user_declined` (`data.reason` is `ask_first`) or `confirmation_timeout`; the daemon’s `actions.list` reports the `effective_tier`. Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: AI-9.",
+      "description": "Write a report as a Markdown (`md`) or plain text (`txt`) file, or only its tasks as a Markdown checklist (`tasks`) or an iCalendar file of to-dos (`ics`), into `out_dir` (an existing absolute folder) or the recording's `exports/` folder. Never overwrites a file. Tier: Free (runs immediately; undoable where it edits a capture). The user can set this tool to Ask first in CaptureMann’s settings: the call then waits up to 5 minutes for an on-screen confirmation and fails with `user_declined` (`data.reason` is `ask_first`) or `confirmation_timeout`; the daemon’s `actions.list` reports the `effective_tier`. Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: AI-9.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -9592,7 +9592,9 @@
             "type": "string",
             "enum": [
               "md",
-              "txt"
+              "txt",
+              "tasks",
+              "ics"
             ]
           },
           "out_dir": {

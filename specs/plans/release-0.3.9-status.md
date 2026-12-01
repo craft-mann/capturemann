@@ -24,4 +24,4 @@ Plan: `release-0.3.9-plan.md`. QA: `release-0.3.9-qa-plan.md`. Updated as work l
 | Vietnamese drafts for the native reader | Release | Open | |
 | 5.1 Clear voice on export (B5) | Exports | Added Dec 1 by the maintainer. Started: licence, size and speed check of candidate enhancers | |
 | 5.2 Chapters in M4A exports | Exports | Added Dec 1. Open | |
-| 5.3 Action items out (Markdown checkboxes, `.ics`) | Exports | Added Dec 1. Open | |
+| 5.3 Action items out (Markdown checkboxes, `.ics`) | Exports | Built (Dec 1): `export_report` formats `tasks` and `ics` (`render::tasks_markdown_with`, `tasks_ics`; CLI `ai report export --format`, MCP enum, spec row and AI-9.AC12, `docs/reference` regenerated); 3 unit tests (checklist, escaping and folding, no tasks) and a daemon test pass. **Not opened in a calendar app yet** (QA: import the file into Calendar/Reminders and Outlook) | |

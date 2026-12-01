@@ -413,6 +413,38 @@ async fn generate_get_export_and_drop_the_uncited() {
     .unwrap();
     let text = std::fs::read_to_string(txt["path"].as_str().unwrap()).unwrap();
     assert!(text.starts_with("WEEKLY") && !text.contains("**"), "{text}");
+    // 0.3.9: only the tasks, as a checklist or as calendar to-dos.
+    let tasks = user(
+        &r,
+        "export_report",
+        json!({"report_id": rid, "format": "tasks"}),
+    )
+    .await
+    .unwrap();
+    assert!(
+        tasks["path"].as_str().unwrap().ends_with(".tasks.md"),
+        "{tasks}"
+    );
+    let tasks_text = std::fs::read_to_string(tasks["path"].as_str().unwrap()).unwrap();
+    assert!(tasks_text.starts_with("# "), "{tasks_text}");
+    let ics = user(
+        &r,
+        "export_report",
+        json!({"report_id": rid, "format": "ics"}),
+    )
+    .await
+    .unwrap();
+    assert!(ics["path"].as_str().unwrap().ends_with(".ics"), "{ics}");
+    let ics_text = std::fs::read_to_string(ics["path"].as_str().unwrap()).unwrap();
+    assert!(ics_text.starts_with("BEGIN:VCALENDAR\r\n"), "{ics_text}");
+    assert!(ics_text.ends_with("END:VCALENDAR\r\n"), "{ics_text}");
+    let bad_format = user(
+        &r,
+        "export_report",
+        json!({"report_id": rid, "format": "docx"}),
+    )
+    .await;
+    assert!(bad_format.is_err());
 
     let events = drain(&mut rx);
     let ready = events.iter().find(|e| e.name == "report.ready").unwrap();
