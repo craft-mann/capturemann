@@ -804,21 +804,21 @@ mod lang_tests;
 #[test]
 fn tasks_export_as_a_checklist_and_as_calendar_to_dos() {
     let tpl = find_template("meeting_minutes").expect("template");
-    let mut r = sample_report(&tpl);
+    let mut r = sample_report(tpl);
     r.content["action_items"] = json!([
         {"task": "Send sheet, with prices; today", "owner": "Linh", "due": "2026-12-05", "at": [65.0, 3725.0]},
         {"task": "Call back", "owner": "", "due": "Friday", "at": []},
     ]);
     assert!(r.set_checked("action_items", 1, true));
-    let md = render::tasks_markdown_with(&tpl, &r, false);
+    let md = render::tasks_markdown_with(tpl, &r, false);
     assert!(md.contains("- [ ] "), "{md}");
     assert!(md.contains("- [x] "), "{md}");
     assert!(md.contains("Send sheet"));
     assert!(!md.contains("Pricing"), "only the task sections: {md}");
     // With times the citations follow the item.
-    assert!(render::tasks_markdown_with(&tpl, &r, true).contains("[01:05]"));
+    assert!(render::tasks_markdown_with(tpl, &r, true).contains("[01:05]"));
 
-    let ics = render::tasks_ics(&tpl, &r, "20261201T100000Z");
+    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z");
     assert!(ics.starts_with("BEGIN:VCALENDAR\r\n") && ics.ends_with("END:VCALENDAR\r\n"));
     assert_eq!(ics.matches("BEGIN:VTODO").count(), 2);
     assert!(
@@ -838,15 +838,15 @@ fn tasks_export_as_a_checklist_and_as_calendar_to_dos() {
         assert!(line.len() <= 75, "{line}");
     }
     // The same input gives the same file (importing again updates the to-dos).
-    assert_eq!(ics, render::tasks_ics(&tpl, &r, "20261201T100000Z"));
+    assert_eq!(ics, render::tasks_ics(tpl, &r, "20261201T100000Z"));
 }
 
 #[test]
 fn a_long_task_text_is_folded_without_cutting_a_character() {
     let tpl = find_template("meeting_minutes").expect("template");
-    let mut r = sample_report(&tpl);
+    let mut r = sample_report(tpl);
     r.content["action_items"] = json!([{"task": "Gửi bảng giá cho khách hàng và xác nhận lịch họp tuần sau với toàn bộ nhóm dự án", "owner": "Linh", "due": "", "at": []}]);
-    let ics = render::tasks_ics(&tpl, &r, "20261201T100000Z");
+    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z");
     for line in ics.split("\r\n") {
         assert!(line.len() <= 75, "{line}");
     }
@@ -857,10 +857,10 @@ fn a_long_task_text_is_folded_without_cutting_a_character() {
 #[test]
 fn a_report_with_no_tasks_exports_a_line_saying_so() {
     let tpl = find_template("meeting_minutes").expect("template");
-    let mut r = sample_report(&tpl);
+    let mut r = sample_report(tpl);
     r.content["action_items"] = json!([]);
-    let md = render::tasks_markdown_with(&tpl, &r, false);
+    let md = render::tasks_markdown_with(tpl, &r, false);
     assert!(!md.contains("- [ ]"));
-    let ics = render::tasks_ics(&tpl, &r, "20261201T100000Z");
+    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z");
     assert!(!ics.contains("BEGIN:VTODO"));
 }
