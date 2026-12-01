@@ -418,7 +418,12 @@ impl RecordingEditor {
                 .child(self.vp.rename.clone())
                 .into_any_element()
         } else {
+            // One line, cut with an ellipsis in the 330 px panel; the tooltip holds the full name
+            // (0.3.9, AU carry-over 1.2).
             label_fill(SharedString::from(sp.name.clone()))
+                .id(SharedString::from(format!("re-speaker-name-{id}")))
+                .truncate()
+                .tooltip(crate::ui::tooltip::tip(sp.name.clone(), Vec::new()))
                 .text_size(px(15.))
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(rgba_of(if generic { colour } else { t.text }))
