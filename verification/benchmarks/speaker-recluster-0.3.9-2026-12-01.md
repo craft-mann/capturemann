@@ -33,3 +33,18 @@ Per clip, the gain is concentrated: `ami_IS1009d` goes from 54.8 % (app finds 2 
 - The set is small (11 clips, 4 AMI meetings), the Vietnamese clips are synthetic, and the metric is a simplified one. **Not enough to ship.** Next: more held-out clips, the five library recordings for the count (count only, no tuning on them), the real DER with the gate's metric, and cost (embedding every turn).
 
 Files: `crates/cm-ai/examples/turn_prints.rs` (dumps prints), the clustering script is `tests/tools/speaker_recluster_exp.py` (run with the venv Python, `-I`). Dumps stay in `~/cm-audio-gate-data/prints-0.3.9` (audio-derived, not committed).
+
+## Second measurement: 11 unseen English clips (same day)
+
+Nothing was tuned on these: 6 PriMock57 consultations (`consultation03`, `consultation04`, `skip 10`) and 5 AMI meetings (`ES2004a`, `ES2004d`, `TS3003c`, `TS3003d`, `EN2002d`; 3 or 4 speakers), 5 minutes each, built with `tests/tools/make_reference_clips.py` into `~/cm-audio-gate-data/sets-extra` (not part of the gate manifest). Same method and parameters as above.
+
+| | error | count error |
+|---|---|---|
+| app (shipped pass) | **8.6 %** | **0.09** |
+| sherpa raw | 8.6 % | 0.91 |
+| agg 0.5 | 10.0 % | 0.27 |
+| agg 0.7 | 15.0 % | 0.45 |
+| spectral, eigengap | 11.5 % | 0.18 |
+| spectral, true count | 10.1 % | 0 |
+
+**Result: re-clustering does not win on unseen clips.** The shipped pass has the lower error and the lower count error here, and agglomerative at 0.5 is worse on 7 of 11 clips. The first measurement's gain came mostly from one meeting (`ami_IS1009d`), so it does not generalise. Under the ship rule (an item ships only when its numbers are better) **re-clustering is held back**; the engine stays as it is. The spectral method with the eigengap is the least stable of the three. VBx was not tried (no result suggests the prints are the problem: with the true count the spectral error is still 10.1 %, above the shipped pass).

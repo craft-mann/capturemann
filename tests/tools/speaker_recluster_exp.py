@@ -4,12 +4,13 @@ from scipy.optimize import linear_sum_assignment
 from scipy.cluster.hierarchy import linkage, fcluster
 from scipy.cluster.vq import kmeans2
 
-SETS = os.path.expanduser('~/cm-audio-gate-data/sets')
-PR = os.path.expanduser('~/cm-audio-gate-data/prints-0.3.9')
+SETS = os.path.expanduser(os.environ.get('SETS_DIR', '~/cm-audio-gate-data/sets'))
+PR = os.path.expanduser(os.environ.get('PRINTS_DIR', '~/cm-audio-gate-data/prints-0.3.9'))
+DUMPS = os.path.expanduser(os.environ.get('DUMPS_DIR', '~/cm-audio-gate-data/dumps-0.3.9'))
 FR = 0.01
 
 def ref_turns(clip_id):
-    for f in glob.glob(f'{SETS}/*/{clip_id}.rttm.txt'):
+    for f in glob.glob(f'{SETS}/*/{clip_id}.rttm.txt') + glob.glob(f'{SETS}/{clip_id}.rttm.txt'):
         out = []
         for l in open(f):
             p = l.split()
@@ -107,7 +108,7 @@ def run(files):
         res = {}
         base = [(t['start'], t['end'], t['speaker']) for t in d['base']]
         res['sherpa'] = der_lite(ref, base, dur)
-        ap = os.path.expanduser('~/cm-audio-gate-data/dumps-0.3.9/%s.segments.json' % cid)
+        ap = '%s/%s.segments.json' % (DUMPS, cid)
         if os.path.exists(ap):
             res['app'] = der_lite(ref, [(t['start'], t['end'], t['speaker']) for t in json.load(open(ap))], dur)
         # base with the same fold rule on turn level (sherpa labels as they are, folded by talk time)
