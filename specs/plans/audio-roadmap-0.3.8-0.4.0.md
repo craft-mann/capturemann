@@ -78,6 +78,8 @@ and a quality gate, the 0.3.9 and 0.4.0 changes can't be judged safely.
 
 ## 4. 0.3.9: faster and cleaner audio
 
+> **Update Dec 1, 2026:** the maintainer chose a smaller 0.3.9 (plan `release-0.3.9-plan.md`): B1 as a spike with a go or no-go, B4, B2 as a spike, plus the 0.3.8 carry-overs. **B3 and B5 move to 0.4.0.**
+
 ### B1. GPU transcription on Windows and Linux
 - Build `whisper-rs` with **Vulkan** (MIT, in whisper.cpp; works on NVIDIA, AMD and Intel GPUs) on Windows and Linux, with a **CPU fallback** when no usable device exists, when the device has too little memory, or when the first piece fails.
 - **Settings → AI:** show the device in use ("GPU: Intel Arc (Vulkan)" or "CPU"), and a switch to force CPU.
