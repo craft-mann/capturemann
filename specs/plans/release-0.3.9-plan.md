@@ -14,7 +14,8 @@ Status: **final, Dec 1, 2026.** Written after 0.3.8 was released and checked (ta
 | 2. Faster transcripts | flash attention, a quantised large-v3-turbo as a "Faster" model |
 | 3. Speaker clean-up | turns aligned to words, new clustering, speaker-model comparison |
 | 4. Echo removal | spike on the microphone track, feature if go |
-| 5. Release | version, QA passes, regression, packaging, translations |
+| 5. Exports and reports (added Dec 1) | Clear voice on export (B5), chapters in M4A exports, action items out |
+| 6. Release | version, QA passes, regression, packaging, translations |
 
 ## 1. Carry-overs from 0.3.8
 
@@ -58,7 +59,17 @@ No model change is assumed; the model comparison below is part of the measuremen
 
 **If go,** it ships in 0.3.9 only when the ship rule is met and the build works on all three systems. Design: a third microphone file `mic.echo-free.wav` made after Stop, the originals untouched; transcription and speakers use it when the recording has both tracks and the correlation between them passes a threshold (so with headphones the feature does nothing); a setting turns it off.
 
-## 5. Release items
+## 5. Exports and reports (added Dec 1, 2026, by the maintainer)
+
+Taken from the 0.4.0 roadmap (`audio-roadmap-0.3.8-0.4.0.md` B5 and "also worth a line"); no new hardware, no change of the bundle format.
+
+- **5.1 Clear voice on export (B5).** An option in Export audio and in the audio editor: a stronger local speech enhancer than the built-in noise reduction, applied to the export copy only; the master, the transcript and the speaker job never see it. The model is chosen after a check of its licence (must allow shipping in an Apache-2.0 app, no GPL), size and speed on all three systems; a model that fails the check is not used and the item is held back. Loudness target choice for the export: off, -16 LUFS (podcast) or -23 LUFS (broadcast), using the existing loudness measurement. Agents and the CLI get the same options on `export_audio` (identical behaviour). A word error check on the enhanced audio per language is stored as a report (it is not used for transcripts).
+- **5.2 Chapters in M4A exports.** Markers and the section titles of a report become chapters of an M4A export (title and start time); an export with none has no chapter track. The same chapter list is written as text for other formats where the container cannot hold it.
+- **5.3 Action items out.** The tasks of a report export as Markdown checkboxes or an `.ics` file (one to-do per task, with its time in the recording when it has one); also through `export_report` for agents and `capturemann report export`.
+- Each item gets its spec rows (`specs/features/15-voice.md`, `specs/features/07-ai.md`), acceptance criteria with ids, tests with fakes, a manual script where automation cannot decide (listening to Clear voice), and strings in `locales/vi.po`.
+- Ship rule for 5.1: it ships only if the licence check passes, it does not damage speech on the audio gate sets (word error of the exported audio within one point of the original) and the maintainer has listened and accepted it.
+
+## 6. Release items
 
 - Version 0.3.9 in `Cargo.toml`, the README, the plugin file and the compare pages, as in earlier releases; CHANGELOG date at the end.
 - **QA passes** (`release-0.3.9-qa-plan.md`): passes 1 to 3 on the first candidate (4 after the echo decision), passes 5 to 9 on the release candidate.
@@ -69,8 +80,8 @@ No model change is assumed; the model comparison below is part of the measuremen
 
 ## Needs from the maintainer
 
-- Two more recordings for the speaker gate (one English, one Vietnamese, with the speakers' consent or a public set with a licence that allows it), one kept unseen until the final measurement.
 - Consent for the real recordings in the QA passes, for the long recording on the Mac (1.4) and for the call recording played through speakers (section 4).
+- Listening to Clear voice samples and accepting or rejecting them (5.1).
 - The Vietnamese native review of the new drafts before the build.
 
 ## Order of work

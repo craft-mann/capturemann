@@ -22,3 +22,6 @@ Plan: `release-0.3.9-plan.md`. QA: `release-0.3.9-qa-plan.md`. Updated as work l
 | QA passes 1 to 3 | Release | Open (first candidate) | |
 | QA passes 5 to 9 | Release | Open (release candidate) | |
 | Vietnamese drafts for the native reader | Release | Open | |
+| 5.1 Clear voice on export (B5) | Exports | Added Dec 1 by the maintainer. Started: licence, size and speed check of candidate enhancers | |
+| 5.2 Chapters in M4A exports | Exports | Added Dec 1. Open | |
+| 5.3 Action items out (Markdown checkboxes, `.ics`) | Exports | Added Dec 1. Open | |
