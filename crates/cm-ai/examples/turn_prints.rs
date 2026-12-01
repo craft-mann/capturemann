@@ -59,9 +59,10 @@ fn model_store(dir: &Path, models: &Path) -> ModelStore {
     store
 }
 
-
 fn turns_json(t: &[cm_ai::speaker_engine::Turn]) -> Vec<Value> {
-    t.iter().map(|x| json!({"start": x.start, "end": x.end, "speaker": x.speaker})).collect()
+    t.iter()
+        .map(|x| json!({"start": x.start, "end": x.end, "speaker": x.speaker}))
+        .collect()
 }
 
 fn one(id: &str, wav: &Path, models_dir: &Path, fine: f32, out: &Path) {
@@ -71,10 +72,26 @@ fn one(id: &str, wav: &Path, models_dir: &Path, fine: f32, out: &Path) {
     let models = resolve_models(&store).unwrap();
     let engine = SherpaEngine::default();
     let base = engine
-        .run(&models, &samples, ClusterParams { num_clusters: None, threshold: AUTO_THRESHOLD }, &mut |_| true)
+        .run(
+            &models,
+            &samples,
+            ClusterParams {
+                num_clusters: None,
+                threshold: AUTO_THRESHOLD,
+            },
+            &mut |_| true,
+        )
         .unwrap();
     let fine_turns = engine
-        .run(&models, &samples, ClusterParams { num_clusters: None, threshold: fine }, &mut |_| true)
+        .run(
+            &models,
+            &samples,
+            ClusterParams {
+                num_clusters: None,
+                threshold: fine,
+            },
+            &mut |_| true,
+        )
         .unwrap();
     let mut clips: Vec<&[f32]> = Vec::new();
     let mut keep = Vec::new();
@@ -104,7 +121,12 @@ fn one(id: &str, wav: &Path, models_dir: &Path, fine: f32, out: &Path) {
         "fine_turns_total": fine_turns.len()});
     std::fs::create_dir_all(out).unwrap();
     std::fs::write(out.join(format!("{id}.prints.json")), doc.to_string()).unwrap();
-    eprintln!("{id}: base {} turns, fine {} turns, {} prints", base.len(), fine_turns.len(), prints.len());
+    eprintln!(
+        "{id}: base {} turns, fine {} turns, {} prints",
+        base.len(),
+        fine_turns.len(),
+        prints.len()
+    );
 }
 
 fn main() {
@@ -119,15 +141,25 @@ fn main() {
     let sets = std::path::PathBuf::from(option(&args, "--sets").expect("--sets"));
     let set = option(&args, "--set");
     let sub = option(&args, "--clip");
-    let m: Value = serde_json::from_str(&std::fs::read_to_string(sets.join("manifest.json")).unwrap()).unwrap();
+    let m: Value =
+        serde_json::from_str(&std::fs::read_to_string(sets.join("manifest.json")).unwrap())
+            .unwrap();
     for c in m["clips"].as_array().unwrap() {
         let id = c["id"].as_str().unwrap();
-        if set.as_deref().is_some_and(|s| c["set"] != s) || sub.as_deref().is_some_and(|s| !id.contains(s)) {
+        if set.as_deref().is_some_and(|s| c["set"] != s)
+            || sub.as_deref().is_some_and(|s| !id.contains(s))
+        {
             continue;
         }
         if c["rttm"].is_null() {
             continue;
         }
-        one(id, &sets.join(c["wav"].as_str().unwrap()), &models, fine, &out);
+        one(
+            id,
+            &sets.join(c["wav"].as_str().unwrap()),
+            &models,
+            fine,
+            &out,
+        );
     }
 }

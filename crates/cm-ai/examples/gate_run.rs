@@ -218,11 +218,18 @@ fn model_store(dir: &Path, models: &Path) -> ModelStore {
             ][..],
         ),
     ] {
-        let from = names
-            .iter()
-            .map(|n| models.join(n))
-            .find(|p| p.is_file())
-            .unwrap_or_else(|| panic!("none of {names:?} in {}", models.display()));
+        // `GATE_EMBEDDING=<onnx file>` swaps the voice-print model (0.3.9 model comparison).
+        let swapped = (id == cm_ai::speaker_engine::EMBEDDING_ID)
+            .then(|| std::env::var("GATE_EMBEDDING").ok())
+            .flatten()
+            .map(PathBuf::from);
+        let from = swapped.unwrap_or_else(|| {
+            names
+                .iter()
+                .map(|n| models.join(n))
+                .find(|p| p.is_file())
+                .unwrap_or_else(|| panic!("none of {names:?} in {}", models.display()))
+        });
         let file = &store.catalog().get(id).unwrap().file;
         let to = store.models_dir().join(file);
         #[cfg(unix)]
@@ -236,7 +243,17 @@ fn model_store(dir: &Path, models: &Path) -> ModelStore {
 fn found_turns(samples: &[f32], models: &Path, count: Option<u32>) -> (Vec<Turn>, f64) {
     let dir = tempfile::tempdir().unwrap();
     let engine: std::sync::Arc<dyn TurnEngine> = std::sync::Arc::new(SherpaEngine::default());
-    let d = SherpaDiarizer::with_engine(model_store(dir.path(), models), engine);
+    let mut d = SherpaDiarizer::with_engine(model_store(dir.path(), models), engine);
+    // `GATE_THRESHOLD=<f32>`: the clustering distance of an automatic run (measurements).
+    if let Some(t) = std::env::var("GATE_THRESHOLD")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+    {
+        d = d.with_tuning(cm_ai::speaker_engine::Tuning {
+            auto_threshold: t,
+            ..Default::default()
+        });
+    }
     let input = DiarizeInput {
         mix: samples,
         mic: None,
