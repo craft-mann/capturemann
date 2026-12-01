@@ -667,7 +667,9 @@ fn a_stalled_stream_hits_the_timeout() {
 fn a_cancel_in_the_middle_of_a_stream_stops_the_call() {
     let s = serve_sse(|_| {
         let mut sse = Sse::new(&PIECES);
-        sse.gap = Duration::from_millis(50);
+        // The whole stream takes 6 x 300 ms = 1.8 s; a cancel at piece 2 must
+        // end the call well before that, however slow the runner is.
+        sse.gap = Duration::from_millis(300);
         sse
     });
     let mut ticks = 0;
@@ -680,7 +682,11 @@ fn a_cancel_in_the_middle_of_a_stream_stops_the_call() {
         .unwrap_err();
     assert_eq!(e.kind, ErrorKind::Cancelled);
     assert_eq!(ticks, 2, "stopped at the piece that was refused");
-    assert!(t0.elapsed() < Duration::from_millis(250));
+    assert!(
+        t0.elapsed() < Duration::from_millis(1500),
+        "{:?}",
+        t0.elapsed()
+    );
     // No retry after a cancel.
     assert_eq!(s.seen.lock().unwrap().len(), 1);
 }
