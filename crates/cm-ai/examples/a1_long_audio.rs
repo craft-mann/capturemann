@@ -61,15 +61,28 @@ fn speaker_store(dir: &Path, models: &Path) -> ModelStore {
 }
 
 fn rss_mb() -> f64 {
-    let out = std::process::Command::new("ps")
-        .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+    let pid = std::process::id().to_string();
+    if let Ok(out) = std::process::Command::new("ps")
+        .args(["-o", "rss=", "-p", &pid])
         .output()
-        .unwrap();
-    String::from_utf8_lossy(&out.stdout)
-        .trim()
-        .parse::<f64>()
-        .unwrap_or(0.0)
-        / 1024.0
+    {
+        return String::from_utf8_lossy(&out.stdout)
+            .trim()
+            .parse::<f64>()
+            .unwrap_or(0.0)
+            / 1024.0;
+    }
+    // Windows: `tasklist` prints the working set as "123,456 K".
+    let Ok(out) = std::process::Command::new("tasklist")
+        .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
+        .output()
+    else {
+        return 0.0;
+    };
+    let text = String::from_utf8_lossy(&out.stdout).to_string();
+    let field = text.split("\",\"").nth(4).unwrap_or("");
+    let digits: String = field.chars().filter(char::is_ascii_digit).collect();
+    digits.parse::<f64>().unwrap_or(0.0) / 1024.0
 }
 
 fn main() {
