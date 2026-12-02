@@ -293,7 +293,12 @@ fn ics_due_date(due: &str) -> Option<String> {
 /// `COMPLETED` or `NEEDS-ACTION` from the ticks, and a `DUE` date only when the due text is
 /// `YYYY-MM-DD`. `dtstamp` is the `DTSTAMP` (`YYYYMMDDTHHMMSSZ`); the `UID` of an item is stable
 /// (report id, section, index), so importing the file again updates the same to-dos.
-pub fn tasks_ics(template: &Template, report: &Report, dtstamp: &str) -> String {
+pub fn tasks_ics(
+    template: &Template,
+    report: &Report,
+    dtstamp: &str,
+    include_times: bool,
+) -> String {
     let words = Words::for_code(&report.language);
     let mut out = String::new();
     ics_line("BEGIN:VCALENDAR", &mut out);
@@ -329,7 +334,8 @@ pub fn tasks_ics(template: &Template, report: &Report, dtstamp: &str) -> String 
                 }
                 lines.push(format!("{}: {v}", words.field_label(&f.label)));
             }
-            if let Some(at) = item.get("at").and_then(Value::as_array) {
+            let at = item.get("at").and_then(Value::as_array);
+            if let Some(at) = at.filter(|_| include_times) {
                 let times: Vec<String> = at
                     .iter()
                     .filter_map(Value::as_f64)

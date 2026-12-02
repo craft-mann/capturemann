@@ -243,6 +243,9 @@ fn wav_is_24_bit_48k_and_untouched_without_loudness() {
     let out = run(&t, dir.path(), &m, &loud);
     let lufs = integrated_lufs(&t, &out.path);
     assert!((lufs + 16.0).abs() <= 1.0, "{lufs}");
+    // The answer carries the level the file has, not the target.
+    let said = out.loudness_lufs.expect("loudness in the answer");
+    assert!((said - lufs).abs() <= 0.3, "said {said}, measured {lufs}");
 }
 
 fn correlation(a: &[f32], b: &[f32]) -> f64 {

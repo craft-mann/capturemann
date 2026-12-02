@@ -29,3 +29,8 @@ Material: 150 s of a public meeting (AMI IS1009b, English, `medium` model, 380 w
 
 ## Not done
 Windows and Linux, the app UI (AU-9, VOC-4 sheet, Vietnamese), 1 h Clear voice timing, `make licenses`.
+
+## Fixes after this run (Dec 2)
+- **Q-1 fixed:** `export_audio` measures the written file and reports that level (`loudness_lufs`); the same clip now says -16.6 for podcast (was -16.0, a true-peak ceiling holds this clip below the target) and -23.0 for broadcast. Test: `cm-media` `audio_export` (answer within 0.3 LU of an independent measure).
+- **Q-2 fixed:** the `.ics` carries the `[mm:ss]` citations only with `--times` / `include_times`, as the checklist does (0 citations without, 3 with, on the synthetic meeting); spec AI-9.AC12, CLI and MCP text, reference pages updated; test in `cm-ai` report tests.
+- Q-3 stays: a `DUE` date is written when the due field is `YYYY-MM-DD`; the model here wrote dates in the task text. An empty calendar for a report with no tasks is by design (AC12).

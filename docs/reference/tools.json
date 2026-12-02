@@ -1,7 +1,7 @@
 {
   "server": {
     "name": "capturemann",
-    "version": "0.3.8"
+    "version": "0.3.9"
   },
   "toolCount": 94,
   "policyValues": {

@@ -3442,7 +3442,7 @@ Options (plus the [global flags](#global-flags)):
 | --- | --- | --- | --- | --- |
 | `--format` | `<FORMAT>` | md, txt | md | `md` or `txt` |
 | `--out-dir` | `<DIR>` |  |  | An existing absolute folder; default the recording's `exports/` |
-| `--times` | switch |  |  | Print the citation times (`[mm:ss]`) after each item (default: left out) |
+| `--times` | switch |  |  | Print the citation times (`[mm:ss]`) after each item, in the checklist and in the `.ics` descriptions (default: left out) |
 
 Examples:
 

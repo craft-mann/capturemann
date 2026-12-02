@@ -818,7 +818,7 @@ fn tasks_export_as_a_checklist_and_as_calendar_to_dos() {
     // With times the citations follow the item.
     assert!(render::tasks_markdown_with(tpl, &r, true).contains("[01:05]"));
 
-    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z");
+    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z", true);
     assert!(ics.starts_with("BEGIN:VCALENDAR\r\n") && ics.ends_with("END:VCALENDAR\r\n"));
     assert_eq!(ics.matches("BEGIN:VTODO").count(), 2);
     assert!(
@@ -838,7 +838,10 @@ fn tasks_export_as_a_checklist_and_as_calendar_to_dos() {
         assert!(line.len() <= 75, "{line}");
     }
     // The same input gives the same file (importing again updates the to-dos).
-    assert_eq!(ics, render::tasks_ics(tpl, &r, "20261201T100000Z"));
+    assert_eq!(ics, render::tasks_ics(tpl, &r, "20261201T100000Z", true));
+    // The cited moments are in the descriptions only when asked for, as in the checklist.
+    assert!(ics.contains("[01:05]"), "{ics}");
+    assert!(!render::tasks_ics(tpl, &r, "20261201T100000Z", false).contains("[01:05]"));
 }
 
 #[test]
@@ -846,7 +849,7 @@ fn a_long_task_text_is_folded_without_cutting_a_character() {
     let tpl = find_template("meeting_minutes").expect("template");
     let mut r = sample_report(tpl);
     r.content["action_items"] = json!([{"task": "Gửi bảng giá cho khách hàng và xác nhận lịch họp tuần sau với toàn bộ nhóm dự án", "owner": "Linh", "due": "", "at": []}]);
-    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z");
+    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z", true);
     for line in ics.split("\r\n") {
         assert!(line.len() <= 75, "{line}");
     }
@@ -861,6 +864,6 @@ fn a_report_with_no_tasks_exports_a_line_saying_so() {
     r.content["action_items"] = json!([]);
     let md = render::tasks_markdown_with(tpl, &r, false);
     assert!(!md.contains("- [ ]"));
-    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z");
+    let ics = render::tasks_ics(tpl, &r, "20261201T100000Z", true);
     assert!(!ics.contains("BEGIN:VTODO"));
 }

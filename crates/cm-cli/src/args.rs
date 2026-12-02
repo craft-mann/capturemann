@@ -306,7 +306,7 @@ pub enum ReportCmd {
         /// An existing absolute folder; default the recording's `exports/`.
         #[arg(long, value_name = "DIR")]
         out_dir: Option<PathBuf>,
-        /// Print the citation times (`[mm:ss]`) after each item (default: left out).
+        /// Print the citation times (`[mm:ss]`) after each item, in the checklist and in the `.ics` descriptions (default: left out).
         #[arg(long)]
         times: bool,
     },

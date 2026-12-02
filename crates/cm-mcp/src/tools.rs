@@ -2218,7 +2218,7 @@ fn ai_tools() -> Vec<ToolSpec> {
             json!({ "report_id": { "type": "string", "pattern": "^rpt_[0-9a-f]{8}$" },
                     "format": { "type": "string", "enum": ["md", "txt", "tasks", "ics"] },
                     "out_dir": { "type": "string", "description": "An existing absolute folder." },
-                    "include_times": { "type": "boolean", "description": "Print the citation times ([mm:ss]) after each item. Default false: the text is cleaner without them; the stored report keeps them." } }),
+                    "include_times": { "type": "boolean", "description": "Print the citation times ([mm:ss]) after each item (also in the `ics` descriptions). Default false: the text is cleaner without them; the stored report keeps them." } }),
             &["capture_id", "report_id", "format"],
             json!({ "type": "object", "properties": {
                 "capture_id": { "type": "string" }, "report_id": { "type": "string" },

@@ -660,6 +660,7 @@ pub struct AudioOutcome {
     pub duration_s: f64,
     pub format: AudioFormat,
     pub tracks: TrackChoice,
+    /// The integrated level of the written file (measured; the target when the check fails).
     pub loudness_lufs: Option<f64>,
     /// `two_pass`, `single_pass` or `off`.
     pub loudness_mode: &'static str,
@@ -955,6 +956,33 @@ pub fn export_audio_with(
     if size_bytes == 0 {
         return Err(CmError::internal("FFmpeg wrote an empty audio file").into());
     }
+    // The level the file really has: a true-peak ceiling can hold a quiet recording below the
+    // target (about 0.6 LU on a clip with a high peak), and the answer says what was written.
+    // When the check fails, the target stays as the answer.
+    let achieved = opts.loudness_lufs.and_then(|target| {
+        let args: Vec<String> = [
+            "-hide_banner",
+            "-nostdin",
+            "-nostats",
+            "-loglevel",
+            "info",
+            "-i",
+        ]
+        .map(String::from)
+        .into_iter()
+        .chain([
+            part.to_string_lossy().into_owned(),
+            "-af".into(),
+            loudnorm_filter(target, None, true),
+            "-f".into(),
+            "null".into(),
+            "-".into(),
+        ])
+        .collect();
+        let text = run_capture(&tools.ffmpeg, &args, cancel).ok()?;
+        let m = parse_measured(&text)?;
+        Some((m.input_i * 10.0).round() / 10.0)
+    });
     fs::rename(&part, &final_path).map_err(|e| io_err("rename", &part, &e))?;
     // The chapters file was only an input; `Cleanup` is told to keep the renamed output.
     if let Some(f) = &plan.chapters_file {
@@ -969,7 +997,7 @@ pub fn export_audio_with(
         duration_s: plan.duration_s,
         format: opts.format,
         tracks: opts.tracks,
-        loudness_lufs: opts.loudness_lufs,
+        loudness_lufs: achieved.or(opts.loudness_lufs),
         loudness_mode: mode,
     })
 }

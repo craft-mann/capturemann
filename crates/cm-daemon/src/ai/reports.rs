@@ -359,7 +359,9 @@ impl Inner {
                 ReportFormat::Tasks => {
                     report::render::tasks_markdown_with(tasks_template()?, &r, include_times)
                 }
-                ReportFormat::Ics => report::render::tasks_ics(tasks_template()?, &r, &ics_stamp()),
+                ReportFormat::Ics => {
+                    report::render::tasks_ics(tasks_template()?, &r, &ics_stamp(), include_times)
+                }
             };
             let base = format!("{title} - {}", r.template_name).replace(['/', '\\', ':'], "-");
             // Never overwrite a file that is already there.
