@@ -238,8 +238,8 @@ if [ "$sherpa_on" = 1 ]; then
   # The speaker models: plain data files cm-ai reads from <executable dir>/../Resources/Models/speaker.
   spk_src="${CM_SPEAKER_MODELS_BUNDLE:-}"
   [ -n "$spk_src" ] || { [ ! -d "$root/packaging/sherpa/out/models" ] || spk_src="$root/packaging/sherpa/out/models"; }
-  spk_files=(pyannote-segmentation-3-0.onnx campplus-sv-zh-en-16k-advanced.onnx)
-  spk_licences=(pyannote-segmentation-3.0-LICENSE.txt campplus-3D-Speaker-NOTICE.txt)
+  spk_files=(pyannote-segmentation-3-0.onnx campplus-sv-zh-en-16k-advanced.onnx dpdfnet2.onnx)
+  spk_licences=(pyannote-segmentation-3.0-LICENSE.txt campplus-3D-Speaker-NOTICE.txt dpdfnet2-NOTICE.txt)
   spk_ok=1
   if [ -z "$spk_src" ]; then spk_ok=0; else
     for f in "${spk_files[@]}"; do [ -f "$spk_src/$f" ] || spk_ok=0; done

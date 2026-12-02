@@ -1300,10 +1300,11 @@ Export the audio of a capture (an audio recording, or "Export audio only" of a s
 | `format` | m4a \| wav | no | "m4a" |  |
 | `tracks` | mix \| mic \| system | no | "mix" | `mix` sums the microphone and the system audio, `mic` and `system` export one of them. |
 | `loudness_lufs` | number or null | no |  | Integrated loudness target in LUFS. Default: -16 for M4A, none for WAV. `null` turns it off. (min -40, max -5) |
+| `clear_voice` | boolean | no | false | Clean the microphone of the export copy with a local speech enhancer (slower). Not with `tracks: system`. |
 | `out_dir` | string | no |  | Absolute path of an existing folder to also copy the file to. |
 | `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
 
-Returns: `job_id`, `capture_id`, `kind`, `format`, `tracks`, `loudness_lufs`, `out_dir`, `state`, `reused`.
+Returns: `job_id`, `capture_id`, `kind`, `format`, `tracks`, `loudness_lufs`, `clear_voice`, `out_dir`, `state`, `reused`.
 
 Errors: `invalid_input`, `user_declined`, `not_found` (plus the common errors above).
 

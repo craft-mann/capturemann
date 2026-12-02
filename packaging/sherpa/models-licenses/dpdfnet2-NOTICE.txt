@@ -1,0 +1,11 @@
+Clear voice speech enhancer (CaptureMann, Export audio, 0.3.9)
+
+File: dpdfnet2.onnx
+Model: DPDFNet 2 (16 kHz speech enhancement), as converted for the sherpa-onnx project
+       (https://github.com/k2-fsa/sherpa-onnx, release speech-enhancement-models), from the
+       DPDFNet project (https://github.com/ceva-ip/DPDFNet), licensed under the Apache License,
+       Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0; licence read from the project's
+       GitHub metadata).
+Obtained from: https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2.onnx
+The file is shipped unmodified. It runs only on the export copy of the microphone, never on the
+recording, the transcript or the speaker job.

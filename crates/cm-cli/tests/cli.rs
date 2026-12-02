@@ -1339,8 +1339,33 @@ async fn exp1_export_command() {
         vec!["export", &id, "--audio", "--tracks", "both"],
         vec!["export", &id, "--loudness", "off"],
         vec!["export", &id, "--audio", "--loudness", "-3"],
+        // VOC-2.AC27: --clear-voice belongs to the audio export, and cleans the microphone.
+        vec!["export", &id, "--clear-voice"],
+        vec![
+            "export",
+            &id,
+            "--audio",
+            "--tracks",
+            "system",
+            "--clear-voice",
+        ],
+        vec![
+            "export",
+            &id,
+            "--audio",
+            "--clear-voice",
+            "--loudness",
+            "loud",
+        ],
     ] {
         assert_eq!(cli(&r, &args).await.code, 2, "{args:?}");
+    }
+    // VOC-2.AC28: `podcast` and `broadcast` are accepted names (this recording has no audio, so
+    // the daemon refuses by name after parsing; a usage error would say so differently).
+    for level in ["podcast", "broadcast", "off"] {
+        let o = cli(&r, &["export", &id, "--audio", "--loudness", level]).await;
+        assert_eq!(o.code, 2, "{level}: {}", o.err);
+        assert!(o.err.contains("no audio track"), "{level}: {}", o.err);
     }
 }
 

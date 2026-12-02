@@ -14,11 +14,12 @@ use gpui::{
 
 use super::tabs::icon_only;
 use super::{Load, RecordingEditor};
-use crate::recedit::audio_export::{self, size_text, Available, Form, Format, Tracks};
+use crate::recedit::audio_export::{self, size_text, Available, Form, Format, Level, Tracks};
 use crate::recedit::voice::clock;
 use crate::theme::{scale, type_scale, Theme};
 use crate::ui::components::{button_with_icon, icon, switch, ButtonKind};
 use crate::ui::paint::rgba_of;
+use crate::ui::settings::widgets::{segment, segmented};
 
 /// The folder of the last "Also save a copy to" in this run (the sheet starts with it).
 static LAST_COPY: Mutex<Option<String>> = Mutex::new(None);
@@ -270,16 +271,45 @@ impl RecordingEditor {
                 cx,
             ));
 
-        let loudness = switch(
+        let mut loudness = segmented(t, "re-xs-loudness", &tr!("Loudness"));
+        for (l, id, text) in [
+            (
+                Level::Off,
+                "re-xs-level-off",
+                tr_ctx!("loudness level", "Off"),
+            ),
+            (
+                Level::Podcast,
+                "re-xs-level-podcast",
+                tr!("{lufs} LUFS podcast", lufs = "\u{2212}16"),
+            ),
+            (
+                Level::Broadcast,
+                "re-xs-level-broadcast",
+                tr!("{lufs} LUFS broadcast", lufs = "\u{2212}23"),
+            ),
+        ] {
+            loudness = loudness.child(segment(t, id, &text, form.level == l).on_click(
+                cx.listener(move |this, _, _, cx| {
+                    if let Some(sh) = this.voice_ui.sheet.as_mut() {
+                        sh.form.set_level(l);
+                    }
+                    cx.notify();
+                }),
+            ));
+        }
+        let clear_allowed = form.clear_voice_allowed(avail);
+        let clear_voice = switch(
             t,
-            "re-xs-loudness",
-            tr!("Even out the loudness"),
-            form.loudness,
-            true,
+            "re-xs-clear-voice",
+            tr!("Clear voice"),
+            form.clear_voice && clear_allowed,
+            clear_allowed,
         )
         .on_click(cx.listener(|this, _, _, cx| {
             if let Some(sh) = this.voice_ui.sheet.as_mut() {
-                sh.form.toggle_loudness();
+                let avail = sh.avail;
+                sh.form.toggle_clear_voice(avail);
             }
             cx.notify();
         }));
@@ -347,12 +377,21 @@ impl RecordingEditor {
             .child(row(
                 t,
                 true,
+                "sparkles",
+                tr!("Clear voice"),
+                if clear_allowed {
+                    tr!("Removes background noise and room sound from your voice. Takes longer. The recording itself is not changed.")
+                } else {
+                    tr!("Needs your microphone in the export.")
+                },
+                Some(clear_voice.into_any_element()),
+            ))
+            .child(row(
+                t,
+                false,
                 "gauge",
                 tr!("Even out the loudness"),
-                tr!(
-                    "Normalise to {lufs} LUFS, the level podcasts and players expect",
-                    lufs = "\u{2212}16"
-                ),
+                tr!("Podcasts and players expect {lufs} LUFS; broadcast uses {broadcast}", lufs = "\u{2212}16", broadcast = "\u{2212}23"),
                 Some(loudness.into_any_element()),
             ))
             .child(row(

@@ -4,8 +4,31 @@
 
 use serde_json::{json, Value};
 
-/// The loudness target of "Even out the loudness", LUFS (the daemon's default for M4A).
-pub const TARGET_LUFS: f64 = -16.0;
+/// The loudness choices of the export: off, the podcast level (the daemon's default for M4A) and
+/// the broadcast level (VOC-2.AC28).
+pub const PODCAST_LUFS: f64 = -16.0;
+pub const BROADCAST_LUFS: f64 = -23.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Level {
+    Off,
+    #[default]
+    Podcast,
+    Broadcast,
+}
+
+impl Level {
+    pub const ALL: [Level; 3] = [Level::Off, Level::Podcast, Level::Broadcast];
+
+    /// The `loudness_lufs` of the call: a number, or `null` for off.
+    pub fn lufs(self) -> Option<f64> {
+        match self {
+            Level::Off => None,
+            Level::Podcast => Some(PODCAST_LUFS),
+            Level::Broadcast => Some(BROADCAST_LUFS),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Format {
@@ -79,10 +102,12 @@ impl Available {
 pub struct Form {
     pub format: Format,
     pub tracks: Tracks,
-    pub loudness: bool,
+    pub level: Level,
+    /// Clear voice (VOC-2.AC27): the microphone is cleaned before the export. Off by default.
+    pub clear_voice: bool,
     /// The folder of "Also save a copy to".
     pub copy_dir: Option<String>,
-    /// The user flipped the loudness switch: choosing a format no longer resets it.
+    /// The user chose a loudness level: choosing a format no longer resets it.
     loudness_touched: bool,
 }
 
@@ -92,7 +117,8 @@ impl Default for Form {
         Form {
             format: Format::M4a,
             tracks: Tracks::Mix,
-            loudness: true,
+            level: Level::Podcast,
+            clear_voice: false,
             copy_dir: None,
             loudness_touched: false,
         }
@@ -113,19 +139,37 @@ impl Form {
     pub fn set_format(&mut self, f: Format) {
         self.format = f;
         if !self.loudness_touched {
-            self.loudness = f == Format::M4a;
+            self.level = if f == Format::M4a {
+                Level::Podcast
+            } else {
+                Level::Off
+            };
         }
     }
 
-    pub fn toggle_loudness(&mut self) {
-        self.loudness = !self.loudness;
+    pub fn set_level(&mut self, l: Level) {
+        self.level = l;
         self.loudness_touched = true;
+    }
+
+    /// Clear voice cleans the microphone, so it needs a microphone in the export.
+    pub fn clear_voice_allowed(&self, avail: Available) -> bool {
+        avail.mic && self.tracks != Tracks::System
+    }
+
+    pub fn toggle_clear_voice(&mut self, avail: Available) {
+        if self.clear_voice_allowed(avail) {
+            self.clear_voice = !self.clear_voice;
+        }
     }
 
     /// Picks the tracks when the recording has them.
     pub fn set_tracks(&mut self, t: Tracks, avail: Available) {
         if avail.allows(t) {
             self.tracks = t;
+        }
+        if self.tracks == Tracks::System {
+            self.clear_voice = false;
         }
     }
 
@@ -136,8 +180,11 @@ impl Form {
             "capture_id": capture_id,
             "format": self.format.as_str(),
             "tracks": self.tracks.as_str(),
-            "loudness_lufs": if self.loudness { json!(TARGET_LUFS) } else { Value::Null },
+            "loudness_lufs": self.level.lufs().map_or(Value::Null, |l| json!(l)),
         });
+        if self.clear_voice && self.tracks != Tracks::System {
+            p["clear_voice"] = json!(true);
+        }
         if let Some(d) = self.copy_dir.as_ref().filter(|d| !d.trim().is_empty()) {
             p["out_dir"] = json!(d);
         }
@@ -237,20 +284,56 @@ mod tests {
     fn loudness_follows_the_format_until_touched() {
         let mut f = Form::default();
         f.set_format(Format::Wav);
-        assert!(!f.loudness);
+        assert_eq!(f.level, Level::Off);
         assert_eq!(f.params("c")["loudness_lufs"], Value::Null);
         f.set_format(Format::M4a);
-        assert!(f.loudness);
+        assert_eq!(f.level, Level::Podcast);
         // The user turns it off: M4A keeps it off, and WAV does not turn it back on.
-        f.toggle_loudness();
-        assert!(!f.loudness);
+        f.set_level(Level::Off);
         f.set_format(Format::Wav);
         f.set_format(Format::M4a);
-        assert!(!f.loudness);
-        // On for WAV is possible and explicit.
+        assert_eq!(f.level, Level::Off);
+        // A level for WAV is possible and explicit.
         f.set_format(Format::Wav);
-        f.toggle_loudness();
+        f.set_level(Level::Podcast);
         assert_eq!(f.params("c")["loudness_lufs"], json!(-16.0));
+    }
+
+    /// VOC-2.AC28: the three levels are sent as numbers (or null), podcast -16 and broadcast -23.
+    #[test]
+    fn the_three_loudness_levels_make_the_numbers_of_the_call() {
+        let mut f = Form::default();
+        for (l, want) in [
+            (Level::Off, Value::Null),
+            (Level::Podcast, json!(-16.0)),
+            (Level::Broadcast, json!(-23.0)),
+        ] {
+            f.set_level(l);
+            assert_eq!(f.params("c")["loudness_lufs"], want);
+        }
+    }
+
+    /// VOC-2.AC27: Clear voice is off, is sent only when on, and needs a microphone in the export.
+    #[test]
+    fn clear_voice_is_off_until_chosen_and_needs_the_microphone() {
+        let mut f = Form::default();
+        assert!(f.params("c").get("clear_voice").is_none());
+        f.toggle_clear_voice(BOTH);
+        assert_eq!(f.params("c")["clear_voice"], json!(true));
+        // System only has no microphone: the choice is dropped and not sent.
+        f.set_tracks(Tracks::System, BOTH);
+        assert!(!f.clear_voice);
+        f.toggle_clear_voice(BOTH);
+        assert!(!f.clear_voice && !f.clear_voice_allowed(BOTH));
+        assert!(f.params("c").get("clear_voice").is_none());
+        // A recording without a microphone cannot be cleaned.
+        let sys_only = Available {
+            mic: false,
+            system: true,
+        };
+        let mut g = Form::default();
+        g.toggle_clear_voice(sys_only);
+        assert!(!g.clear_voice);
     }
 
     #[test]

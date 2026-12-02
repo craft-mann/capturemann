@@ -7558,6 +7558,39 @@ msgstr "Không lưu bản sao"
 msgid "Even out the loudness"
 msgstr "Cân bằng độ lớn âm thanh"
 
+#, fuzzy
+msgid "Clear voice"
+msgstr "Giọng rõ"
+
+#, fuzzy
+msgid "Removes background noise and room sound from your voice. Takes longer. The recording itself is not changed."
+msgstr "Loại bỏ tiếng ồn nền và tiếng vang phòng khỏi giọng của bạn. Mất nhiều thời gian hơn. Bản ghi gốc không bị thay đổi."
+
+#, fuzzy
+msgid "Needs your microphone in the export."
+msgstr "Cần có micrô của bạn trong bản xuất."
+
+#, fuzzy
+msgid "Loudness"
+msgstr "Độ lớn âm thanh"
+
+#, fuzzy
+msgctxt "loudness level"
+msgid "Off"
+msgstr "Tắt"
+
+#, fuzzy
+msgid "{lufs} LUFS podcast"
+msgstr "{lufs} LUFS podcast"
+
+#, fuzzy
+msgid "{lufs} LUFS broadcast"
+msgstr "{lufs} LUFS phát sóng"
+
+#, fuzzy
+msgid "Podcasts and players expect {lufs} LUFS; broadcast uses {broadcast}"
+msgstr "Podcast và trình phát mong đợi {lufs} LUFS; phát sóng dùng {broadcast}"
+
 msgid "Export audio"
 msgstr "Xuất âm thanh"
 
@@ -7611,9 +7644,6 @@ msgstr "Chưa có bản chép lời. Hãy chép lời bản ghi để đọc ở
 
 msgid "No web browser is set on this desktop; choose one in your desktop’s settings."
 msgstr "Máy tính này chưa đặt trình duyệt web; hãy chọn một trình duyệt trong phần cài đặt của máy tính."
-
-msgid "Normalise to {lufs} LUFS, the level podcasts and players expect"
-msgstr "Chuẩn hoá về {lufs} LUFS, mức mà podcast và trình phát mong đợi"
 
 msgid "Put the speakers’ names in the SRT file"
 msgstr "Ghi tên người nói vào tệp SRT"

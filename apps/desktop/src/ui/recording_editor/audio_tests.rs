@@ -393,7 +393,12 @@ fn the_export_sheet_opens_with_the_tracks_of_the_recording(cx: &mut TestAppConte
         let sheet = e.voice_ui.sheet.as_ref().expect("the sheet is open");
         assert!(sheet.avail.mic && sheet.avail.system);
         assert_eq!(sheet.form.format, crate::recedit::audio_export::Format::M4a);
-        assert!(sheet.form.loudness, "on by default for M4A");
+        assert_eq!(
+            sheet.form.level,
+            crate::recedit::audio_export::Level::Podcast,
+            "podcast level by default for M4A"
+        );
+        assert!(!sheet.form.clear_voice, "Clear voice is off until chosen");
         assert_eq!(
             sheet.form.params("rec_audio")["tracks"],
             serde_json::json!("mix")

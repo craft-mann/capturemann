@@ -828,9 +828,50 @@ pub fn export_audio(
     progress: &mut dyn FnMut(f64),
     cancel: &dyn Fn() -> bool,
 ) -> Result<AudioOutcome, ExportError> {
+    export_audio_with(tools, bundle, manifest, opts, None, progress, cancel)
+}
+
+/// The bundle file that [`plan_audio`] takes as the microphone track of this export, if the
+/// export has one (Clear voice enhances exactly this file).
+pub fn mic_file(
+    bundle: &Path,
+    manifest: &Value,
+    opts: &AudioOptions,
+) -> Result<Option<PathBuf>, CmError> {
+    let plan = plan_audio(bundle, manifest, opts, true)?;
+    Ok(plan
+        .files
+        .iter()
+        .position(|f| f.starts_with("mic"))
+        .map(|i| plan.inputs[i].clone()))
+}
+
+/// [`export_audio`] with the microphone input replaced by `mic_override` (Clear voice, 0.3.9: an
+/// enhanced copy of the microphone track in a temporary folder). Everything else, the edit list
+/// and the system track included, is read from the bundle as before; the masters are never
+/// written. Without a microphone track in the export, `mic_override` is an error.
+pub fn export_audio_with(
+    tools: &Tools,
+    bundle: &Path,
+    manifest: &Value,
+    opts: &AudioOptions,
+    mic_override: Option<&Path>,
+    progress: &mut dyn FnMut(f64),
+    cancel: &dyn Fn() -> bool,
+) -> Result<AudioOutcome, ExportError> {
     let caps = probe_caps(tools)?;
     check_components(tools, opts)?;
     let mut plan = plan_audio(bundle, manifest, opts, caps.amix_normalize())?;
+    if let Some(over) = mic_override {
+        let i = plan
+            .files
+            .iter()
+            .position(|f| f.starts_with("mic"))
+            .ok_or_else(|| {
+                CmError::invalid_input("This export has no microphone track to clear.")
+            })?;
+        plan.inputs[i] = over.to_path_buf();
+    }
     let exports = bundle.join(EXPORTS_DIR);
     fs::create_dir_all(&exports).map_err(|e| io_err("create", &exports, &e))?;
     sweep_stale(&exports);

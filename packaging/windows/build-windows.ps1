@@ -249,8 +249,8 @@ if ($env:CM_LLAMA_BUNDLE) {
 
 # ---- the speaker-label models (AI-8): pyannote segmentation-3.0 (MIT) and CAM++ (Apache-2.0), ~35 MB ----
 $spkDir = $null
-$spkFiles = 'pyannote-segmentation-3-0.onnx', 'campplus-sv-zh-en-16k-advanced.onnx'
-$spkLicenses = 'pyannote-segmentation-3.0-LICENSE.txt', 'campplus-3D-Speaker-NOTICE.txt'
+$spkFiles = 'pyannote-segmentation-3-0.onnx', 'campplus-sv-zh-en-16k-advanced.onnx', 'dpdfnet2.onnx'
+$spkLicenses = 'pyannote-segmentation-3.0-LICENSE.txt', 'campplus-3D-Speaker-NOTICE.txt', 'dpdfnet2-NOTICE.txt'
 if ($env:CM_NO_SPEAKER_MODELS -eq '1') {
   if ($env:CM_REQUIRE_SPEAKER_MODELS -eq '1') { Fail 'CM_NO_SPEAKER_MODELS=1 and CM_REQUIRE_SPEAKER_MODELS=1 contradict each other' }
   Write-Warning 'CM_NO_SPEAKER_MODELS=1: the speaker models are not bundled (a test package, not for release)'
