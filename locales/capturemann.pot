@@ -700,6 +700,9 @@ msgstr ""
 msgid "Bring in a video or audio file"
 msgstr ""
 
+msgid "Bring the cut words back"
+msgstr ""
+
 msgid "Bubble position"
 msgstr ""
 
@@ -1711,6 +1714,9 @@ msgid "Cut all {n}"
 msgstr ""
 
 msgid "Cut parts of a recording"
+msgstr ""
+
+msgid "Cut the selected words from the audio"
 msgstr ""
 
 msgid "Cut the selection"
@@ -8349,6 +8355,11 @@ msgstr[1] ""
 
 msgid "{n} word replaced. Undo takes it back."
 msgid_plural "{n} words replaced. Undo takes it back."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} word selected, {secs} s"
+msgid_plural "{n} words selected, {secs} s"
 msgstr[0] ""
 msgstr[1] ""
 

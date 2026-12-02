@@ -124,6 +124,8 @@ pub(super) struct VoiceUi {
     pub misheard: Option<MisheardOpen>,
     /// AU-7: the word the keyboard is on in the transcript.
     pub word_cursor: Option<crate::recedit::transcript_tools::WordPos>,
+    /// AU-9: the words selected to cut (Shift+click or Shift+arrows).
+    pub word_sel: Option<crate::recedit::word_cut::WordSel>,
     /// AU-7: the transcript list takes the keyboard (arrows move word to word).
     pub list_focus: Option<gpui::FocusHandle>,
     /// AU-7: find and replace.
@@ -196,6 +198,7 @@ impl VoiceUi {
             speed_open: false,
             misheard: None,
             word_cursor: None,
+            word_sel: None,
             list_focus: None,
             find: FindUi::default(),
             editing: false,
@@ -253,6 +256,7 @@ impl RecordingEditor {
             // Nothing open on the last recording stays open on this one.
             self.voice_ui.misheard = None;
             self.voice_ui.word_cursor = None;
+            self.voice_ui.word_sel = None;
             self.voice_ui.find = FindUi::default();
             self.voice_ui.title = crate::recedit::transcript_tools::TitleSuggest::Idle;
             self.voice_ui.speed_open = false;

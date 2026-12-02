@@ -1343,6 +1343,39 @@ fn suggest_title_runs_only_when_asked_and_says_when_there_is_no_text_model(
     e.read_with(vcx, |e, _| assert_eq!(e.voice_ui.title, TitleSuggest::Idle));
 }
 
+/// AU-9 (AC23): Shift+arrows select words from the one the keyboard is on, the bar counts them,
+/// Esc clears the selection and Shift+click (`word_pick`) extends it.
+#[gpui::test]
+fn shift_arrows_select_words_and_escape_clears_them(cx: &mut TestAppContext) {
+    let (_w, e, vcx) = editor(cx);
+    let press = |vcx: &mut VisualTestContext, k: &str| -> bool {
+        let ev = key(k);
+        vcx.update(|window, cx| e.update(cx, |e, cx| e.list_key(&ev, window, cx)))
+    };
+    assert!(press(vcx, "right"));
+    assert!(press(vcx, "shift-right"));
+    assert!(press(vcx, "shift-right"));
+    e.read_with(vcx, |e, _| {
+        let sel = e.voice_ui.word_sel.expect("words are selected");
+        assert_eq!(sel.anchor.span, 0);
+        assert_eq!(sel.head.span, 2);
+        let Load::Ready(s) = &e.load else {
+            panic!("not ready")
+        };
+        let p = e.picked(s).expect("the bar has a count");
+        assert_eq!(p.words, 3);
+        assert!(p.can_cut());
+    });
+    // Shift+click on another word keeps the anchor.
+    e.update(vcx, |e, cx| e.word_pick(0, 5, cx));
+    e.read_with(vcx, |e, _| {
+        let sel = e.voice_ui.word_sel.unwrap();
+        assert_eq!((sel.anchor.span, sel.head.span), (0, 5));
+    });
+    assert!(press(vcx, "escape"));
+    e.read_with(vcx, |e, _| assert!(e.voice_ui.word_sel.is_none()));
+}
+
 /// AU-7: per-word keyboard access. The arrows move from word to word, the jump finds the next
 /// misheard word, Enter on a misheard word opens its editor and on another plays from it.
 #[gpui::test]

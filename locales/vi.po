@@ -12641,3 +12641,16 @@ msgstr "Thay bằng"
 msgctxt "player"
 msgid "Speed"
 msgstr "Tốc độ"
+
+# Draft (0.3.9, Claude, edit by transcript): owner review required
+msgid "{n} word selected, {secs} s"
+msgid_plural "{n} words selected, {secs} s"
+msgstr[0] "Đã chọn {n} từ, {secs} giây"
+
+# Draft (0.3.9, Claude, edit by transcript): owner review required
+msgid "Cut the selected words from the audio"
+msgstr "Cắt các từ đã chọn khỏi âm thanh"
+
+# Draft (0.3.9, Claude, edit by transcript): owner review required
+msgid "Bring the cut words back"
+msgstr "Khôi phục các từ đã cắt"

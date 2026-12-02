@@ -25,6 +25,7 @@ pub mod transcript_view;
 pub mod viewedit;
 pub mod voice;
 pub mod voice_panels;
+pub mod word_cut;
 
 pub use geom::{Geom, Hit, Seg, SegKind};
 pub use inspector::{BgSpec, Preset};

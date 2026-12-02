@@ -21,6 +21,7 @@ use crate::ai::client::CaptionFormat;
 use crate::recedit::transcript_tools::{self as tools, TitleSuggest, WordPos};
 use crate::recedit::voice::{clock, speaker_colour, Row};
 use crate::recedit::voice_panels as rules;
+use crate::recedit::word_cut::{self as wc, WordSel};
 use crate::theme::{type_scale, Color, Theme};
 use crate::ui::components::{
     button_with_icon, ellipsis_text, icon, icon_button, label_fill, shrink_text, switch, ButtonKind,
@@ -1071,6 +1072,34 @@ impl RecordingEditor {
         let Some(s) = self.loaded() else { return false };
         let rows = self.row_words(s);
         let from = self.voice_ui.word_cursor;
+        // AU-9: Shift+arrows select words, Delete or Backspace cuts them, Esc clears.
+        let bare_shift =
+            k.modifiers.shift && !k.modifiers.alt && !secondary && !k.modifiers.control;
+        match k.key.as_str() {
+            "right" | "left" if bare_shift => {
+                let to = tools::step_word(&rows, from, k.key == "right");
+                let Some(to) = to else { return true };
+                let anchor = self
+                    .voice_ui
+                    .word_sel
+                    .map_or(from.unwrap_or(to), |w| w.anchor);
+                self.voice_ui.word_sel = Some(WordSel { anchor, head: to });
+                self.voice_ui.word_cursor = Some(to);
+                self.voice_ui.follow_off.set(true);
+                self.voice_ui.scroll.scroll_to_item(to.row);
+                cx.notify();
+                return true;
+            }
+            "delete" | "backspace" if plain && self.voice_ui.word_sel.is_some() => {
+                self.words_cut(cx);
+                return true;
+            }
+            "escape" if plain && self.voice_ui.word_sel.is_some() => {
+                self.words_clear(cx);
+                return true;
+            }
+            _ => {}
+        }
         let to = match k.key.as_str() {
             "right" if plain => tools::step_word(&rows, from, true),
             "left" if plain => tools::step_word(&rows, from, false),
@@ -1098,6 +1127,82 @@ impl RecordingEditor {
         self.voice_ui.scroll.scroll_to_item(p.row);
         cx.notify();
         true
+    }
+
+    // ---- edit by transcript (AU-9) ---------------------------------------------------------
+
+    /// A click on a word with Shift held (or the first Shift+arrow): selects from the word the
+    /// cursor was on to this one.
+    pub(super) fn word_pick(&mut self, row: usize, span: usize, cx: &mut Context<Self>) {
+        let p = WordPos { row, span };
+        let anchor = self
+            .voice_ui
+            .word_sel
+            .map(|w| w.anchor)
+            .or(self.voice_ui.word_cursor)
+            .unwrap_or(p);
+        self.voice_ui.word_sel = Some(WordSel { anchor, head: p });
+        self.voice_ui.word_cursor = Some(p);
+        self.voice_ui.follow_off.set(true);
+        cx.notify();
+    }
+
+    pub(super) fn words_clear(&mut self, cx: &mut Context<Self>) {
+        if self.voice_ui.word_sel.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// The selected words with their times, in reading order.
+    pub(super) fn picked_words(&self, s: &Session) -> Vec<wc::Timed> {
+        let Some(sel) = self.voice_ui.word_sel else {
+            return Vec::new();
+        };
+        let rows = self.row_words(s);
+        wc::selected(&rows, &sel)
+            .into_iter()
+            .filter_map(|p| {
+                let (_, tt) = self.turn_of_row(s, p.row)?;
+                let sp = tt.spans.get(p.span)?;
+                Some(wc::Timed {
+                    start: sp.start,
+                    end: sp.end,
+                })
+            })
+            .collect()
+    }
+
+    /// What the selection comes to (words, seconds, how many are cut already).
+    pub(super) fn picked(&self, s: &Session) -> Option<wc::Picked> {
+        wc::picked(&self.picked_words(s), &s.model.list.cuts)
+    }
+
+    /// "Cut" (or Delete): `cut_transcript_words` over the selected words, one undo step.
+    pub(super) fn words_cut(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.id.clone() else { return };
+        let req = {
+            let Some(s) = self.loaded() else { return };
+            let Some(p) = self.picked(s).filter(wc::Picked::can_cut) else {
+                return;
+            };
+            wc::cut_request(&id, &p)
+        };
+        self.voice_ui.word_sel = None;
+        self.send(vec![req], cx);
+    }
+
+    /// "Restore": brings back the cut words of the selection (`restore_segments`).
+    pub(super) fn words_restore(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.id.clone() else { return };
+        let req = {
+            let Some(s) = self.loaded() else { return };
+            let Some(p) = self.picked(s).filter(wc::Picked::can_restore) else {
+                return;
+            };
+            wc::restore_request(&id, &p)
+        };
+        self.voice_ui.word_sel = None;
+        self.send(vec![req], cx);
     }
 
     /// What a screen reader says for the word the keyboard is on.

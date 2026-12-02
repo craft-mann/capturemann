@@ -23,12 +23,14 @@ use super::{RecordingEditor, Session};
 use crate::ai::caption_view::follow_target;
 use crate::ai::client::CaptionFormat;
 use crate::recedit::transcript_tools as tools;
+use crate::recedit::transcript_tools::WordPos;
 use crate::recedit::transcript_view::{
     self as tv, colour_names, follow_texts, naming_texts, Follow, Shade,
 };
 use crate::recedit::voice::{
     self, clock, language_name, speaker_colour, translate_choices, turns_of_speaker, Row,
 };
+use crate::recedit::word_cut as wc;
 use crate::theme::{scale, type_scale, Theme};
 use crate::ui::components::{
     button_with_icon, ellipsis_text, icon, icon_button, label_fill, ButtonKind,
@@ -46,6 +48,9 @@ pub(super) struct TurnCtx<'a> {
     pub marks: &'a [(std::ops::Range<usize>, bool)],
     /// The word the keyboard is on in this turn.
     pub cursor: Option<usize>,
+    /// AU-9: the words of this turn selected to cut, and the words already cut.
+    pub selected: Vec<usize>,
+    pub struck: Vec<usize>,
 }
 
 impl RecordingEditor {
@@ -304,6 +309,7 @@ impl RecordingEditor {
             .pb(px(6.))
             .child(self.follow_row(t, follow, s.model.playing, any_misheard, cx));
         let find_bar = ui.find.open.then(|| self.audio_find_bar(t, &hits, cx));
+        let word_bar = self.picked(s).map(|p| self.word_cut_bar(t, &p, cx));
         let cursor_row = ui.word_cursor.map(|p| p.row);
         let list_rows: Vec<AnyElement> = rows
             .iter()
@@ -327,6 +333,29 @@ impl RecordingEditor {
                         })
                         .collect();
                     let cursor = (cursor_row == Some(ri)).then(|| ui.word_cursor.map(|p| p.span));
+                    let selected: Vec<usize> = ui
+                        .word_sel
+                        .map(|w| {
+                            (0..tt.spans.len())
+                                .filter(|&sp| w.has(WordPos { row: ri, span: sp }))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let struck: Vec<usize> = tt
+                        .spans
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, sp)| {
+                            wc::is_cut(
+                                &wc::Timed {
+                                    start: sp.start,
+                                    end: sp.end,
+                                },
+                                &s.model.list.cuts,
+                            )
+                        })
+                        .map(|(i, _)| i)
+                        .collect();
                     self.turn_row(
                         t,
                         s,
@@ -335,6 +364,8 @@ impl RecordingEditor {
                             live,
                             marks: &marks,
                             cursor: cursor.flatten(),
+                            selected,
+                            struck,
                         },
                         turn,
                         tt,
@@ -403,9 +434,55 @@ impl RecordingEditor {
             .child(header)
             .child(follow_row)
             .children(find_bar)
+            .children(word_bar)
             .children(regen_panel.is_some().then(|| self.regen_notice(t)))
             .children(regen_panel)
             .child(list)
+            .into_any_element()
+    }
+
+    /// AU-9: the bar over the list while words are selected: how many, Cut, Restore, Clear.
+    fn word_cut_bar(&self, t: &Theme, p: &wc::Picked, cx: &mut Context<Self>) -> AnyElement {
+        let tx = wc::bar_texts(p);
+        let cut = small_button_with_icon(t, "re-words-cut", &tx.cut, Some("scissors"))
+            .aria_label(SharedString::from(tr!(
+                "Cut the selected words from the audio"
+            )))
+            .when(!p.can_cut(), |d| d.opacity(0.45))
+            .on_click(cx.listener(|this, _, _, cx| this.words_cut(cx)));
+        let restore =
+            small_button_with_icon(t, "re-words-restore", &tx.restore, Some("archive-restore"))
+                .aria_label(SharedString::from(tr!("Bring the cut words back")))
+                .on_click(cx.listener(|this, _, _, cx| this.words_restore(cx)));
+        let clear = small_button_with_icon(t, "re-words-clear", &tx.clear, None)
+            .on_click(cx.listener(|this, _, _, cx| this.words_clear(cx)));
+        div()
+            .id("re-words-bar")
+            .role(Role::Group)
+            .aria_label(SharedString::from(tx.summary.clone()))
+            .flex_none()
+            .mx(px(24.))
+            .mb(px(6.))
+            .px(px(12.))
+            .py(px(8.))
+            .rounded(px(10.))
+            .border_1()
+            .border_color(rgba_of(t.warning.with_alpha(60)))
+            .bg(rgba_of(t.warning.with_alpha(14)))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.))
+                    .text_size(px(13.))
+                    .child(SharedString::from(tx.summary)),
+            )
+            .child(cut)
+            .children(p.can_restore().then_some(restore))
+            .child(clear)
             .into_any_element()
     }
 
@@ -839,6 +916,8 @@ impl RecordingEditor {
             live,
             marks,
             cursor,
+            selected,
+            struck,
         } = c;
         let who = turn.speaker.map(|id| (id, s.voice.name_of(id)));
         let colour = turn.speaker.map_or(t.mist, |id| s.voice.colour_of(id));
@@ -999,11 +1078,51 @@ impl RecordingEditor {
             })
             .into_iter()
             .collect();
+        // AU-9: words to cut get the accent background, cut words are struck through and dim.
+        let picked_marks: Vec<(std::ops::Range<usize>, HighlightStyle)> = selected
+            .iter()
+            .filter_map(|&i| tt.spans.get(i))
+            .map(|sp| {
+                (
+                    sp.range.clone(),
+                    HighlightStyle {
+                        background_color: Some(hsla(t.warning.with_alpha(70))),
+                        ..Default::default()
+                    },
+                )
+            })
+            .collect();
+        let struck_marks: Vec<(std::ops::Range<usize>, HighlightStyle)> = struck
+            .iter()
+            .filter_map(|&i| tt.spans.get(i))
+            .map(|sp| {
+                (
+                    sp.range.clone(),
+                    HighlightStyle {
+                        color: Some(hsla(t.faint)),
+                        strikethrough: Some(gpui::StrikethroughStyle {
+                            thickness: px(1.5),
+                            color: Some(hsla(t.faint)),
+                        }),
+                        ..Default::default()
+                    },
+                )
+            })
+            .collect();
         let mut styled = StyledText::new(SharedString::from(tt.text.clone()));
-        if !(shaded.is_empty() && dotted.is_empty() && found.is_empty() && cursor_mark.is_empty()) {
+        if !(shaded.is_empty()
+            && dotted.is_empty()
+            && found.is_empty()
+            && cursor_mark.is_empty()
+            && picked_marks.is_empty()
+            && struck_marks.is_empty())
+        {
             styled = styled.with_highlights(gpui::combine_highlights(
-                gpui::combine_highlights(shaded, dotted),
-                gpui::combine_highlights(found, cursor_mark),
+                gpui::combine_highlights(
+                    gpui::combine_highlights(shaded, dotted),
+                    gpui::combine_highlights(found, cursor_mark),
+                ),
+                gpui::combine_highlights(struck_marks, picked_marks),
             ));
         }
         let ranges: Vec<std::ops::Range<usize>> =
@@ -1019,6 +1138,12 @@ impl RecordingEditor {
                     .position(|s| s.range == *r && tools::is_misheard(s.confidence))
             })
             .collect();
+        // For each click target: the word (index in `spans`) under it, if any.
+        let word_of_click: Vec<Option<usize>> = tt
+            .clicks
+            .iter()
+            .map(|(r, _)| tt.spans.iter().position(|s| s.range == *r))
+            .collect();
         let entity = cx.entity();
         let paragraph =
             InteractiveText::new(SharedString::from(format!("re-turn-text-{row}")), styled)
@@ -1027,6 +1152,14 @@ impl RecordingEditor {
                         return;
                     };
                     let span = misheard_at.get(ix).copied().flatten();
+                    // AU-9: Shift+click selects words to cut instead of playing.
+                    if window.modifiers().shift {
+                        let word = word_of_click.get(ix).copied().flatten();
+                        if let Some(word) = word {
+                            entity.update(cx, |this, cx| this.word_pick(row, word, cx));
+                            return;
+                        }
+                    }
                     entity.update(cx, |this, cx| match span {
                         Some(span) => {
                             this.misheard_open(row, span, cx);
