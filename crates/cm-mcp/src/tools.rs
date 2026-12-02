@@ -1963,6 +1963,27 @@ fn ai_tools() -> Vec<ToolSpec> {
                 "required": ["capture_id", "matches", "replacements", "lines_touched", "changed"] }),
         ),
         ai_tool(
+            "cut_transcript_words",
+            Tier::Free,
+            true,
+            "AU-9",
+            "Edit by transcript: cut the words of a recording that start from `from` to `to` (the start time of the first and of the last word, session time: seconds or \"t:<ticks>\"; the times `get_transcript` returns) out of the audio, as one `cut_segments` edit. The cut starts up to 40 ms before the first word and ends up to 120 ms after the last one, never more than half the gap to a word that stays, so neighbouring words are not clipped. The transcript and the caption lines are not changed (the cut words are skipped on playback and in every export). One undo step, tagged with the caller (`undo` brings the audio back; `restore_segments` restores a part). `invalid_input` when `to` is before `from` or no word starts in the range; words already cut give `changed: false`. The answer carries the new edit list (`edits`) like `cut_segments`.",
+            json!({ "from": time("The start of the first word to cut"),
+                    "to": time("The start of the last word to cut (the same as `from` for one word)") }),
+            &["from", "to"],
+            json!({ "type": "object", "properties": {
+                "capture_id": { "type": "string" },
+                "words": { "type": "integer", "description": "Words whose start is in the range." },
+                "removed_s": { "type": "number", "description": "Seconds the cut removes." },
+                "range": { "type": "array", "items": { "type": "integer" }, "description": "The cut as [start, end] ticks (120000 per second)." },
+                "changed": { "type": "boolean" },
+                "revision": { "type": ["integer", "null"] }, "action": { "type": "string" }, "by": { "type": ["string", "null"] },
+                "duration_s": { "type": "number" },
+                "edits": { "type": "object", "description": "The edit list after the cut, as `cut_segments` returns it." },
+                "can_undo": { "type": "boolean" }, "can_redo": { "type": "boolean" } },
+                "required": ["capture_id", "words", "removed_s", "range", "changed", "edits"] }),
+        ),
+        ai_tool(
             "replace_in_transcript",
             Tier::Free,
             true,
@@ -2291,6 +2312,7 @@ fn with_capture_input(mut t: ToolSpec) -> ToolSpec {
             | "set_captions"
             | "replace_in_captions"
             | "fix_transcript_words"
+            | "cut_transcript_words"
             | "replace_in_transcript"
             | "suggest_title"
             | "export_captions"

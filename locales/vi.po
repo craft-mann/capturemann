@@ -12452,6 +12452,10 @@ msgstr "Sửa cả {n} chỗ"
 msgid "Fix misheard words in a transcript"
 msgstr "Sửa các từ nhận dạng sai trong bản chép lời"
 
+# Draft (0.3.9, Claude, edit by transcript): owner review required
+msgid "Cut words from a transcript"
+msgstr "Cắt các từ khỏi bản chép lời"
+
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
 msgid "Fix this one"
 msgstr "Sửa chỗ này"

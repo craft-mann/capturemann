@@ -179,6 +179,10 @@ fn samples() -> Vec<(&'static str, Value)> {
             json!({"capture_id": "rec_1", "word": "Bemeto", "replacement": "Altus", "at": 2.5}),
         ),
         (
+            "cut_transcript_words",
+            json!({"capture_id": "rec_1", "from": 2.5, "to": "t:360000"}),
+        ),
+        (
             "replace_in_transcript",
             json!({"capture_id": "rec_1", "find": "a", "replace": "b", "occurrence": 1}),
         ),

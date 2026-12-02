@@ -481,6 +481,30 @@ async fn ai_1_captions_options_set_the_switches() {
     }
 }
 
+/// AU-9: `ai captions cut` cuts the words that start in a range out of the audio (one undo step).
+#[tokio::test]
+async fn au_9_captions_cut_cuts_words_and_checks_input() {
+    let r = rig(FakeAi::new().with_small_installed(), Decision::Approve);
+    let id = recording_in(&r).await;
+    let o = cli(&r, &["ai", "transcribe", &id, "--wait"]).await;
+    assert_eq!(o.code, 0, "{}{}", o.out, o.err);
+
+    let args = ["ai", "captions", "cut", id.as_str()];
+    let run_cut = |from: &'static str, to: &'static str| {
+        let mut a = args.to_vec();
+        a.extend(["--from", from, "--to", to]);
+        a
+    };
+    let o = cli(&r, &run_cut("1", "t:120000")).await;
+    assert_eq!(o.code, 0, "{}{}", o.out, o.err);
+    assert!(o.out.contains("Cut 1 words"), "{}", o.out);
+    let again = cli(&r, &run_cut("1", "1")).await;
+    assert_eq!(again.code, 0, "{}{}", again.out, again.err);
+    assert!(again.out.contains("cut already"), "{}", again.out);
+    assert_ne!(cli(&r, &run_cut("50", "51")).await.code, 0);
+    assert_ne!(cli(&r, &run_cut("soon", "1")).await.code, 0);
+}
+
 /// AI-6a: `ai captions replace` runs `replace_in_captions` (flags or a JSON file), says what it
 /// did, says when nothing matched, and rejects a call without a pair (exit 2).
 #[tokio::test]

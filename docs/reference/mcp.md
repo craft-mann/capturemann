@@ -1,6 +1,6 @@
 # CaptureMann MCP reference
 
-CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 93 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, and `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
+CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 94 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8, and `cut_transcript_words`, added for 0.3.9), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
 
 Wording: nothing here is "verified" in the sense of the repository's `verification/` reports. The examples marked as run were run against a headless daemon with an empty library in a throw-away folder; the rest are calls shown for their shape only.
 
@@ -160,7 +160,7 @@ Prompts (`prompts/list`, `prompts/get`): text templates that name the real tools
 
 ## Tool index
 
-The server lists 93 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
+The server lists 94 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
 
 | Tool | Area | Tier | Policy | Read-only | CLI | Preview |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -228,6 +228,7 @@ The server lists 93 tools. Tier: F = Free, C = Confirm. Policy as in the table a
 | [`set_captions`](#set_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions set` |  |
 | [`replace_in_captions`](#replace_in_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions replace` |  |
 | [`fix_transcript_words`](#fix_transcript_words) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions fix` |  |
+| [`cut_transcript_words`](#cut_transcript_words) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions cut` |  |
 | [`replace_in_transcript`](#replace_in_transcript) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions find-replace` |  |
 | [`suggest_title`](#suggest_title) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai suggest title` |  |
 | [`set_caption_options`](#set_caption_options) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions options` |  |
@@ -1800,6 +1801,30 @@ Errors: `user_declined`, `not_found`, `invalid_input` (a result over 2 rows of 4
 
 ```json
 {"name": "fix_transcript_words", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46", "word": "Bemeto", "replacement": "Altus", "at": 134.2}}
+```
+
+#### `cut_transcript_words`
+
+Edit by transcript: cuts the words of a recording that start from `from` to `to` (the start time of the first and of the last word, as `get_transcript` returns them) out of the audio, as one `cut_segments` edit. The cut starts up to 40 ms before the first word and ends up to 120 ms after the last one, never more than half the gap to a word that stays. The transcript and the caption lines are not changed; the cut words are skipped on playback and in every export.
+
+- **Tier:** Free, changes something: runs at once; the user can set it to Ask first.
+- **Read-only:** no
+- **CLI:** `capturemann ai captions cut`
+- **Spec:** AU-9
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `from` | number or string | yes |  | The start of the first word to cut (seconds or `t:<ticks>`). |
+| `to` | number or string | yes |  | The start of the last word to cut (the same as `from` for one word). |
+| `capture_id` | string | yes |  | Capture id, e.g. from capture_screenshot or list_library. (min length 1) |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `capture_id`, `words`, `removed_s`, `range` (the cut as `[start, end]` ticks), `changed`, `revision`, `action`, `by`, `duration_s`, `edits` (the edit list after the cut, as `cut_segments` returns it), `can_undo`, `can_redo`. Words that are cut already give `changed: false` and no revision. One undo step, tagged with the caller.
+
+Errors: `user_declined`, `not_found`, `invalid_input` (`to` before `from`, or no word starts in the range) (plus the common errors above).
+
+```json
+{"name": "cut_transcript_words", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46", "from": 134.2, "to": 136.9}}
 ```
 
 #### `replace_in_transcript`

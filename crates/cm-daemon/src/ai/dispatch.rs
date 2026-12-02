@@ -401,6 +401,11 @@ impl Inner {
                 self.edit_transcript_words(actor, capture_id, language, spec)
                     .await
             }
+            AiOp::CutTranscriptWords {
+                capture_id,
+                from,
+                to,
+            } => self.cut_transcript_words(actor, capture_id, from, to).await,
             AiOp::ReplaceInTranscript {
                 capture_id,
                 find,

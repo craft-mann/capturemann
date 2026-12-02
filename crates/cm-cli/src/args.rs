@@ -600,6 +600,19 @@ pub enum CaptionsCmd {
         #[arg(long, value_name = "LANG")]
         language: Option<String>,
     },
+    /// Cut words out of the audio (`cut_transcript_words`): the words that start from `--from`
+    /// to `--to` (the start of the first and of the last word, seconds or `t:<ticks>`) are cut as
+    /// one `cut_segments` step. The transcript is not changed. One undo step.
+    Cut {
+        /// Capture id of a recording with a transcript.
+        id: String,
+        /// Start of the first word to cut (seconds or `t:<ticks>`).
+        #[arg(long, value_name = "TIME")]
+        from: String,
+        /// Start of the last word to cut (seconds or `t:<ticks>`).
+        #[arg(long, value_name = "TIME")]
+        to: String,
+    },
     /// Find and replace in the caption lines, all matches or only one
     /// (`replace_in_transcript`): `--occurrence N` is the match to replace, counted from 1 over
     /// all lines (the editor's `k of N`); without it every match is replaced. One undo step.

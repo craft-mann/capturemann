@@ -14,6 +14,7 @@
 //! | `get_transcript { capture_id }` | Free | the transcript and the caption lines |
 //! | `set_captions { capture_id, lines }` | Free | edited caption lines: one revision, one undo step |
 //! | `replace_in_captions { capture_id, replacements }` | Free | find and replace over the caption lines (AI-6a): one revision, one undo step |
+//! | `cut_transcript_words { capture_id, from, to }` | Free | AU-9: cut the words that start from `from` to `to` out of the audio (one `cut_segments` revision, one undo step) |
 //! | `fix_transcript_words { capture_id, word, replacement, at? }`, `replace_in_transcript { capture_id, find, replace, occurrence? }` | Free | AU-7: fix one occurrence of a word (by its time) or all of them, or find and replace with one match or all; one revision, one undo step |
 //! | `suggest_title { capture_id }` | Free (read-only) | AU-8: a title from the transcript made by the built-in text model; nothing is renamed |
 //! | `export_captions { capture_id, format }` | Free | SRT or VTT in `exports/`, mapped through the edit list |
@@ -124,6 +125,7 @@ pub const AI_METHODS: &[&str] = &[
     "set_captions",
     "replace_in_captions",
     "fix_transcript_words",
+    "cut_transcript_words",
     "replace_in_transcript",
     "suggest_title",
     "export_captions",

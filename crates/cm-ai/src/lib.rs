@@ -70,4 +70,5 @@ pub mod transcribe;
 pub mod translate;
 pub mod vad;
 pub mod whisper;
+pub mod word_cut;
 pub mod wordtimes;

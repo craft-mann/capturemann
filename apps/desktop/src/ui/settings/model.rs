@@ -409,6 +409,7 @@ pub(crate) fn tool_title(name: &str) -> String {
         "set_captions" => tr!("Edit captions"),
         "replace_in_captions" => tr!("Replace text in captions"),
         "fix_transcript_words" => tr!("Fix misheard words in a transcript"),
+        "cut_transcript_words" => tr!("Cut words from a transcript"),
         "replace_in_transcript" => tr!("Find and replace in a transcript"),
         "suggest_title" => tr!("Suggest a title from a transcript"),
         "set_caption_options" => tr!("Show or hide captions"),

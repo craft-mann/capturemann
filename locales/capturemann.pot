@@ -1716,6 +1716,9 @@ msgstr ""
 msgid "Cut the selection"
 msgstr ""
 
+msgid "Cut words from a transcript"
+msgstr ""
+
 msgid "Cuts ({n})"
 msgid_plural "Cuts ({n})"
 msgstr[0] ""

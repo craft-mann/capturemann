@@ -73,6 +73,30 @@ impl EditCount {
     }
 }
 
+/// What `cut_transcript_words` answered (AU-9).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WordCutAnswer {
+    /// Words whose start was in the range.
+    pub words: usize,
+    /// Seconds the cut removes.
+    pub removed_s: f64,
+    /// `false` when those words were cut already.
+    pub changed: bool,
+    /// The whole answer, which carries `edits`, `can_undo` and `can_redo` like `cut_segments`.
+    pub answer: Value,
+}
+
+impl WordCutAnswer {
+    pub fn from_json(v: &Value) -> WordCutAnswer {
+        WordCutAnswer {
+            words: v["words"].as_u64().unwrap_or(0) as usize,
+            removed_s: v["removed_s"].as_f64().unwrap_or(0.0),
+            changed: v["changed"] == Value::Bool(true),
+            answer: v.clone(),
+        }
+    }
+}
+
 /// One JSON-RPC style call: the method name and its params, the result object.
 /// Whether a `get_transcript` answer is the first part of a running transcription.
 fn is_partial(answer: &Value) -> bool {
@@ -589,6 +613,22 @@ impl AiClient {
         Ok(EditCount::from_json(&v))
     }
 
+    /// `cut_transcript_words` (AU-9): cuts the words that start from `from` to `to` out of the
+    /// audio, one undo step. The answer carries the new edit list.
+    pub async fn cut_transcript_words(
+        &self,
+        capture_id: &str,
+        from: cm_core::MediaTime,
+        to: cm_core::MediaTime,
+    ) -> Result<WordCutAnswer, AiError> {
+        // Ticks go as `"t:<ticks>"`: a plain number would be read as seconds.
+        let p = json!({ "capture_id": capture_id,
+                        "from": format!("t:{}", from.ticks()),
+                        "to": format!("t:{}", to.ticks()) });
+        let v = self.transport.call("cut_transcript_words", p).await?;
+        Ok(WordCutAnswer::from_json(&v))
+    }
+
     /// `replace_in_transcript` (AU-7): `occurrence` (1-based) replaces one match, `None` all.
     #[allow(clippy::too_many_arguments)]
     pub async fn replace_in_transcript(
@@ -979,6 +1019,30 @@ mod tests {
         assert_eq!(
             run(AiClient::new(ScriptedTransport::new()).job_state("x")),
             None
+        );
+    }
+
+    /// AU-9: the cut sends its times as ticks and hands the whole answer back.
+    #[test]
+    fn cut_transcript_words_sends_ticks_and_returns_the_answer() {
+        let t = ScriptedTransport::new();
+        t.answer(
+            "cut_transcript_words",
+            Ok(json!({"words": 2, "removed_s": 0.5, "changed": true,
+                      "edits": {"cuts": []}, "can_undo": true, "can_redo": false})),
+        );
+        let c = AiClient::new(t.clone());
+        let (a, b) = (
+            cm_core::MediaTime::from_ticks(120_000),
+            cm_core::MediaTime::from_ticks(240_000),
+        );
+        let n = run(c.cut_transcript_words("rec_1", a, b)).unwrap();
+        assert_eq!((n.words, n.changed), (2, true));
+        assert!((n.removed_s - 0.5).abs() < 1e-9);
+        assert_eq!(n.answer["can_undo"], true);
+        assert_eq!(
+            t.calls_of("cut_transcript_words"),
+            vec![json!({"capture_id": "rec_1", "from": "t:120000", "to": "t:240000"})]
         );
     }
 
