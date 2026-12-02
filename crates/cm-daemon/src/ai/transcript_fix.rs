@@ -353,6 +353,98 @@ impl Inner {
         Ok(out)
     }
 
+    /// `cut_transcript_words` (AU-9): cuts the words that start from `from` to `to` out of the
+    /// recording as one `cut_segments` revision (one undo step). The answer carries the edit list
+    /// and the undo flags like `cut_segments`, also when nothing changed (the words were cut
+    /// already).
+    pub(super) async fn cut_transcript_words(
+        &self,
+        actor: &Actor,
+        capture_id: String,
+        from: MediaTime,
+        to: MediaTime,
+    ) -> Result<Value, DaemonError> {
+        let _serial = self.capture_locks.lock(&capture_id).await;
+        let (library, this, now, by) = (
+            self.library.clone(),
+            self.library_view(),
+            self.clock.now(),
+            actor.clone(),
+        );
+        let id = capture_id.clone();
+        let out = blocking(move || {
+            let mut lib = lock_library(&library);
+            let rec = lib.get(&id)?;
+            if !rec.kind.is_recording() {
+                return Err(CmError::invalid_input(format!(
+                    "`{id}` is a screenshot; only recordings have words to cut"
+                )));
+            }
+            let dir = lib.bundle_path(&rec);
+            this.ensure_idle(&rec, &dir, "edit")?;
+            let transcript: Transcript = std::fs::read_to_string(dir.join(TRANSCRIPT_FILE))
+                .ok()
+                .and_then(|t| serde_json::from_str(&t).ok())
+                .ok_or_else(|| {
+                    super::no_transcript_error(
+                        &dir,
+                        &id,
+                        format!("`{id}` has no transcript yet; run `transcribe` first"),
+                    )
+                })?;
+            let manifest = cm_library::read_manifest(&dir)?;
+            let end = cm_library::rec_edit::session_end(&manifest);
+            let cut = cm_ai::word_cut::word_cut_span(&transcript.words, from, to, end).ok_or_else(
+                || {
+                    CmError::invalid_input(format!(
+                        "no word of `{id}` starts between {:.2} s and {:.2} s",
+                        from.as_secs_f64(),
+                        to.as_secs_f64()
+                    ))
+                },
+            )?;
+            let before = cm_library::rec_edit::load_edits(&manifest);
+            let range = json!([cut.span.from.ticks(), cut.span.to.ticks()]);
+            let removed_s = (cut.span.to - cut.span.from).as_secs_f64();
+            // Cut already (the whole span is inside a cut): nothing to write.
+            let already = before
+                .cut(&[cut.span])
+                .map(|l| l == before)
+                .unwrap_or(false);
+            if already {
+                let (can_undo, can_redo) = cm_library::rec_edit::history_flags(&manifest);
+                return Ok(json!({
+                    "capture_id": id, "words": cut.words, "removed_s": removed_s,
+                    "range": range, "changed": false, "revision": Value::Null,
+                    "by": Value::Null, "edits": before.to_json(),
+                    "can_undo": can_undo, "can_redo": can_redo,
+                }));
+            }
+            let span = cut.span;
+            let out = cm_library::rec_edit::apply_edit(&dir, "cut_segments", by, now, |l, _| {
+                l.cut(&[span])
+            })?;
+            lib.index_dir(&dir)?;
+            Ok(json!({
+                "capture_id": id, "words": cut.words, "removed_s": removed_s,
+                "range": range, "changed": true, "revision": out.revision.rev,
+                "action": out.revision.action, "by": out.revision.by,
+                "duration": out.duration.ticks(), "duration_s": out.duration.as_secs_f64(),
+                "edits": out.edits.to_json(),
+                "can_undo": out.can_undo, "can_redo": out.can_redo,
+            }))
+        })
+        .await?;
+        if out["changed"] == json!(true) {
+            self.events.publish(
+                events::CAPTURE_REVISED,
+                json!({ "capture_id": capture_id, "revision": out["revision"],
+                        "action": out["action"], "by": out["by"] }),
+            );
+        }
+        Ok(out)
+    }
+
     /// `suggest_title`: a title for the recording from its transcript, made by the built-in text
     /// model on this computer. Changes nothing. Provider `none` (or a model that is not
     /// downloaded) answers `invalid_input` with `data.reason = "no_text_model"`; a recording with

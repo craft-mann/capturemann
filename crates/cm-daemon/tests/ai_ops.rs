@@ -121,6 +121,7 @@ async fn call(r: &Rig, who: Actor, method: &str, mut p: Value) -> Result<Value, 
             | "set_captions"
             | "replace_in_captions"
             | "fix_transcript_words"
+            | "cut_transcript_words"
             | "replace_in_transcript"
             | "set_caption_options"
             | "export_captions"
@@ -1945,4 +1946,79 @@ async fn ai_1_a_stale_partial_transcript_is_ignored_and_removed() {
     let e = user(&r, "get_transcript", json!({})).await.unwrap_err();
     assert_eq!(code(&e), ErrorCode::NotFound);
     assert!(!partial_path(&r).exists());
+}
+
+/// AU-9: `cut_transcript_words` cuts the words that start from `from` to `to` as one
+/// `cut_segments` revision tagged with the caller; the answer carries the edit list and the undo
+/// flags; the same request id and a repeat of the same cut change nothing more; one undo restores
+/// the audio; a range with no word or a backwards range is `invalid_input`.
+#[tokio::test]
+async fn au_9_cut_transcript_words() {
+    let r = rig(FakeAi::new().with_small_installed(), Decision::Approve).await;
+    r.ai.set_words(six_words("Drive"));
+    let t = user(&r, "transcribe", json!({})).await.unwrap();
+    job_done(&r, t["job_id"].as_str().unwrap()).await;
+    let revisions = |r: &Rig| manifest(&r.dir)["revisions"].as_array().unwrap().len();
+    let before = revisions(&r);
+
+    // "Logo" (1.5 s to 1.7 s) with half the 0.1 s gaps either side, at most 40 ms and 120 ms.
+    let p = json!({"from": 1.5, "to": 1.5, "request_id": "cut1"});
+    let one = call(&r, agent("claude"), "cut_transcript_words", p.clone())
+        .await
+        .unwrap();
+    assert_eq!(one["changed"], true, "{one}");
+    assert_eq!(one["words"], 1);
+    assert_eq!(one["by"], "agent:claude");
+    assert_eq!(one["action"], "cut_segments");
+    assert_eq!(one["can_undo"], true);
+    assert_eq!(one["range"], json!([120 * 1460, 120 * 1750]));
+    assert_eq!(
+        one["edits"]["cuts"].as_array().map(Vec::len),
+        Some(1),
+        "{one}"
+    );
+    assert!((one["removed_s"].as_f64().unwrap() - 0.29).abs() < 1e-6);
+    assert_eq!(revisions(&r), before + 1);
+    // The same request id: nothing more.
+    let again = call(&r, agent("claude"), "cut_transcript_words", p)
+        .await
+        .unwrap();
+    assert_eq!(again["revision"], one["revision"]);
+    assert_eq!(revisions(&r), before + 1);
+    // The same words again without a request id: already cut, nothing written, edits still given.
+    let twice = user(
+        &r,
+        "cut_transcript_words",
+        json!({"from": 1.5, "to": "t:180000"}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(twice["changed"], false);
+    assert_eq!(twice["edits"], one["edits"]);
+    assert_eq!(twice["can_undo"], true);
+    assert_eq!(revisions(&r), before + 1);
+    // One undo step brings the audio back.
+    let undone = user(&r, "undo", json!({})).await.unwrap();
+    assert_eq!(
+        undone["edits"]["cuts"].as_array().map(Vec::len),
+        Some(0),
+        "{undone}"
+    );
+    // A run of words is one cut and one revision.
+    let run = user(&r, "cut_transcript_words", json!({"from": 2.4, "to": 2.8}))
+        .await
+        .unwrap();
+    assert_eq!(run["words"], 3);
+    assert_eq!(run["by"], "user");
+    // Input checks.
+    for bad in [
+        json!({"from": 2.0, "to": 2.2}),
+        json!({"from": 2.0, "to": 1.0}),
+        json!({"from": 1.0}),
+        json!({"to": 1.0}),
+        json!({"from": 1.0, "to": 1.0, "extra": 1}),
+    ] {
+        let e = user(&r, "cut_transcript_words", bad).await.unwrap_err();
+        assert_eq!(code(&e), ErrorCode::InvalidInput);
+    }
 }

@@ -147,6 +147,7 @@ pub const ACTIONS: &[ActionSpec] = &[
     // AU-7: fix a misheard word (one place or all) and find and replace with one match or all;
     // the same kind of edit as `set_captions`: Free, one undo step.
     spec("fix_transcript_words", Tier::Free, true),
+    spec("cut_transcript_words", Tier::Free, true),
     spec("replace_in_transcript", Tier::Free, true),
     // AU-8: a title suggested by the built-in text model from the transcript. It only reads;
     // `rename_capture` applies it.

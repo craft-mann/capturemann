@@ -171,6 +171,9 @@ pub(super) async fn ai(cx: &mut Ctx<'_>, cmd: AiCmd) -> Result<(), CliError> {
                 },
         } => captions_fix(cx, id, word, to, at, language).await,
         AiCmd::Captions {
+            cmd: CaptionsCmd::Cut { id, from, to },
+        } => captions_cut(cx, id, from, to).await,
+        AiCmd::Captions {
             cmd:
                 CaptionsCmd::FindReplace {
                     id,
@@ -1333,6 +1336,33 @@ fn fix_summary(r: &Value) -> String {
         plain(&r["matches"]),
         plain(&r["revision"]),
     )
+}
+
+/// `ai captions cut`: `cut_transcript_words`.
+async fn captions_cut(
+    cx: &mut Ctx<'_>,
+    id: String,
+    from: String,
+    to: String,
+) -> Result<(), CliError> {
+    let p =
+        json!({ "capture_id": id, "from": time_arg("from", &from)?, "to": time_arg("to", &to)? });
+    let params = cx.mutating(p, "");
+    let mut c = cx.client().await?;
+    let r = c.call("cut_transcript_words", params).await?;
+    cx.emit(&r, |r| {
+        let id = plain(&r["capture_id"]);
+        if r["changed"] != json!(true) {
+            return format!("Nothing changed in {id}: those words are cut already");
+        }
+        format!(
+            "Cut {} words ({} s) out of {id} (revision {})\n  undo with `capturemann undo {id}`",
+            plain(&r["words"]),
+            plain(&r["removed_s"]),
+            plain(&r["revision"]),
+        )
+    });
+    Ok(())
 }
 
 /// `ai captions fix`: `fix_transcript_words`.

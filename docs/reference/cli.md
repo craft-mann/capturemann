@@ -1,6 +1,6 @@
 # CaptureMann command-line reference
 
-`capturemann` is the command-line client of CaptureMann (110 commands and subcommands: the 105 of version 0.3.4, `presets`, `presets list`, added for 0.3.6, and `ai captions fix`, `ai captions find-replace`, `ai suggest title`, added for 0.3.8, listed below in the order of `capturemann --help`). It was written from the built binary (`--help` of every command) and the source of the 0.3.4 build. The same actions are available to AI agents as MCP tools; see [mcp.md](mcp.md) and the machine-readable [tools.json](tools.json). How these files were made: [README.md](README.md).
+`capturemann` is the command-line client of CaptureMann (111 commands and subcommands: the 105 of version 0.3.4, `presets`, `presets list`, added for 0.3.6, `ai captions fix`, `ai captions find-replace`, `ai suggest title`, added for 0.3.8, and `ai captions cut`, added for 0.3.9, listed below in the order of `capturemann --help`). It was written from the built binary (`--help` of every command) and the source of the 0.3.4 build. The same actions are available to AI agents as MCP tools; see [mcp.md](mcp.md) and the machine-readable [tools.json](tools.json). How these files were made: [README.md](README.md).
 
 Wording: nothing here is "verified" in the sense of the repository's `verification/` reports. Outputs shown under a command were produced by running that command against a headless `cm-daemon` with an empty throw-away library (one small picture imported); commands that record, capture the screen, need a speech or text model, a recording, or an account were not run, and their examples are marked as such. **Long Shot** (`capture screenshot --long`) and **Click Guide** (`guide ...`) are Preview features: they may still change.
 
@@ -2743,6 +2743,7 @@ Subcommands:
 - `capturemann ai captions set`: Replace the caption lines from a JSON file, `-` for stdin: an array of `{ "start": 1.5, "end": 3, "text": "..." }` (seconds or `t:<ticks>`; at most 2 rows of 42 characters and 7 s per line). One undo...
 - `capturemann ai captions replace`: Find and replace text across all caption lines (`replace_in_captions`): the same matching as the editor's find (Unicode, Vietnamese diacritics exact, NFC and NFD equal). Give `--find` and...
 - `capturemann ai captions fix`: Fix a misheard word in the caption lines (`fix_transcript_words`): with `--at` only the occurrence that starts at that time, else every whole-word occurrence (case-insensitive)...
+- `capturemann ai captions cut`: Cut words out of the audio (`cut_transcript_words`): the words that start from `--from` to `--to` are cut as one `cut_segments` step.
 - `capturemann ai captions find-replace`: Find and replace in the caption lines, all matches or only one (`replace_in_transcript`): `--occurrence N` is the match to replace, counted from 1 over all lines...
 - `capturemann ai captions options`: Show or hide the captions on the video, and choose whether exports burn them in by default (`set_caption_options`). Give at least one option. One undo step
 
@@ -2878,6 +2879,32 @@ Not run here (syntax only):
 
 ```sh
 capturemann ai captions fix rec_06GYEVMCKZSRHR46 --word Bemeto --to Altus --at 134.2
+```
+
+#### `capturemann ai captions cut`
+
+Cut words out of the audio (`cut_transcript_words`): the words that start from `--from` to `--to` (the start of the first and of the last word, seconds or `t:<ticks>`) are cut as one `cut_segments` step. The transcript is not changed. One undo step.
+
+- **MCP tool:** `cut_transcript_words`, Free, can be set to Ask first
+- **Asks on screen:** No, unless the user set the tool to Ask first in Settings > Agents & CLI.
+
+Synopsis:
+
+```text
+capturemann ai captions cut --from <TIME> --to <TIME> <ID>
+```
+
+Options (plus the [global flags](#global-flags)):
+
+| Flag | Value | Allowed values | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--from` | `<TIME>` |  |  | Start of the first word to cut (seconds or `t:<ticks>`) |
+| `--to` | `<TIME>` |  |  | Start of the last word to cut (seconds or `t:<ticks>`) |
+
+Not run here (syntax only):
+
+```sh
+capturemann ai captions cut rec_06GYEVMCKZSRHR46 --from 134.2 --to 136.9
 ```
 
 #### `capturemann ai captions find-replace`

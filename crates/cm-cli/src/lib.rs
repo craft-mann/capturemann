@@ -108,6 +108,7 @@ pub const CLI_COMMANDS: &[(&str, Option<&str>)] = &[
     ("set_captions", Some("ai captions set")),
     ("replace_in_captions", Some("ai captions replace")),
     ("fix_transcript_words", Some("ai captions fix")),
+    ("cut_transcript_words", Some("ai captions cut")),
     ("replace_in_transcript", Some("ai captions find-replace")),
     ("suggest_title", Some("ai suggest title")),
     ("set_caption_options", Some("ai captions options")),

@@ -68,6 +68,12 @@ pub enum AiOp {
         at: Option<cm_core::MediaTime>,
         language: Option<String>,
     },
+    /// AU-9: cut the words that start from `from` to `to` out of the recording.
+    CutTranscriptWords {
+        capture_id: String,
+        from: cm_core::MediaTime,
+        to: cm_core::MediaTime,
+    },
     /// AU-7: find and replace in the caption lines, all matches or the one with this number.
     ReplaceInTranscript {
         capture_id: String,
@@ -186,6 +192,7 @@ impl AiOp {
             AiOp::SetCaptions { .. } => "set_captions",
             AiOp::ReplaceInCaptions { .. } => "replace_in_captions",
             AiOp::FixTranscriptWords { .. } => "fix_transcript_words",
+            AiOp::CutTranscriptWords { .. } => "cut_transcript_words",
             AiOp::ReplaceInTranscript { .. } => "replace_in_transcript",
             AiOp::SuggestTitle { .. } => "suggest_title",
             AiOp::ExportCaptions { .. } => "export_captions",
@@ -215,6 +222,7 @@ impl AiOp {
             | AiOp::SetCaptions { capture_id, .. }
             | AiOp::ReplaceInCaptions { capture_id, .. }
             | AiOp::FixTranscriptWords { capture_id, .. }
+            | AiOp::CutTranscriptWords { capture_id, .. }
             | AiOp::ReplaceInTranscript { capture_id, .. }
             | AiOp::SuggestTitle { capture_id, .. }
             | AiOp::ExportCaptions { capture_id, .. }
@@ -338,6 +346,15 @@ impl AiParams {
                     o.insert("at".into(), json!(format!("t:{}", at.ticks())));
                 }
                 insert_language(&mut o, language);
+            }
+            AiOp::CutTranscriptWords {
+                capture_id,
+                from,
+                to,
+            } => {
+                o.insert("capture_id".into(), json!(capture_id));
+                o.insert("from".into(), json!(format!("t:{}", from.ticks())));
+                o.insert("to".into(), json!(format!("t:{}", to.ticks())));
             }
             AiOp::ReplaceInTranscript {
                 capture_id,
@@ -580,6 +597,9 @@ pub(crate) fn summary(p: &AiParams) -> String {
                 "everywhere"
             }
         ),
+        AiOp::CutTranscriptWords { capture_id, .. } => {
+            format!("Cut words out of the audio of {capture_id}")
+        }
         AiOp::ReplaceInTranscript {
             capture_id, find, ..
         } => format!("Replace \"{find}\" in the transcript of {capture_id}"),
@@ -1140,6 +1160,27 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
                 replacement: edit_text(f, "replacement", false)?,
                 at,
                 language: translation_language(f)?,
+            }
+        }
+        "cut_transcript_words" => {
+            f.only(&["capture_id", "from", "to", "request_id"])?;
+            let need = |k: &str| {
+                f.obj
+                    .get(k)
+                    .filter(|v| !v.is_null())
+                    .ok_or_else(|| CmError::invalid_field(k, "is required"))
+            };
+            let (from, to) = (
+                parse_time("from", need("from")?)?,
+                parse_time("to", need("to")?)?,
+            );
+            if to < from {
+                return Err(CmError::invalid_field("to", "must not be before `from`"));
+            }
+            AiOp::CutTranscriptWords {
+                capture_id: f.str_req("capture_id")?,
+                from,
+                to,
             }
         }
         "replace_in_transcript" => {
