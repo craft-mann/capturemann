@@ -6158,7 +6158,7 @@
       "previewParams": [],
       "spec": "VOC-2",
       "cli": "export --audio",
-      "description": "Export the audio of a capture (an audio recording, or \"Export audio only\" of a screen recording) as M4A (AAC-LC, 48 kHz, 128 kbps mono or 192 kbps stereo; the default) or WAV (48 kHz, 24-bit), in the background. Returns a `job_id` at once; watch it with get_job or the `job.progress` / `job.done` events (`export.done` carries the file). The result of the finished job is `{ path, size_bytes, duration_s, file, format, tracks, loudness_lufs, copy_path }`. The edits apply to all audio tracks together (trim, cuts, splits, speed, pauses removed, and the `set_audio_mix` gains and mutes); no picture is read or encoded. `tracks` is `mix` (the default), `mic` or `system`. M4A is normalised to -16 LUFS by default (two-pass loudnorm, -1.5 dBTP); WAV is left as recorded; `loudness_lufs` sets another target and `null` turns the normalisation off. The title and date are written as file tags. With `out_dir` (an existing absolute folder) a copy is also made there, under a name that never overwrites a file. Runs as an `export` job, one at a time, held while a recording runs. Fails with `invalid_input` when the capture has no such audio track or nothing is left after the cuts. Needs FFmpeg with the `wav` muxer and `pcm_s24le` encoder for WAV and the `loudnorm` filter for normalisation. Tier: Free (runs immediately; undoable where it edits a capture). The user can set this tool to Ask first in CaptureMann’s settings: the call then waits up to 5 minutes for an on-screen confirmation and fails with `user_declined` (`data.reason` is `ask_first`) or `confirmation_timeout`; the daemon’s `actions.list` reports the `effective_tier`. Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: VOC-2.",
+      "description": "Export the audio of a capture (an audio recording, or \"Export audio only\" of a screen recording) as M4A (AAC-LC, 48 kHz, 128 kbps mono or 192 kbps stereo; the default) or WAV (48 kHz, 24-bit), in the background. Returns a `job_id` at once; watch it with get_job or the `job.progress` / `job.done` events (`export.done` carries the file). The result of the finished job is `{ path, size_bytes, duration_s, file, format, tracks, loudness_lufs, copy_path }`. The edits apply to all audio tracks together (trim, cuts, splits, speed, pauses removed, and the `set_audio_mix` gains and mutes); no picture is read or encoded. `tracks` is `mix` (the default), `mic` or `system`. M4A is normalised to -16 LUFS by default (two-pass loudnorm, -1.5 dBTP); WAV is left as recorded; `loudness_lufs` sets another target (-16 is the podcast level, -23 the broadcast level) and `null` turns the normalisation off. `clear_voice: true` (VOC-2.AC27) cleans the microphone of the export copy first with a local speech enhancer (background noise and room sound removed; speech band only; slower; the recording, its transcript and the speaker job never see it); it needs a microphone in the export (not `tracks: system`) and answers `not_found` when the enhancer model is not part of the install and `not_implemented` in a build without it, never exporting unenhanced. The title and date are written as file tags. With `out_dir` (an existing absolute folder) a copy is also made there, under a name that never overwrites a file. Runs as an `export` job, one at a time, held while a recording runs. Fails with `invalid_input` when the capture has no such audio track or nothing is left after the cuts. Needs FFmpeg with the `wav` muxer and `pcm_s24le` encoder for WAV and the `loudnorm` filter for normalisation. Tier: Free (runs immediately; undoable where it edits a capture). The user can set this tool to Ask first in CaptureMann’s settings: the call then waits up to 5 minutes for an on-screen confirmation and fails with `user_declined` (`data.reason` is `ask_first`) or `confirmation_timeout`; the daemon’s `actions.list` reports the `effective_tier`. Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: VOC-2.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -6193,6 +6193,11 @@
             "minimum": -40,
             "maximum": -5,
             "description": "Integrated loudness target in LUFS. Default: -16 for M4A, none for WAV. `null` turns it off."
+          },
+          "clear_voice": {
+            "type": "boolean",
+            "default": false,
+            "description": "Clean the microphone of the export copy with a local speech enhancer (slower). Not with `tracks: system`."
           },
           "out_dir": {
             "type": "string",
@@ -6245,6 +6250,9 @@
               "number",
               "null"
             ]
+          },
+          "clear_voice": {
+            "type": "boolean"
           },
           "out_dir": {
             "type": [

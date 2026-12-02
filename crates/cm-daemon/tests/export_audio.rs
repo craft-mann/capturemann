@@ -313,3 +313,50 @@ async fn export_audio_runs_records_copies_and_announces() {
         assert!(names.iter().any(|x| x == n), "{n} in {names:?}");
     }
 }
+
+/// VOC-2.AC27 and AC29: Clear voice never exports without the cleaning. With no enhancer model
+/// in the install the request is refused at once (`not_found`, or `not_implemented` in a build
+/// without the speaker engine), `tracks: system` names `clear_voice`, and the same request
+/// without Clear voice still works.
+#[tokio::test]
+async fn clear_voice_is_refused_without_the_model_and_without_a_microphone() {
+    if std::env::var_os("CM_ENHANCE_MODEL").is_some() {
+        println!("SKIPPED: CM_ENHANCE_MODEL is set");
+        return;
+    }
+    let dummy = |d: &std::path::Path, n: &str| std::fs::write(d.join(n), b"x").unwrap();
+    let (_root, lib, id) = library("Meet", &[("mic.wav", TrackKind::Mic)], &dummy);
+    let d = daemon_for(lib);
+    let e = call(
+        &d,
+        "export_audio",
+        json!({ "capture_id": id, "clear_voice": true }),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        matches!(code(&e), ErrorCode::NotFound | ErrorCode::NotImplemented),
+        "{e}"
+    );
+    let e = call(
+        &d,
+        "export_audio",
+        json!({ "capture_id": id, "clear_voice": true, "tracks": "system" }),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+    assert!(e.to_string().contains("clear_voice"), "{e}");
+    let e = call(
+        &d,
+        "export_audio",
+        json!({ "capture_id": id, "clear_voice": "yes" }),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+    let ok = call(&d, "export_audio", json!({ "capture_id": id }))
+        .await
+        .unwrap();
+    assert_eq!(ok["clear_voice"], false);
+}

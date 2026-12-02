@@ -8,7 +8,8 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use cm_media::audio_export::{
-    check_components, export_audio, AudioFormat, AudioOptions, AudioOutcome, TrackChoice,
+    check_components, export_audio, export_audio_with, mic_file, AudioFormat, AudioOptions,
+    AudioOutcome, TrackChoice,
 };
 use cm_media::tools::{locate, Tools};
 use serde_json::{json, Value};
@@ -413,4 +414,88 @@ fn m4a_gets_the_markers_as_chapters() {
     assert!(probe(&t, &plain.path, "chapter=start_time")["chapters"]
         .as_array()
         .is_none_or(Vec::is_empty));
+}
+
+/// AC27 (Clear voice, 0.3.9): the export can take the microphone from another file (the enhanced
+/// copy) while the edit list, the length and the system track stay as they were, and the bundle
+/// is not written.
+#[test]
+fn clear_voice_replaces_only_the_microphone_input() {
+    let Some(t) = tools() else { return };
+    let opts = AudioOptions {
+        format: AudioFormat::Wav,
+        tracks: TrackChoice::Mic,
+        loudness_lufs: None,
+    };
+    if !available(&t, &opts) {
+        return;
+    }
+    let (dir, m) = bundle(false);
+    let original = decode_mono(&t, &dir.path().join("mic.denoised.wav"));
+    let found = mic_file(dir.path(), &m, &opts).unwrap().unwrap();
+    assert!(found.ends_with("mic.denoised.wav"));
+    // The "enhanced" copy: other noise, 16 kHz like the real enhancer's output.
+    let other = tempfile::tempdir().unwrap();
+    let enhanced = other.path().join("clear.wav");
+    let n16 = 16_000 * SECS as usize;
+    let voice = noise(n16, 0x1234_5678_9ABC_DEF1);
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: 16_000,
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut w = hound::WavWriter::create(&enhanced, spec).unwrap();
+    for v in &voice {
+        w.write_sample((v * 0.6 * f32::from(i16::MAX)) as i16)
+            .unwrap();
+    }
+    w.finalize().unwrap();
+    let before = std::fs::read(dir.path().join("mic.denoised.wav")).unwrap();
+    let out = export_audio_with(
+        &t,
+        dir.path(),
+        &m,
+        &opts,
+        Some(&enhanced),
+        &mut |_| {},
+        &|| false,
+    )
+    .unwrap_or_else(|e| panic!("export failed: {:?}", e.into_cm()));
+    assert_eq!(
+        before,
+        std::fs::read(dir.path().join("mic.denoised.wav")).unwrap()
+    );
+    let got = decode_mono(&t, &out.path);
+    let r = RATE as usize;
+    assert!(
+        (got.len() as f64 / r as f64 - 30.0).abs() <= 0.020,
+        "length {}",
+        got.len()
+    );
+    // The 10 s cut is applied to the replacement, and the replacement is what is exported.
+    let enhanced48 = decode_mono(&t, &enhanced);
+    let kept: Vec<f32> = [&enhanced48[..10 * r], &enhanced48[20 * r..40 * r]].concat();
+    assert!(correlation(&got, &kept) > 0.99, "not the replacement");
+    let kept_orig: Vec<f32> = [&original[..10 * r], &original[20 * r..40 * r]].concat();
+    assert!(
+        correlation(&got, &kept_orig).abs() < 0.2,
+        "still the original"
+    );
+    // Without a microphone in the export the override is refused.
+    let sys = AudioOptions {
+        tracks: TrackChoice::System,
+        ..opts
+    };
+    let e = export_audio_with(
+        &t,
+        dir.path(),
+        &m,
+        &sys,
+        Some(&enhanced),
+        &mut |_| {},
+        &|| false,
+    )
+    .unwrap_err();
+    assert!(format!("{:?}", e.into_cm()).contains("microphone"));
 }

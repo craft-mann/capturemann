@@ -186,7 +186,7 @@ jobs:
           & "$app\llama-server.exe" --version 2>&1 | ForEach-Object { "llama-server: $_" }
           if ($LASTEXITCODE -ne 0) { throw 'packaged llama-server.exe --version failed' }
           # The bundled speaker models: both .onnx files and both licence files, in Resources\Models\speaker.
-          foreach ($f in 'pyannote-segmentation-3-0.onnx', 'campplus-sv-zh-en-16k-advanced.onnx', 'BUILD-INFO.txt', 'LICENSES\pyannote-segmentation-3.0-LICENSE.txt', 'LICENSES\campplus-3D-Speaker-NOTICE.txt') {
+          foreach ($f in 'pyannote-segmentation-3-0.onnx', 'campplus-sv-zh-en-16k-advanced.onnx', 'dpdfnet2.onnx', 'BUILD-INFO.txt', 'LICENSES\pyannote-segmentation-3.0-LICENSE.txt', 'LICENSES\campplus-3D-Speaker-NOTICE.txt', 'LICENSES\dpdfnet2-NOTICE.txt') {
             if (-not (Test-Path (Join-Path $app "Resources\Models\speaker\$f"))) { throw "missing in the zip: Resources\Models\speaker\$f" }
           }
           & "$app\capturemann.exe" --version; if ($LASTEXITCODE -ne 0) { throw 'capturemann --version failed' }
@@ -253,7 +253,7 @@ jobs:
           "installer exit code: $($i.ExitCode)"
           Get-ChildItem $dest | Select-Object Name, Length
           & "$dest\capturemann.exe" --version; if ($LASTEXITCODE -ne 0) { throw 'installed capturemann --version failed' }
-          foreach ($f in 'pyannote-segmentation-3-0.onnx', 'campplus-sv-zh-en-16k-advanced.onnx') {
+          foreach ($f in 'pyannote-segmentation-3-0.onnx', 'campplus-sv-zh-en-16k-advanced.onnx', 'dpdfnet2.onnx') {
             if (-not (Test-Path "$dest\Resources\Models\speaker\$f")) { throw "the installer did not install $f" }
           }
           $u = Start-Process -FilePath "$dest\uninstall.exe" -ArgumentList '/S', "_?=$dest" -Wait -PassThru

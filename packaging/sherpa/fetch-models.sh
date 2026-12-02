@@ -36,6 +36,12 @@ EMB_FILE="campplus-sv-zh-en-16k-advanced.onnx"
 EMB_SHA256="aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2"
 EMB_BYTES="28281164"
 
+# Clear voice (0.3.9): the DPDFNet 2 speech enhancer (Apache-2.0), shipped in the same folder.
+ENH_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2.onnx"
+ENH_FILE="dpdfnet2.onnx"
+ENH_SHA256="ce35d6025fc71df0ef10d1540e1b7916837bbfe5f6896deb744508d2cad487a9"
+ENH_BYTES="10249356"
+
 # macOS and Linux (the speaker models are the same files on both).
 for tool in curl tar; do
   command -v "$tool" >/dev/null 2>&1 || die "required tool not found: $tool"
@@ -75,6 +81,7 @@ fetch() {
 
 fetch "$SEG_ARCHIVE" "$SEG_URL" "$SEG_ARCHIVE_SHA256" "$SEG_ARCHIVE_BYTES"
 fetch "$EMB_DOWNLOAD" "$EMB_URL" "$EMB_SHA256" "$EMB_BYTES"
+fetch "$ENH_FILE" "$ENH_URL" "$ENH_SHA256" "$ENH_BYTES"
 
 # Only these members are taken out of the archive, and only after the listing shows they are
 # under the archive's own folder.
@@ -99,6 +106,8 @@ rm -rf "$new"
 mkdir -p "$new/LICENSES"
 cp "$seg_src" "$new/$SEG_FILE"
 cp "$src_cache/$EMB_DOWNLOAD" "$new/$EMB_FILE"
+cp "$src_cache/$ENH_FILE" "$new/$ENH_FILE"
+cp "$root/packaging/sherpa/models-licenses/dpdfnet2-NOTICE.txt" "$new/LICENSES/dpdfnet2-NOTICE.txt"
 cp "$work/$SEG_DIR/LICENSE" "$new/LICENSES/pyannote-segmentation-3.0-LICENSE.txt"
 grep -q "MIT" "$new/LICENSES/pyannote-segmentation-3.0-LICENSE.txt" || { rm -rf "$new"; die "the segmentation LICENSE is not the MIT text"; }
 
@@ -107,6 +116,9 @@ grep -q "MIT" "$new/LICENSES/pyannote-segmentation-3.0-LICENSE.txt" || { rm -rf 
   || { rm -rf "$new"; die "$SEG_FILE does not match the pinned SHA-256/size"; }
 [ "$(size_of "$new/$EMB_FILE")" = "$EMB_BYTES" ] && [ "$(sha_of "$new/$EMB_FILE")" = "$EMB_SHA256" ] \
   || { rm -rf "$new"; die "$EMB_FILE does not match the pinned SHA-256/size"; }
+
+[ "$(size_of "$new/$ENH_FILE")" = "$ENH_BYTES" ] && [ "$(sha_of "$new/$ENH_FILE")" = "$ENH_SHA256" ] \
+  || { rm -rf "$new"; die "$ENH_FILE does not match the pinned SHA-256/size"; }
 
 cat >"$new/LICENSES/campplus-3D-Speaker-NOTICE.txt" <<NOTICE
 CAM++ speaker embedding model (CaptureMann, speaker labels, AI-8)
@@ -134,6 +146,9 @@ $SEG_FILE   (model.onnx from $SEG_ARCHIVE)
 $EMB_FILE
   source  $EMB_URL
   sha256 $EMB_SHA256   size $EMB_BYTES bytes   licence Apache-2.0
+$ENH_FILE   (Clear voice enhancer, DPDFNet 2)
+  source  $ENH_URL
+  sha256 $ENH_SHA256   size $ENH_BYTES bytes   licence Apache-2.0
 INFO
 
 rm -rf "$out/models"

@@ -265,7 +265,8 @@ section "speaker models"
 spk="$contents/Resources/Models/speaker"
 if [ -d "$spk" ]; then
   for pair in "pyannote-segmentation-3-0.onnx:220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079" \
-              "campplus-sv-zh-en-16k-advanced.onnx:aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2"; do
+              "campplus-sv-zh-en-16k-advanced.onnx:aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2" \
+              "dpdfnet2.onnx:ce35d6025fc71df0ef10d1540e1b7916837bbfe5f6896deb744508d2cad487a9"; do
     f="${pair%%:*}"; want="${pair##*:}"
     if [ -f "$spk/$f" ] && [ "$(shasum -a 256 "$spk/$f" | awk '{print $1}')" = "$want" ]; then
       ok "$f matches its pinned SHA-256"
@@ -273,7 +274,7 @@ if [ -d "$spk" ]; then
       err "Resources/Models/speaker/$f is missing or does not match its pinned SHA-256"
     fi
   done
-  for l in pyannote-segmentation-3.0-LICENSE.txt campplus-3D-Speaker-NOTICE.txt; do
+  for l in pyannote-segmentation-3.0-LICENSE.txt campplus-3D-Speaker-NOTICE.txt dpdfnet2-NOTICE.txt; do
     [ -s "$spk/LICENSES/$l" ] && ok "speaker model notice $l" || err "Resources/Models/speaker/LICENSES/$l is missing"
   done
 else

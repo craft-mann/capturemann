@@ -29,6 +29,9 @@ fn audio_params(a: &ExportArgs) -> Result<serde_json::Value, CliError> {
         Some(Loudness::Off) => p["loudness_lufs"] = serde_json::Value::Null,
         None => {}
     }
+    if a.clear_voice {
+        p["clear_voice"] = json!(true);
+    }
     if let Some(d) = &a.out_dir {
         let abs = std::path::absolute(d)
             .map_err(|e| CliError::invalid_input(format!("--out-dir `{}`: {e}", d.display())))?;
@@ -121,9 +124,9 @@ pub(super) async fn export_video(cx: &mut Ctx<'_>, a: ExportArgs) -> Result<(), 
         return estimate(cx, a).await;
     }
     let audio = a.audio || matches!(a.format.as_deref(), Some("m4a" | "wav"));
-    if !audio && (a.tracks.is_some() || a.out_dir.is_some()) {
+    if !audio && (a.tracks.is_some() || a.out_dir.is_some() || a.clear_voice) {
         return Err(CliError::invalid_input(
-            "--tracks and --out-dir belong to the audio export: add --audio",
+            "--tracks, --out-dir and --clear-voice belong to the audio export: add --audio",
         ));
     }
     let mut p = if audio {

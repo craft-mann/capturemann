@@ -38,6 +38,12 @@ $EmbFile = 'campplus-sv-zh-en-16k-advanced.onnx'
 $EmbSha = 'aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2'
 $EmbBytes = 28281164
 
+# Clear voice (0.3.9): the DPDFNet 2 speech enhancer (Apache-2.0), shipped in the same folder.
+$EnhUrl = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2.onnx'
+$EnhFile = 'dpdfnet2.onnx'
+$EnhSha = 'ce35d6025fc71df0ef10d1540e1b7916837bbfe5f6896deb744508d2cad487a9'
+$EnhBytes = 10249356
+
 if (-not (Get-Command tar -ErrorAction SilentlyContinue)) { Fail 'required tool not found: tar' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $cache = if ($env:CM_SHERPA_SRC_DIR) { $env:CM_SHERPA_SRC_DIR } else { Join-Path $root 'packaging\sherpa\.downloads' }
@@ -85,6 +91,7 @@ function Get-Pinned([string]$name, [string]$url, [string]$sha, [long]$bytes) {
 
 $segArchivePath = Get-Pinned $SegArchive $SegUrl $SegArchiveSha $SegArchiveBytes
 $embPath = Get-Pinned $EmbDownload $EmbUrl $EmbSha $EmbBytes
+$enhPath = Get-Pinned $EnhFile $EnhUrl $EnhSha $EnhBytes
 
 # Only these members are taken out of the archive, and only after the listing shows they are under its own folder.
 foreach ($m in (& tar -tjf $segArchivePath)) {
@@ -108,11 +115,14 @@ try {
   New-Item -ItemType Directory -Path (Join-Path $new 'LICENSES') | Out-Null
   Copy-Item $segSrc (Join-Path $new $SegFile)
   Copy-Item $embPath (Join-Path $new $EmbFile)
+  Copy-Item $enhPath (Join-Path $new $EnhFile)
+  Copy-Item (Join-Path $root 'packaging\sherpa\models-licenses\dpdfnet2-NOTICE.txt') (Join-Path $new 'LICENSES\dpdfnet2-NOTICE.txt')
   $segLicOut = Join-Path $new 'LICENSES\pyannote-segmentation-3.0-LICENSE.txt'
   Copy-Item $segLic $segLicOut
   if (-not (Select-String -Path $segLicOut -Pattern 'MIT' -Quiet)) { Fail 'the segmentation LICENSE is not the MIT text' }
   if (-not (Test-Pin (Join-Path $new $SegFile) $SegSha $SegBytes)) { Fail "$SegFile does not match the pinned SHA-256/size" }
   if (-not (Test-Pin (Join-Path $new $EmbFile) $EmbSha $EmbBytes)) { Fail "$EmbFile does not match the pinned SHA-256/size" }
+  if (-not (Test-Pin (Join-Path $new $EnhFile) $EnhSha $EnhBytes)) { Fail "$EnhFile does not match the pinned SHA-256/size" }
 
   $notice = @"
 CAM++ speaker embedding model (CaptureMann, speaker labels, AI-8)
@@ -141,6 +151,9 @@ $SegFile   (model.onnx from $SegArchive)
 $EmbFile
   source  $EmbUrl
   sha256 $EmbSha   size $EmbBytes bytes   licence Apache-2.0
+$EnhFile   (Clear voice enhancer, DPDFNet 2)
+  source  $EnhUrl
+  sha256 $EnhSha   size $EnhBytes bytes   licence Apache-2.0
 "@
   [IO.File]::WriteAllText((Join-Path $new 'BUILD-INFO.txt'), ($info -replace "`r`n", "`n") + "`n", (New-Object Text.UTF8Encoding($false)))
 

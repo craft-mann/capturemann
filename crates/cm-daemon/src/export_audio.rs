@@ -1,6 +1,6 @@
 //! `export_audio` (VOC-2): the audio of a capture, with its edits applied, as M4A or WAV.
 //!
-//! The action `export_audio { capture_id, format?, tracks?, loudness_lufs?, out_dir?, request_id? }`
+//! The action `export_audio { capture_id, format?, tracks?, loudness_lufs?, clear_voice?, out_dir?, request_id? }`
 //! -> `{ job_id }` (Free, mutating, idempotent by `request_id`) enqueues an `export` job whose
 //! inputs carry `kind: "audio"`; [`crate::export::ExportHandler`] hands such a job to
 //! [`run_job`]. It is the same job type as the video export, so it runs one at a time, is held
@@ -25,7 +25,7 @@ use cm_core::{Actor, CmError};
 use cm_jobs::{Job, JobContext, JobFilter, JobQueue, JobState, NewJob, JOB_EXPORT};
 use cm_library::manifest::CaptureKind;
 use cm_media::audio_export::{
-    export_audio, plan_audio, AudioFormat, AudioOptions, AudioOutcome, TrackChoice,
+    export_audio_with, mic_file, plan_audio, AudioFormat, AudioOptions, AudioOutcome, TrackChoice,
 };
 use serde::{Serialize, Serializer};
 use serde_json::{json, Value};
@@ -58,6 +58,8 @@ pub struct ExportAudioParams {
     #[serde(serialize_with = "ser_tracks")]
     pub tracks: TrackChoice,
     pub loudness_lufs: Option<f64>,
+    /// Clear voice (0.3.9): the microphone of the export copy is enhanced first (VOC-2.AC27).
+    pub clear_voice: bool,
     pub out_dir: Option<String>,
     pub request_id: Option<String>,
 }
@@ -79,6 +81,7 @@ pub(crate) fn parse(f: &Fields<'_>) -> Result<Action, CmError> {
         "format",
         "tracks",
         "loudness_lufs",
+        "clear_voice",
         "out_dir",
         "request_id",
     ])?;
@@ -110,6 +113,13 @@ pub(crate) fn parse(f: &Fields<'_>) -> Result<Action, CmError> {
             })?)
         }
     };
+    let clear_voice = f.bool_or("clear_voice", false)?;
+    if clear_voice && tracks == TrackChoice::System {
+        return Err(CmError::invalid_field(
+            "clear_voice",
+            "cleans the microphone, so it cannot be used with `tracks: system`",
+        ));
+    }
     let out_dir = f.str_opt("out_dir")?;
     if let Some(d) = &out_dir {
         if d.trim().is_empty() {
@@ -121,6 +131,7 @@ pub(crate) fn parse(f: &Fields<'_>) -> Result<Action, CmError> {
         format,
         tracks,
         loudness_lufs,
+        clear_voice,
         out_dir,
         request_id: f.request_id()?,
     }))
@@ -191,6 +202,10 @@ fn enqueue(
             && i.get("format").and_then(Value::as_str) == Some(p.format.as_str())
             && i.get("tracks").and_then(Value::as_str) == Some(p.tracks.as_str())
             && i.get("loudness_lufs").and_then(Value::as_f64) == p.loudness_lufs
+            && i.get("clear_voice")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+                == p.clear_voice
             && i.get("out_dir").and_then(Value::as_str) == p.out_dir.as_deref()
     };
     if let Some(j) = active.into_iter().find(inputs) {
@@ -201,8 +216,8 @@ fn enqueue(
         JOB_EXPORT,
         json!({ "kind": AUDIO_KIND, "capture_id": p.capture_id, "preset": preset,
                 "format": p.format.as_str(), "tracks": p.tracks.as_str(),
-                "loudness_lufs": p.loudness_lufs, "out_dir": p.out_dir,
-                "by": by, "auto": false }),
+                "loudness_lufs": p.loudness_lufs, "clear_voice": p.clear_voice,
+                "out_dir": p.out_dir, "by": by, "auto": false }),
     ))?;
     events.publish(
         EXPORT_QUEUED,
@@ -236,11 +251,22 @@ impl Inner {
             }
         }
         let (library, id, opts) = (self.library.clone(), p.capture_id.clone(), p.options());
+        let clear_voice = p.clear_voice;
         let title = blocking(move || {
             let (record, dir, manifest) = load_bundle(&library, &id)?;
             // Fails now, with the reason (no audio track, nothing left after the cuts), instead
             // of in the background.
             plan_audio(&dir, &manifest, &opts, true)?;
+            if clear_voice {
+                // Never exports unenhanced when asked for Clear voice: no model, no microphone
+                // or no speech enhancer in this build is an error now.
+                cm_ai::enhance::model_path()?;
+                if mic_file(&dir, &manifest, &opts)?.is_none() {
+                    return Err(CmError::invalid_input(
+                        "Clear voice cleans the microphone, and this export has none",
+                    ));
+                }
+            }
             Ok(record.title)
         })
         .await?;
@@ -254,6 +280,7 @@ impl Inner {
             "format": p.format.as_str(),
             "tracks": p.tracks.as_str(),
             "loudness_lufs": p.loudness_lufs,
+            "clear_voice": p.clear_voice,
             "out_dir": p.out_dir,
             "state": job.state.as_str(),
             "reused": reused,
@@ -315,6 +342,46 @@ fn report(reporter: &cm_jobs::ProgressReporter, p: f64, last: &mut f64) {
     }
 }
 
+/// The enhanced microphone of a Clear voice export, in a temporary folder that is removed with it.
+struct ClearMic {
+    file: PathBuf,
+    _dir: tempfile::TempDir,
+}
+
+/// Enhances the microphone file of this export into a temporary WAV (16 kHz; FFmpeg brings it to
+/// the export rate with the rest of the graph, so the result is the speech band of the original,
+/// VOC-2.AC27). `Ok(None)` when cancelled.
+fn clear_microphone(
+    bundle: &Path,
+    manifest: &Value,
+    opts: &AudioOptions,
+    reporter: &cm_jobs::ProgressReporter,
+    last: &mut f64,
+    stop: &dyn Fn() -> bool,
+) -> Result<Option<ClearMic>, CmError> {
+    let model = cm_ai::enhance::model_path()?;
+    let src = mic_file(bundle, manifest, opts)?.ok_or_else(|| {
+        CmError::invalid_input("Clear voice cleans the microphone, and this export has none")
+    })?;
+    let dir = tempfile::Builder::new()
+        .prefix("cm-clear-voice-")
+        .tempdir()
+        .map_err(|e| CmError::internal(format!("creating a temporary folder: {e}")))?;
+    let dst = dir.path().join("mic.clear.wav");
+    let mut enhancer = cm_ai::enhance::export_enhancer(model);
+    let done = cm_ai::enhance::clear_voice_file(
+        &src,
+        &dst,
+        &mut enhancer,
+        &mut |p| report(reporter, 0.5 * p, last),
+        stop,
+    )?;
+    Ok(done.then_some(ClearMic {
+        file: dst,
+        _dir: dir,
+    }))
+}
+
 /// Runs an audio export job (called by the `export` job handler).
 pub(crate) async fn run_job(h: &ExportHandler, ctx: JobContext) -> Result<Value, CmError> {
     let inputs = ctx.job.inputs.clone();
@@ -336,6 +403,10 @@ pub(crate) async fn run_job(h: &ExportHandler, ctx: JobContext) -> Result<Value,
             .unwrap_or_default(),
         loudness_lufs: inputs.get("loudness_lufs").and_then(Value::as_f64),
     };
+    let clear_voice = inputs
+        .get("clear_voice")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let out_dir = inputs
         .get("out_dir")
         .and_then(Value::as_str)
@@ -369,13 +440,27 @@ pub(crate) async fn run_job(h: &ExportHandler, ctx: JobContext) -> Result<Value,
     let run_flag = flag.clone();
     let joined = tokio::task::spawn_blocking(move || {
         let mut last = -1.0;
-        export_audio(
+        let stop = || run_flag.load(Ordering::SeqCst);
+        // Clear voice: the first half of the progress is the enhancement of a temporary copy of
+        // the microphone; the bundle is only read, and the folder goes with `clear`.
+        let clear = if clear_voice {
+            match clear_microphone(&dir, &manifest, &opts, &reporter, &mut last, &stop) {
+                Ok(Some(c)) => Some(c),
+                Ok(None) => return Err(cm_media::ExportError::Cancelled),
+                Err(e) => return Err(cm_media::ExportError::Failed(e)),
+            }
+        } else {
+            None
+        };
+        let split = clear.as_ref().map_or(0.0, |_| 0.5);
+        export_audio_with(
             &tools,
             &dir,
             &manifest,
             &opts,
-            &mut |p| report(&reporter, p, &mut last),
-            &|| run_flag.load(Ordering::SeqCst),
+            clear.as_ref().map(|c| c.file.as_path()),
+            &mut |p| report(&reporter, split + (1.0 - split) * p, &mut last),
+            &stop,
         )
         .map(|o| (o, dir))
     })
@@ -435,6 +520,7 @@ pub(crate) async fn run_job(h: &ExportHandler, ctx: JobContext) -> Result<Value,
         "tracks": outcome.tracks.as_str(),
         "loudness_lufs": outcome.loudness_lufs,
         "loudness_mode": outcome.loudness_mode,
+        "clear_voice": clear_voice,
         "copy_path": copy_path,
     });
     let mut done = result.clone();
@@ -498,6 +584,25 @@ mod tests {
             params(json!({"capture_id": "r", "format": "wav", "loudness_lufs": -18})).loudness_lufs,
             Some(-18.0)
         );
+    }
+
+    /// VOC-2.AC27: `clear_voice` is off unless asked, is a boolean, and needs the microphone.
+    #[test]
+    fn clear_voice_is_off_by_default_and_needs_the_microphone() {
+        assert!(!params(json!({"capture_id": "r"})).clear_voice);
+        assert!(params(json!({"capture_id": "r", "clear_voice": true})).clear_voice);
+        let mic = params(json!({"capture_id": "r", "clear_voice": true, "tracks": "mic"}));
+        assert!(mic.clear_voice);
+        for bad in [
+            json!({"capture_id": "r", "clear_voice": "yes"}),
+            json!({"capture_id": "r", "clear_voice": true, "tracks": "system"}),
+        ] {
+            let e = parse_json(bad).unwrap_err();
+            assert!(format!("{e:?}").contains("clear_voice"), "{e:?}");
+        }
+        let v =
+            serde_json::to_value(params(json!({"capture_id": "r", "clear_voice": true}))).unwrap();
+        assert_eq!(v["clear_voice"], true);
     }
 
     #[test]

@@ -836,6 +836,11 @@ pub struct ExportArgs {
     /// For the audio export (`--audio`, or `--format m4a|wav`): which tracks, `mix` (the default), `mic` or `system`.
     #[arg(long, value_name = "TRACKS", value_parser = ["mix", "mic", "system"])]
     pub tracks: Option<String>,
+    /// For the audio export: Clear voice. Removes background noise and room sound from the
+    /// microphone before the export (a local speech enhancer; takes longer; speech band only).
+    /// The recording and its transcript are not changed. Not with `--tracks system`.
+    #[arg(long = "clear-voice")]
+    pub clear_voice: bool,
     /// For the audio export: also copy the file into this existing folder (never overwrites).
     #[arg(long, value_name = "DIR")]
     pub out_dir: Option<std::path::PathBuf>,
@@ -867,8 +872,9 @@ pub struct ExportArgs {
     pub max_mb: Option<f64>,
     /// Normalise the integrated loudness to this level in LUFS (-40 to -5; -14 is the usual
     /// platform target), with a -1 dBTP true-peak limiter. Default: keep the recorded level.
-    /// With `--audio`: `off` turns the normalisation off (the default for M4A is -16).
-    #[arg(long, value_name = "LUFS|off", allow_negative_numbers = true, value_parser = loudness_arg)]
+    /// With `--audio`: `off` turns the normalisation off (the default for M4A is -16), and
+    /// `podcast` (-16 LUFS) and `broadcast` (-23 LUFS) name the two usual targets.
+    #[arg(long, value_name = "LUFS|off|podcast|broadcast", allow_negative_numbers = true, value_parser = loudness_arg)]
     pub loudness: Option<Loudness>,
     /// Write the captions as a file instead of a video: `srt`, `vtt`, `txt` (plain text, one
     /// caption line per row) or `md` (Markdown) in the capture's `exports/` folder (`export_captions`), with the
@@ -920,8 +926,11 @@ pub enum Loudness {
 }
 
 fn loudness_arg(s: &str) -> Result<Loudness, String> {
-    if s == "off" {
-        return Ok(Loudness::Off);
+    match s {
+        "off" => return Ok(Loudness::Off),
+        "podcast" => return Ok(Loudness::Lufs(-16.0)),
+        "broadcast" => return Ok(Loudness::Lufs(-23.0)),
+        _ => {}
     }
     loudness_lufs(s).map(Loudness::Lufs)
 }

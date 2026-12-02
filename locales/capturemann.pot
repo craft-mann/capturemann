@@ -1149,6 +1149,9 @@ msgstr ""
 msgid "Clear selection"
 msgstr ""
 
+msgid "Clear voice"
+msgstr ""
+
 msgid "Click Guide"
 msgstr ""
 
@@ -3137,6 +3140,9 @@ msgstr ""
 msgid "Loop on: playback starts again at the end"
 msgstr ""
 
+msgid "Loudness"
+msgstr ""
+
 msgid "MCP config copied"
 msgstr ""
 
@@ -3475,6 +3481,9 @@ msgstr ""
 msgid "Needs the speaker model (AI page)"
 msgstr ""
 
+msgid "Needs your microphone in the export."
+msgstr ""
+
 msgid "Network"
 msgstr ""
 
@@ -3761,9 +3770,6 @@ msgid "Noise-reduced copy"
 msgstr ""
 
 msgid "None"
-msgstr ""
-
-msgid "Normalise to {lufs} LUFS, the level podcasts and players expect"
 msgstr ""
 
 msgid "Not a redaction. To hide secrets, use Blur (B) or Pixelate (X)."
@@ -4313,6 +4319,9 @@ msgid "Plays almost everywhere"
 msgstr ""
 
 msgid "Plug in a camera, or record without the bubble."
+msgstr ""
+
+msgid "Podcasts and players expect {lufs} LUFS; broadcast uses {broadcast}"
 msgstr ""
 
 msgid "Policy for the new client"
@@ -4909,6 +4918,9 @@ msgid "Remove {term}"
 msgstr ""
 
 msgid "Remove “{name}”? It leaves this list. Files already copied there stay where they are."
+msgstr ""
+
+msgid "Removes background noise and room sound from your voice. Takes longer. The recording itself is not changed."
 msgstr ""
 
 msgid "Removes every annotation, crop and redaction."
@@ -7997,6 +8009,12 @@ msgstr ""
 msgid "{line} · click to make it a bar again"
 msgstr ""
 
+msgid "{lufs} LUFS broadcast"
+msgstr ""
+
+msgid "{lufs} LUFS podcast"
+msgstr ""
+
 msgid "{model} on {this_computer}. Any language; each line keeps its start and end."
 msgstr ""
 
@@ -10530,6 +10548,10 @@ msgstr ""
 
 msgctxt "list"
 msgid "Captures"
+msgstr ""
+
+msgctxt "loudness level"
+msgid "Off"
 msgstr ""
 
 msgctxt "made for kids"
