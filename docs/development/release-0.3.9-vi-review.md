@@ -16,3 +16,6 @@ Strings new or changed since 0.3.8. Please correct the *Vietnamese* column; mark
 | 10 | {n} word selected, {secs} s | Đã chọn {n} từ, {secs} giây | new |
 | 11 | Cut the selected words from the audio | Cắt các từ đã chọn khỏi âm thanh | new |
 | 12 | Bring the cut words back | Khôi phục các từ đã cắt | new |
+
+## Result (Dec 3)
+The maintainer's feedback is in `release-0.3.9-vi-feedback.md`. Applied to `locales/vi.po`: rows 1 to 3 and 6 to 9 and 11 and 12 as suggested, with two changes: row 8 ends with a full stop, and row 9 (the tool name in Settings → Agents & CLI, a short label) is "Xoá đoạn âm thanh theo từ trong bản chép lời" instead of the longer sentence. Rows 4, 5 and 10 accepted as they were. No draft or fuzzy mark is left for 0.3.9 strings (`cm-i18n coverage`: 0 draft).

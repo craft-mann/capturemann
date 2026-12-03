@@ -7558,38 +7558,30 @@ msgstr "Không lưu bản sao"
 msgid "Even out the loudness"
 msgstr "Cân bằng độ lớn âm thanh"
 
-#, fuzzy
 msgid "Clear voice"
-msgstr "Giọng rõ"
+msgstr "Làm rõ giọng nói"
 
-#, fuzzy
 msgid "Removes background noise and room sound from your voice. Takes longer. The recording itself is not changed."
-msgstr "Loại bỏ tiếng ồn nền và tiếng vang phòng khỏi giọng của bạn. Mất nhiều thời gian hơn. Bản ghi gốc không bị thay đổi."
+msgstr "Loại bỏ tiếng ồn nền và tiếng vang phòng để giọng nói rõ hơn. Quá trình xuất sẽ mất thêm thời gian. Bản ghi gốc được giữ nguyên."
 
-#, fuzzy
 msgid "Needs your microphone in the export."
-msgstr "Cần có micrô của bạn trong bản xuất."
+msgstr "Cần chọn âm thanh micrô để xuất."
 
-#, fuzzy
 msgid "Loudness"
 msgstr "Độ lớn âm thanh"
 
-#, fuzzy
 msgctxt "loudness level"
 msgid "Off"
 msgstr "Tắt"
 
-#, fuzzy
 msgid "{lufs} LUFS podcast"
-msgstr "{lufs} LUFS podcast"
+msgstr "{lufs} LUFS · podcast"
 
-#, fuzzy
 msgid "{lufs} LUFS broadcast"
-msgstr "{lufs} LUFS phát sóng"
+msgstr "{lufs} LUFS · phát sóng"
 
-#, fuzzy
 msgid "Podcasts and players expect {lufs} LUFS; broadcast uses {broadcast}"
-msgstr "Podcast và trình phát mong đợi {lufs} LUFS; phát sóng dùng {broadcast}"
+msgstr "Podcast và trình phát thường dùng mức {lufs} LUFS. Phát sóng dùng mức {broadcast} LUFS."
 
 msgid "Export audio"
 msgstr "Xuất âm thanh"
@@ -12482,9 +12474,8 @@ msgstr "Sửa cả {n} chỗ"
 msgid "Fix misheard words in a transcript"
 msgstr "Sửa các từ nhận dạng sai trong bản chép lời"
 
-# Draft (0.3.9, Claude, edit by transcript): owner review required
 msgid "Cut words from a transcript"
-msgstr "Cắt các từ khỏi bản chép lời"
+msgstr "Xoá đoạn âm thanh theo từ trong bản chép lời"
 
 # Draft (0.3.8, Claude, A6 audio editor): owner review required
 msgid "Fix this one"
@@ -12676,15 +12667,12 @@ msgctxt "player"
 msgid "Speed"
 msgstr "Tốc độ"
 
-# Draft (0.3.9, Claude, edit by transcript): owner review required
 msgid "{n} word selected, {secs} s"
 msgid_plural "{n} words selected, {secs} s"
 msgstr[0] "Đã chọn {n} từ, {secs} giây"
 
-# Draft (0.3.9, Claude, edit by transcript): owner review required
 msgid "Cut the selected words from the audio"
-msgstr "Cắt các từ đã chọn khỏi âm thanh"
+msgstr "Xoá đoạn âm thanh tương ứng với các từ đã chọn"
 
-# Draft (0.3.9, Claude, edit by transcript): owner review required
 msgid "Bring the cut words back"
-msgstr "Khôi phục các từ đã cắt"
+msgstr "Khôi phục đoạn âm thanh đã xoá"
