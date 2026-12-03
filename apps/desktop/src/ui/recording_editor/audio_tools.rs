@@ -305,9 +305,18 @@ impl RecordingEditor {
                 .child(self.vp.rename.clone())
                 .into_any_element()
         } else {
-            ellipsis_text(SharedString::from(sp.name.clone()))
-                .text_size(px(13.5))
-                .font_weight(FontWeight::SEMIBOLD)
+            // The name is cut with an ellipsis in the 330 px panel: the tooltip holds the whole
+            // name (0.3.9, AU carry-over 1.2). The outer element owns the hover.
+            div()
+                .id(SharedString::from(format!("re-speaker-name-{id}")))
+                .flex_1()
+                .min_w(px(0.))
+                .tooltip(crate::ui::tooltip::tip(sp.name.clone(), Vec::new()))
+                .child(
+                    ellipsis_text(SharedString::from(sp.name.clone()))
+                        .text_size(px(13.5))
+                        .font_weight(FontWeight::SEMIBOLD),
+                )
                 .into_any_element()
         };
         let can_play = s.voice.segments.iter().any(|g| g.speaker == id);
