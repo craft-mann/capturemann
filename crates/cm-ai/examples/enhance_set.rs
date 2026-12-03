@@ -82,7 +82,7 @@ fn main() {
                 let dst = out.join(f);
                 std::fs::create_dir_all(dst.parent().unwrap()).unwrap();
                 let _ = std::fs::remove_file(&dst);
-                std::os::unix::fs::symlink(sets.join(f).canonicalize().unwrap(), dst).unwrap();
+                std::fs::copy(sets.join(f), &dst).unwrap(); // a copy: symlinks are Unix only
             }
         }
         clips.push(c.clone());

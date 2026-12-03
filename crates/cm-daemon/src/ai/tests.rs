@@ -106,10 +106,14 @@ fn ai_methods_parse_to_themselves() {
             json!({"capture_id": "rec_1", "report_id": "rpt_00000001",
                    "section": "action_items", "index": 0, "checked": true}),
         ),
+        (
+            "cut_transcript_words",
+            json!({"capture_id": "rec_1", "from": 59.14, "to": 59.84}),
+        ),
     ] {
         assert_eq!(parse_ok(m, p).op.method(), m);
     }
-    assert_eq!(AI_METHODS.len(), 32);
+    assert_eq!(AI_METHODS.len(), 33);
 }
 
 /// AU-7: the arguments of the two transcript edits are checked.
