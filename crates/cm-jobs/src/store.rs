@@ -46,6 +46,10 @@ CREATE TABLE IF NOT EXISTS job_deps (
 CREATE INDEX IF NOT EXISTS job_deps_on ON job_deps(depends_on);
 ";
 
+/// Unexpected stops of the process while one job ran, in a row, after which the job fails
+/// instead of resuming (see [`JobStore::recover`]).
+pub const MAX_CRASH_STOPS: i64 = 3;
+
 const COLUMNS: &str = "id, job_type, inputs, state, progress, message, attempts, checkpoint, \
     result, error_code, error_reason, pause_reason, not_before_ms, created_at_ms, \
     updated_at_ms, started_at_ms, finished_at_ms";
@@ -192,6 +196,17 @@ impl JobStore {
         conn.pragma_update(None, "foreign_keys", "ON")
             .map_err(db_err)?;
         conn.execute_batch(SCHEMA).map_err(db_err)?;
+        // 0.3.9 (Q-8b): how many times in a row the process died while this job ran.
+        let has_col: bool = conn
+            .prepare("SELECT 1 FROM pragma_table_info('jobs') WHERE name = 'crash_stops'")
+            .and_then(|mut q| q.exists([]))
+            .map_err(db_err)?;
+        if !has_col {
+            conn.execute_batch(
+                "ALTER TABLE jobs ADD COLUMN crash_stops INTEGER NOT NULL DEFAULT 0",
+            )
+            .map_err(db_err)?;
+        }
         Ok(JobStore {
             conn: Mutex::new(conn),
         })
@@ -579,10 +594,10 @@ impl JobStore {
         };
         let set = if decrement_attempt {
             "state = 'queued', not_before_ms = :nb, attempts = MAX(attempts - 1, 0), \
-             pause_reason = NULL, error_code = COALESCE(:c, error_code), \
+             crash_stops = 0, pause_reason = NULL, error_code = COALESCE(:c, error_code), \
              error_reason = COALESCE(:r, error_reason)"
         } else {
-            "state = 'queued', not_before_ms = :nb, pause_reason = NULL, \
+            "state = 'queued', not_before_ms = :nb, crash_stops = 0, pause_reason = NULL, \
              error_code = COALESCE(:c, error_code), error_reason = COALESCE(:r, error_reason)"
         };
         self.set(
@@ -663,7 +678,7 @@ impl JobStore {
         self.set(
             id,
             &[JobState::Failed],
-            "state = 'queued', attempts = 0, not_before_ms = 0, error_code = NULL, \
+            "state = 'queued', attempts = 0, crash_stops = 0, not_before_ms = 0, error_code = NULL, \
              error_reason = NULL, finished_at_ms = NULL",
             now_ms,
             &[],
@@ -676,7 +691,7 @@ impl JobStore {
         self.set(
             id,
             &[JobState::Cancelled],
-            "state = 'queued', attempts = 0, not_before_ms = 0, checkpoint = NULL, \
+            "state = 'queued', attempts = 0, crash_stops = 0, not_before_ms = 0, checkpoint = NULL, \
              error_code = NULL, error_reason = NULL, finished_at_ms = NULL, pause_reason = NULL",
             now_ms,
             &[],
@@ -703,32 +718,76 @@ impl JobStore {
     }
 
     /// Crash recovery: `running` and automatically held (`hold:*`) jobs return to `queued`
-    /// with their checkpoint; the interrupted attempt is not counted.
-    pub fn recover(&self, now_ms: i64) -> Result<Vec<Job>, CmError> {
-        let ids: Vec<(String, JobState)> = {
+    /// with their checkpoint; the interrupted attempt is not counted. A job found `running`
+    /// means the process died while it ran (a clean shutdown re-queues it): after
+    /// [`MAX_CRASH_STOPS`] such stops in a row it is failed instead of resumed, so a job that
+    /// kills the process (a native abort) cannot make every start crash again (Q-8b). The count
+    /// resets when the job is retried by hand or finishes. Returns `(re-queued, failed)`.
+    pub fn recover(&self, now_ms: i64) -> Result<(Vec<Job>, Vec<Job>), CmError> {
+        let ids: Vec<(String, JobState, i64)> = {
             let conn = self.conn();
             let mut stmt = conn
                 .prepare(
-                    "SELECT id, state FROM jobs WHERE state = 'running'
+                    "SELECT id, state, crash_stops FROM jobs WHERE state = 'running'
                      OR (state = 'paused' AND pause_reason LIKE 'hold:%') ORDER BY rowid",
                 )
                 .map_err(db_err)?;
             let rows = stmt
-                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+                .query_map([], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, i64>(2)?,
+                    ))
+                })
                 .map_err(db_err)?;
-            let raw: Vec<(String, String)> = rows.collect::<Result<_, _>>().map_err(db_err)?;
+            let raw: Vec<(String, String, i64)> = rows.collect::<Result<_, _>>().map_err(db_err)?;
             raw.into_iter()
-                .filter_map(|(i, s)| JobState::parse(&s).map(|s| (i, s)))
+                .filter_map(|(i, s, n)| JobState::parse(&s).map(|s| (i, s, n)))
                 .collect()
         };
-        let mut out = Vec::new();
-        for (id, state) in ids {
+        let mut requeued = Vec::new();
+        let mut failed = Vec::new();
+        for (id, state, stops) in ids {
             let dec = state == JobState::Running;
+            if dec {
+                let stops = stops + 1;
+                if stops >= MAX_CRASH_STOPS {
+                    let reason = format!(
+                        "CaptureMann stopped unexpectedly {stops} times while this job was running, \
+                         so it was not started again. Retry it to run it once more."
+                    );
+                    if let Some(j) = self.fail(
+                        &id,
+                        &[JobState::Running],
+                        ErrorCode::JobFailed,
+                        &reason,
+                        now_ms,
+                    )? {
+                        failed.push(j);
+                    }
+                    continue;
+                }
+            }
             if let Some(j) = self.requeue(&id, 0, None, dec, now_ms)? {
-                out.push(j);
+                let j = if dec {
+                    // `requeue` clears the count (any other interruption is not a crash).
+                    let n = stops + 1;
+                    self.set(
+                        &id,
+                        &[JobState::Queued],
+                        "crash_stops = :n",
+                        now_ms,
+                        &[(":n", &n)],
+                    )?
+                    .unwrap_or(j)
+                } else {
+                    j
+                };
+                requeued.push(j);
             }
         }
-        Ok(out)
+        Ok((requeued, failed))
     }
 }
 
@@ -831,5 +890,65 @@ mod tests {
             Some(json!({"session": "https://u", "chunk": 3}))
         );
         assert!(!serde_json::to_string(&j).unwrap().contains("session"));
+    }
+    #[test]
+    fn a_job_that_keeps_killing_the_process_fails_instead_of_resuming() {
+        // Q-8b: a row left `running` at start means the process died during it.
+        let s = store();
+        let a = s.insert(&NewJob::new("export", json!({})), 1).unwrap();
+        for round in 1..MAX_CRASH_STOPS {
+            s.try_start(&a.id, 10).unwrap().unwrap();
+            let (re, failed) = s.recover(20).unwrap();
+            assert_eq!((re.len(), failed.len()), (1, 0), "stop {round}");
+            assert_eq!(s.get(&a.id).unwrap().unwrap().attempts, 0);
+        }
+        s.try_start(&a.id, 30).unwrap().unwrap();
+        let (re, failed) = s.recover(40).unwrap();
+        assert!(re.is_empty());
+        assert_eq!(failed.len(), 1);
+        let j = s.get(&a.id).unwrap().unwrap();
+        assert_eq!(j.state, JobState::Failed);
+        assert!(j
+            .error
+            .unwrap()
+            .reason
+            .contains("stopped unexpectedly 3 times"),);
+        // A manual retry starts the count again.
+        s.reset_for_retry(&a.id, 50).unwrap().unwrap();
+        s.try_start(&a.id, 60).unwrap().unwrap();
+        assert_eq!(s.recover(70).unwrap().0.len(), 1);
+    }
+
+    #[test]
+    fn a_clean_interruption_resets_the_crash_count() {
+        let s = store();
+        let a = s.insert(&NewJob::new("export", json!({})), 1).unwrap();
+        for _ in 0..(MAX_CRASH_STOPS - 1) {
+            s.try_start(&a.id, 10).unwrap().unwrap();
+            s.recover(20).unwrap();
+        }
+        // A clean shutdown re-queues it (not a crash).
+        s.try_start(&a.id, 30).unwrap().unwrap();
+        s.requeue(&a.id, 0, None, true, 31).unwrap().unwrap();
+        s.try_start(&a.id, 40).unwrap().unwrap();
+        let (re, failed) = s.recover(50).unwrap();
+        assert_eq!((re.len(), failed.len()), (1, 0));
+    }
+    #[test]
+    fn a_database_from_before_the_crash_count_is_upgraded() {
+        let dir = std::env::temp_dir().join(format!("cmjobs-mig-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("jobs.db");
+        let _ = std::fs::remove_file(&path);
+        {
+            let c = Connection::open(&path).unwrap();
+            c.execute_batch(SCHEMA).unwrap(); // the schema without the new column
+        }
+        let s = JobStore::open(&path).unwrap();
+        let a = s.insert(&NewJob::new("export", json!({})), 1).unwrap();
+        s.try_start(&a.id, 2).unwrap().unwrap();
+        assert_eq!(s.recover(3).unwrap().0.len(), 1);
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

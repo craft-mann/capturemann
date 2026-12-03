@@ -751,7 +751,16 @@ impl JobQueue {
     /// recovered job ids.
     pub fn recover(&self) -> Result<Vec<JobId>, CmError> {
         let inner = &self.inner;
-        let jobs = inner.store.recover(inner.now())?;
+        let (jobs, failed) = inner.store.recover(inner.now())?;
+        for j in &failed {
+            inner.state_changed(
+                j,
+                JobState::Running,
+                j.error.as_ref().map(|e| e.reason.clone()),
+            );
+            inner.finished(j);
+            inner.propagate_failure(&j.id, "failed");
+        }
         for j in &jobs {
             inner.emit(JobEvent::Recovered {
                 job_id: j.id.clone(),
