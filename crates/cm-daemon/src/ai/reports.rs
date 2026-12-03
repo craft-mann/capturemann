@@ -36,6 +36,9 @@ pub enum ReportFormat {
     Tasks,
     /// Only the task sections, as an iCalendar file of to-dos (0.3.9).
     Ics,
+    /// Only the task sections, as an iCalendar file of all-day events (0.3.9): Apple Calendar,
+    /// Google Calendar and Outlook import events, not to-dos.
+    IcsEvents,
 }
 
 impl ReportFormat {
@@ -45,6 +48,7 @@ impl ReportFormat {
             ReportFormat::Txt => "txt",
             ReportFormat::Tasks => "tasks.md",
             ReportFormat::Ics => "ics",
+            ReportFormat::IcsEvents => "events.ics",
         }
     }
 }
@@ -362,6 +366,12 @@ impl Inner {
                 ReportFormat::Ics => {
                     report::render::tasks_ics(tasks_template()?, &r, &ics_stamp(), include_times)
                 }
+                ReportFormat::IcsEvents => report::render::tasks_ics_events(
+                    tasks_template()?,
+                    &r,
+                    &ics_stamp(),
+                    include_times,
+                ),
             };
             let base = format!("{title} - {}", r.template_name).replace(['/', '\\', ':'], "-");
             // Never overwrite a file that is already there.

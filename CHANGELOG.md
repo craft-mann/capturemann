@@ -11,7 +11,7 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 - **Edit by transcript (AI-6b):** select words in the audio editor's transcript (Shift+click, Shift+arrows), Cut or Delete removes them and their sound as one undo step, cut words show struck through, Restore brings them back. `cut_transcript_words` (`capturemann ai captions cut`), 94 tools.
 - **Clear voice on audio export:** a local speech enhancer (DPDFNet 2, bundled) cleans the microphone in the export copy only; loudness Off, -16 LUFS podcast or -23 LUFS broadcast; `export_audio` `clear_voice` and `loudness`, CLI `--clear-voice` and `--loudness`.
 - **Chapters in M4A exports** from the recording's markers, moved through cuts.
-- **Action items out:** `export_report` formats `tasks` (Markdown checklist) and `ics` (calendar to-dos).
+- **Action items out:** `export_report` formats `tasks` (Markdown checklist) and `ics` (calendar to-dos) and `ics-events` (all-day events, the file Apple Calendar imports; it does not take to-dos).
 
 ### Changed
 - Split lines (Fix all, Find and replace) cut on transcript word ends; `lines_touched` counts changed lines; cut speaker names show a tooltip; `export_audio` reports the measured loudness; the `.ics` carries citation times only with `--times`.

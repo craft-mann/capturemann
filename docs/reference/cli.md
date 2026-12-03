@@ -3440,7 +3440,7 @@ Options (plus the [global flags](#global-flags)):
 
 | Flag | Value | Allowed values | Default | Description |
 | --- | --- | --- | --- | --- |
-| `--format` | `<FORMAT>` | md, txt | md | `md` or `txt` |
+| `--format` | `<FORMAT>` | md, txt, tasks, ics, ics-events | md | `md` or `txt` (the whole report), `tasks` (the tasks as a Markdown checklist), `ics` (the tasks as to-dos of a calendar file; Apple Calendar and Google Calendar do not import to-dos) or `ics-events` (the tasks as all-day events, which every calendar app imports) |
 | `--out-dir` | `<DIR>` |  |  | An existing absolute folder; default the recording's `exports/` |
 | `--times` | switch |  |  | Print the citation times (`[mm:ss]`) after each item, in the checklist and in the `.ics` descriptions (default: left out) |
 

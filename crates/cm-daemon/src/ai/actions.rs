@@ -1383,10 +1383,11 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
                 "txt" => ReportFormat::Txt,
                 "tasks" => ReportFormat::Tasks,
                 "ics" => ReportFormat::Ics,
+                "ics-events" => ReportFormat::IcsEvents,
                 _ => {
                     return Err(CmError::invalid_field(
                         "format",
-                        "must be `md`, `txt`, `tasks` or `ics`",
+                        "must be `md`, `txt`, `tasks`, `ics` or `ics-events`",
                     ))
                 }
             };

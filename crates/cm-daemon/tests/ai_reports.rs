@@ -438,6 +438,20 @@ async fn generate_get_export_and_drop_the_uncited() {
     let ics_text = std::fs::read_to_string(ics["path"].as_str().unwrap()).unwrap();
     assert!(ics_text.starts_with("BEGIN:VCALENDAR\r\n"), "{ics_text}");
     assert!(ics_text.ends_with("END:VCALENDAR\r\n"), "{ics_text}");
+    let events = user(
+        &r,
+        "export_report",
+        json!({"report_id": rid, "format": "ics-events"}),
+    )
+    .await
+    .unwrap();
+    assert!(
+        events["path"].as_str().unwrap().ends_with(".events.ics"),
+        "{events}"
+    );
+    let ev_text = std::fs::read_to_string(events["path"].as_str().unwrap()).unwrap();
+    assert!(ev_text.starts_with("BEGIN:VCALENDAR\r\n"), "{ev_text}");
+    assert!(!ev_text.contains("VTODO"), "{ev_text}");
     let bad_format = user(
         &r,
         "export_report",

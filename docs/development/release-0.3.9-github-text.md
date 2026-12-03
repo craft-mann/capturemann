@@ -19,7 +19,7 @@ Written from `specs/plans/release-0.3.9-plan.md` and the board `release-0.3.9-st
 - **Edit by transcript.** In the audio editor, select words in the transcript (Shift+click, or Shift+arrows) and press **Cut** or Delete: the words and the sound under them are removed as one step you can undo. Cut words show struck through; **Restore** brings them back; Escape clears the selection. The cut starts at the first word and ends at the last, with the pauses next to them kept short, and a 12 ms crossfade hides the join. Agents get the same with `capturemann ai captions cut` and the MCP tool `cut_transcript_words` (94 tools).
 - **Clear voice** (Export audio). One switch removes background noise and room sound from your microphone in the exported file; the recording and its transcript are not changed. It runs on your computer with a small speech model that ships with the app (about 5 to 9 times faster than real time on an M4 Pro), and it comes with a loudness choice: Off, **-16 LUFS** for podcasts or **-23 LUFS** for broadcast. CLI: `capturemann export <id> --audio --clear-voice --loudness podcast`; MCP: `clear_voice` and `loudness` on `export_audio`.
 - **Chapters in M4A.** The markers you set while recording become chapters in an exported M4A, moved to match your cuts (a marker inside a cut is dropped); the file starts with a first chapter named after the recording.
-- **Action items out.** A report's tasks export as a Markdown checklist or as a calendar file (`.ics`, one to-do per task, with the due date when the report has one as `YYYY-MM-DD`): `capturemann ai report export <id> <report> --format tasks|ics` (and `export_report` over MCP); `--times` adds the moments in the recording.
+- **Action items out.** A report's tasks export as a Markdown checklist or as a calendar file: `--format ics-events` writes one all-day event per task (on the due date when the report has one as `YYYY-MM-DD`, else on the day of the export), the file that Apple Calendar opens; `--format ics` writes to-dos (`VTODO`) for apps that take them, such as Thunderbird, because Apple Calendar and Google Calendar do not import to-dos: `capturemann ai report export <id> <report> --format tasks|ics|ics-events` (and `export_report` over MCP); `--times` adds the moments in the recording.
 
 ## Changed
 
@@ -46,7 +46,7 @@ Written from `specs/plans/release-0.3.9-plan.md` and the board `release-0.3.9-st
 - Windowed audio is checked on English and, in this release, on a 1 h Vietnamese file on Windows and Linux (flat memory, about 1.1 GB with the `small` model; word error 35.4 % and 35.3 %, the same on both); speakers on that file were checked on Linux only; no 16 GB Mac run.
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards.
 - Windows files are not code-signed (SmartScreen will warn).
-- Not run: Intel Mac hardware, NVIDIA or AMD, Windows 10, SmartScreen, a second monitor, mixed DPI, Wayland, chapters in a podcast app, the `.ics` in Calendar, Reminders and Outlook *(update after the maintainer's check and the regression runs)*.
+- Not run: Intel Mac hardware, NVIDIA or AMD, Windows 10, SmartScreen, a second monitor, mixed DPI, Wayland, chapters in a podcast app, the `.ics` in Reminders and Outlook, and the to-do file in any app (the events file was imported by Apple Calendar) *(update after the maintainer's check and the regression runs)*.
 
 ## What was checked
 

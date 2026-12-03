@@ -867,3 +867,36 @@ fn a_report_with_no_tasks_exports_a_line_saying_so() {
     let ics = render::tasks_ics(tpl, &r, "20261201T100000Z", true);
     assert!(!ics.contains("BEGIN:VTODO"));
 }
+
+#[test]
+fn tasks_export_as_all_day_events_for_calendar_apps() {
+    let tpl = find_template("meeting_minutes").expect("template");
+    let mut r = sample_report(tpl);
+    r.content["action_items"] = json!([
+        {"task": "Send sheet", "owner": "Linh", "due": "2026-12-05", "at": [65.0]},
+        {"task": "Call back", "owner": "", "due": "Friday", "at": []},
+        {"task": "Done already", "owner": "", "due": "", "at": []},
+    ]);
+    assert!(r.set_checked("action_items", 2, true));
+    let ev = render::tasks_ics_events(tpl, &r, "20261203T090000Z", false);
+    assert!(ev.starts_with("BEGIN:VCALENDAR\r\n") && ev.ends_with("END:VCALENDAR\r\n"));
+    assert_eq!(ev.matches("BEGIN:VEVENT").count(), 3, "{ev}");
+    assert!(
+        !ev.contains("VTODO") && !ev.contains("STATUS:") && !ev.contains("DUE"),
+        "{ev}"
+    );
+    // The due date is the day; a text date or none falls back to the export day.
+    assert!(ev.contains("DTSTART;VALUE=DATE:20261205\r\n"), "{ev}");
+    assert_eq!(
+        ev.matches("DTSTART;VALUE=DATE:20261203\r\n").count(),
+        2,
+        "{ev}"
+    );
+    assert!(ev.contains("SUMMARY:\u{2713} Done already\r\n"), "{ev}");
+    assert!(
+        ev.contains("UID:rpt_00000001-action_items-0-event@capturemann\r\n"),
+        "{ev}"
+    );
+    assert!(!ev.contains("[01:05]"), "{ev}");
+    assert!(render::tasks_ics_events(tpl, &r, "20261203T090000Z", true).contains("[01:05]"));
+}

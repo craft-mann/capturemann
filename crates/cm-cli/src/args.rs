@@ -300,8 +300,8 @@ pub enum ReportCmd {
         /// Capture id of a recording.
         id: String,
         report: String,
-        /// `md` or `txt` (the whole report), `tasks` (the tasks as a Markdown checklist) or `ics` (the tasks as to-dos of a calendar file).
-        #[arg(long, default_value = "md", value_parser = ["md", "txt", "tasks", "ics"])]
+        /// `md` or `txt` (the whole report), `tasks` (the tasks as a Markdown checklist) `ics` (the tasks as to-dos of a calendar file; Apple Calendar and Google Calendar do not import to-dos) or `ics-events` (the tasks as all-day events, which every calendar app imports).
+        #[arg(long, default_value = "md", value_parser = ["md", "txt", "tasks", "ics", "ics-events"])]
         format: String,
         /// An existing absolute folder; default the recording's `exports/`.
         #[arg(long, value_name = "DIR")]

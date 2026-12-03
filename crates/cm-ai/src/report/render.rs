@@ -299,6 +299,29 @@ pub fn tasks_ics(
     dtstamp: &str,
     include_times: bool,
 ) -> String {
+    tasks_calendar(template, report, dtstamp, include_times, false)
+}
+
+/// The same task items as all-day **events** (`VEVENT`) of a calendar file, for the apps that
+/// take no to-dos (Apple Calendar rejects a file with only `VTODO`, Google Calendar ignores
+/// them): on the due date when it is `YYYY-MM-DD`, else on the day of `dtstamp`; a finished item
+/// starts with a check mark. Same `UID`s as [`tasks_ics`] with `-event` after the index.
+pub fn tasks_ics_events(
+    template: &Template,
+    report: &Report,
+    dtstamp: &str,
+    include_times: bool,
+) -> String {
+    tasks_calendar(template, report, dtstamp, include_times, true)
+}
+
+fn tasks_calendar(
+    template: &Template,
+    report: &Report,
+    dtstamp: &str,
+    include_times: bool,
+    events: bool,
+) -> String {
     let words = Words::for_code(&report.language);
     let mut out = String::new();
     ics_line("BEGIN:VCALENDAR", &mut out);
@@ -345,12 +368,24 @@ pub fn tasks_ics(
                     lines.push(times.join(" "));
                 }
             }
-            ics_line("BEGIN:VTODO", &mut out);
+            let done = report.is_checked(&section.id, i);
+            let kind = if events { "VEVENT" } else { "VTODO" };
+            ics_line(&format!("BEGIN:{kind}"), &mut out);
             ics_line(
-                &format!("UID:{}-{}-{i}@capturemann", report.id, section.id),
+                &format!(
+                    "UID:{}-{}-{i}{}@capturemann",
+                    report.id,
+                    section.id,
+                    if events { "-event" } else { "" }
+                ),
                 &mut out,
             );
             ics_line(&format!("DTSTAMP:{dtstamp}"), &mut out);
+            let summary = if events && done {
+                format!("\u{2713} {summary}")
+            } else {
+                summary
+            };
             ics_line(&format!("SUMMARY:{}", ics_text(&summary)), &mut out);
             if !lines.is_empty() {
                 ics_line(
@@ -358,19 +393,23 @@ pub fn tasks_ics(
                     &mut out,
                 );
             }
-            if let Some(d) = due_date {
-                ics_line(&format!("DUE;VALUE=DATE:{d}"), &mut out);
+            if events {
+                let day = due_date.unwrap_or_else(|| dtstamp.chars().take(8).collect());
+                ics_line(&format!("DTSTART;VALUE=DATE:{day}"), &mut out);
+            } else {
+                if let Some(d) = due_date {
+                    ics_line(&format!("DUE;VALUE=DATE:{d}"), &mut out);
+                }
+                ics_line(
+                    if done {
+                        "STATUS:COMPLETED"
+                    } else {
+                        "STATUS:NEEDS-ACTION"
+                    },
+                    &mut out,
+                );
             }
-            let done = report.is_checked(&section.id, i);
-            ics_line(
-                if done {
-                    "STATUS:COMPLETED"
-                } else {
-                    "STATUS:NEEDS-ACTION"
-                },
-                &mut out,
-            );
-            ics_line("END:VTODO", &mut out);
+            ics_line(&format!("END:{kind}"), &mut out);
         }
     }
     ics_line("END:VCALENDAR", &mut out);

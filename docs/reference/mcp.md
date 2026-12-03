@@ -2167,7 +2167,7 @@ Errors: `not_found` (plus the common errors above).
 
 #### `export_report`
 
-Write a report as a Markdown (`md`) or plain text (`txt`) file, into `out_dir` (an existing absolute folder) or the recording's `exports/` folder.
+Write a report as a Markdown (`md`) or plain text (`txt`) file, or only its tasks as a Markdown checklist (`tasks`), an iCalendar file of to-dos (`ics`; Apple Calendar and Google Calendar do not import to-dos) or of all-day events (`ics-events`, the one calendar apps import), into `out_dir` (an existing absolute folder) or the recording's `exports/` folder.
 
 - **Tier:** Free, changes something: runs at once; the user can set it to Ask first.
 - **Read-only:** no
@@ -2177,9 +2177,9 @@ Write a report as a Markdown (`md`) or plain text (`txt`) file, into `out_dir` (
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `report_id` | string | yes |  |  (pattern `^rpt_[0-9a-f]{8}$`) |
-| `format` | md \| txt | yes |  |  |
+| `format` | md \| txt \| tasks \| ics \| ics-events | yes |  |  |
 | `out_dir` | string | no |  | An existing absolute folder. |
-| `include_times` | boolean | no |  | Print the citation times ([mm:ss]) after each item. Default false: the text is cleaner without them; the stored report keeps them. |
+| `include_times` | boolean | no |  | Print the citation times ([mm:ss]) after each item (also in the `ics` and `ics-events` descriptions). Default false: the text is cleaner without them; the stored report keeps them. |
 | `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
 | `capture_id` | string | yes |  | Capture id, e.g. from capture_screenshot or list_library. (min length 1) |
 
