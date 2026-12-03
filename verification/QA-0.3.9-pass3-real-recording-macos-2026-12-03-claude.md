@@ -25,3 +25,8 @@ Markers at 300, 1500, 3000, 3600 s: chapters at 296.4, 1462.3, 2935.1, 3527.8 s,
 
 ## Not done on this recording
 Clear voice and its 1 h timing (after 19:00, heavy), speaker export compare in Word-style and SRT, the window, translations. The clone stays in the scratchpad until the Clear voice run, then it is deleted.
+
+## Clear voice on the 64 min recording (Dec 3, same machine, load average about 3 from other work)
+- With `--loudness podcast`: 383 s wall (two loudness passes and the clean-up), 3764.0 s of audio, same length as the plain export, answer `loudness_lufs -17.0`, 34.5 MB.
+- With `--loudness off`: 259 s wall (14.5 x real time); the daemon peaked at **838 MB** resident (the clean-up works in 2-minute pieces; the plain export of the same file took 146 s).
+- The private clone and every export of it were deleted after this run (consent: text report only).
