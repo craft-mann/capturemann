@@ -4,7 +4,7 @@ Written from `specs/plans/release-0.3.9-plan.md` and the board `release-0.3.9-st
 
 - **Tag:** `v0.3.9` on the docs commit above the code commit. **Title:** `CaptureMann 0.3.9: edit audio by its transcript, clearer voice, chapters and action items`.
 - **Files:** as 0.3.8 (25 assets, `scripts/check-release-assets.sh 0.3.9 <folder>`).
-- **Open before publishing:** the "Fixed" lines from the last QA findings, the "What was checked" table (final files), the Q-4 decision (M4A level on very quiet speech), Windows and Linux notes for the new features once run.
+- **Open before publishing:** the "Fixed" lines from the last QA findings, the "What was checked" table (final files), Windows and Linux notes for the new features once run.
 
 ---
 
@@ -31,7 +31,7 @@ Written from `specs/plans/release-0.3.9-plan.md` and the board `release-0.3.9-st
 
 ## Fixed
 
-- To fill from the last QA findings (`specs/plans/release-0.3.9-qa-plan.md`, findings `Q-1`...): in the features QA, the loudness answer of an audio export said the target instead of the level written (`Q-1`), and the `.ics` always carried the moments in each task although `--times` is off by default (`Q-2`); the Export audio sheet's loudness choice squeezed its text into a narrow column and the sheet could be cut off in a short window.
+- To fill from the last QA findings (`specs/plans/release-0.3.9-qa-plan.md`, findings `Q-1`...): in the features QA, the loudness answer of an audio export said the target instead of the level written (`Q-1`), and the `.ics` always carried the moments in each task although `--times` is off by default (`Q-2`); very quiet speech with strong peaks now reaches the loudness target (it landed about 1 LU low because the peak ceiling stopped `loudnorm`; gain and a limiter now lift it, `Q-4`), an interrupted job that kills the app is stopped after three crashes instead of crashing it at every start (`Q-8b`), on Linux (x86_64) Clear voice and Find speakers no longer abort the app (`Q-8`), a chapter title ending in a backslash no longer breaks the chapters after it (`Q-9`); the Export audio sheet's loudness choice squeezed its text into a narrow column and the sheet could be cut off in a short window.
 
 ## Known limits
 
@@ -40,7 +40,7 @@ Written from `specs/plans/release-0.3.9-plan.md` and the board `release-0.3.9-st
 - **Music beds** can still leak invented text (Vietnamese music: 1,702 invented words per hour on a generated probe): the check that would remove them also removed 0.5 to 1.4 % of real words.
 - **Echo from speakers.** On a call played through speakers the microphone records the other people again, and a transcript of the microphone has their words twice. Removing the echo took 97 % of the repeated words away in a test, but it also cost the local speaker 8 points of words kept in double talk, so it is not in this release.
 - **Clear voice** changes what a speech recogniser hears: on one meeting with overlapping voices the transcript of the cleaned file differed from the original's by 5.4 % of words against 1.9 % for the plain file; it is meant for listening, not for transcribing. It needs your microphone in the export.
-- **Loudness on very quiet recordings:** an M4A aimed at -16 LUFS can land about 1 LU lower when the speech is so quiet that the peak ceiling stops the gain *(Q-4; update if fixed)*.
+- **Loudness on very quiet recordings:** a recording that needs more than 24 dB of gain to reach the target is lifted by 24 dB at most (more would only raise the noise), so it can land below the target; the answer of the export always says the level written.
 - **Action items:** due dates are exported only when the report holds them as `YYYY-MM-DD`; otherwise they stay in the task text.
 - **No GPU transcription yet.** A Vulkan path for Windows and Linux moved to 0.4.0: we have no NVIDIA or AMD machine to measure it, and the Intel graphics of our test laptop cannot reach the goal. A finished transcript within 30 s after Stop is still not met on any system.
 - Windowed audio is checked on English and, in this release, on a 1 h Vietnamese file on Windows and Linux (flat memory, about 1.1 GB with the `small` model; word error 35.4 % and 35.3 %, the same on both); speakers on that file were checked on Linux only; no 16 GB Mac run.

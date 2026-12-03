@@ -248,6 +248,55 @@ fn wav_is_24_bit_48k_and_untouched_without_loudness() {
     assert!((said - lufs).abs() <= 0.3, "said {said}, measured {lufs}");
 }
 
+/// Q-4 (0.3.9): very quiet speech with a few strong peaks cannot reach -16 LUFS under the
+/// true-peak ceiling with `loudnorm` alone (it fell back to dynamic mode and landed about 1 LU
+/// low). Gain and a limiter now bring it to the target, and the peaks stay under the ceiling.
+#[test]
+fn quiet_speech_with_peaks_reaches_the_target() {
+    let Some(t) = tools() else { return };
+    let opts = AudioOptions {
+        tracks: TrackChoice::Mic,
+        loudness_lufs: Some(-16.0),
+        ..AudioOptions::default()
+    };
+    if !available(&t, &opts) {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let n = (RATE * 30) as usize;
+    let voice = noise(n, 0x1234_5678_9ABC_DEF1);
+    // Body well under the target with a sharp 0.5 peak every 2 s.
+    write_wav(
+        &dir.path().join("mic.denoised.wav"),
+        1,
+        |i| {
+            let spike = if i % (2 * RATE as usize) < 24 {
+                0.5
+            } else {
+                0.0
+            };
+            voice[i] * 0.06 + spike
+        },
+        n,
+    );
+    let end = 30 * TPS;
+    let m = json!({
+        "title": "Quiet", "created": "2026-10-26T09:00:00Z",
+        "tracks": {"mic": {"file": "mic.denoised.wav", "channels": 1, "start": 0, "end": end}},
+        "edits": [{"version": 2, "in": 0, "out": end, "cuts": []}]
+    });
+    let out = run(&t, dir.path(), &m, &opts);
+    let lufs = integrated_lufs(&t, &out.path);
+    assert_eq!(out.loudness_mode, "limited");
+    assert!((lufs + 16.0).abs() <= 0.6, "landed at {lufs} LUFS");
+    let said = out.loudness_lufs.expect("loudness in the answer");
+    assert!((said - lufs).abs() <= 0.3, "said {said}, measured {lufs}");
+    let peak = decode_mono(&t, &out.path)
+        .iter()
+        .fold(0.0f32, |a, v| a.max(v.abs()));
+    assert!(peak <= 0.89, "peak {peak}");
+}
+
 fn correlation(a: &[f32], b: &[f32]) -> f64 {
     let n = a.len().min(b.len());
     let (mut ab, mut aa, mut bb) = (0.0f64, 0.0f64, 0.0f64);

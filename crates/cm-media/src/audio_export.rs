@@ -39,6 +39,14 @@ use crate::tools::{probe_caps, Tools};
 pub const DEFAULT_LOUDNESS_LUFS: f64 = -16.0;
 /// True-peak ceiling (dBTP) and loudness range handed to `loudnorm`.
 const TRUE_PEAK_DBTP: f64 = -1.5;
+/// Sample-peak ceiling (dBFS) of the limiter that lifts a quiet recording to the target when the
+/// true-peak ceiling would stop `loudnorm` (about half a dB under the true-peak ceiling, for the
+/// peaks the encoder adds).
+const LIMITER_CEILING_DBFS: f64 = -2.0;
+/// The most gain (dB) the limiter path applies: further up only noise comes up.
+const MAX_LIMITER_GAIN_DB: f64 = 24.0;
+/// How far under the target (LU) an export may land before the limiter path tries again.
+const LIMITER_TOLERANCE_LU: f64 = 0.3;
 const LOUDNESS_RANGE: f64 = 11.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -571,6 +579,29 @@ pub fn encode_args(
     measured: Option<&Measured>,
     out: &Path,
 ) -> Vec<String> {
+    encode_args_gain(plan, opts, measured, None, out)
+}
+
+/// The gain stage of a quiet recording whose peaks keep `loudnorm` from reaching the target
+/// (Q-4): `gain_db` of plain gain, then a limiter at [`LIMITER_CEILING_DBFS`] that takes the
+/// peaks down instead of leaving the whole recording below the target.
+pub fn limited_gain_filter(gain_db: f64) -> String {
+    format!(
+        "volume={}dB,alimiter=limit={:.4}:attack=5:release=60:level=disabled",
+        secs(gain_db),
+        10f64.powf(LIMITER_CEILING_DBFS / 20.0)
+    )
+}
+
+/// [`encode_args`] with `limit_gain_db`: the limiter path instead of `loudnorm` (see
+/// [`limited_gain_filter`]); `None` is the normal path.
+pub fn encode_args_gain(
+    plan: &AudioPlan,
+    opts: &AudioOptions,
+    measured: Option<&Measured>,
+    limit_gain_db: Option<f64>,
+    out: &Path,
+) -> Vec<String> {
     let mut args = input_args(plan);
     // The chapters come from one more input, an `ffmetadata` file (M4A only).
     let chapters_input = (opts.format == AudioFormat::M4a)
@@ -586,6 +617,10 @@ pub fn encode_args(
     }
     args.extend(["-loglevel", "warning", "-progress", "pipe:1"].map(String::from));
     let tail = match opts.loudness_lufs {
+        Some(_) if limit_gain_db.is_some() => format!(
+            ";[outa]{},aresample={AUDIO_RATE}[fin]",
+            limited_gain_filter(limit_gain_db.unwrap_or(0.0))
+        ),
         // loudnorm resamples to 192 kHz internally: bring it back to 48 kHz after it.
         Some(t) => format!(
             ";[outa]{},aresample={AUDIO_RATE}[fin]",
@@ -654,6 +689,37 @@ pub fn encode_args(
     args
 }
 
+/// The integrated level (LUFS, rounded to 0.1) of a written file, `None` when it cannot be read.
+fn measure_written_level(
+    tools: &Tools,
+    file: &Path,
+    target: f64,
+    cancel: &dyn Fn() -> bool,
+) -> Option<f64> {
+    let args: Vec<String> = [
+        "-hide_banner",
+        "-nostdin",
+        "-nostats",
+        "-loglevel",
+        "info",
+        "-i",
+    ]
+    .map(String::from)
+    .into_iter()
+    .chain([
+        file.to_string_lossy().into_owned(),
+        "-af".into(),
+        loudnorm_filter(target, None, true),
+        "-f".into(),
+        "null".into(),
+        "-".into(),
+    ])
+    .collect();
+    let text = run_capture(&tools.ffmpeg, &args, cancel).ok()?;
+    let m = parse_measured(&text)?;
+    Some((m.input_i * 10.0).round() / 10.0)
+}
+
 /// The result of an audio export.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AudioOutcome {
@@ -666,7 +732,7 @@ pub struct AudioOutcome {
     pub tracks: TrackChoice,
     /// The integrated level of the written file (measured; the target when the check fails).
     pub loudness_lufs: Option<f64>,
-    /// `two_pass`, `single_pass` or `off`.
+    /// `two_pass`, `limited` (a quiet recording lifted with gain and a limiter), `single_pass` or `off`.
     pub loudness_mode: &'static str,
 }
 
@@ -934,59 +1000,61 @@ pub fn export_audio_with(
         return Err(ExportError::Cancelled);
     }
 
-    let args = encode_args(&plan, &opts, measured.as_ref(), &part);
+    // A quiet recording whose peaks would pass the true-peak ceiling at the gain the target
+    // needs makes `loudnorm` give up its linear mode and land under the target (Q-4): lift it
+    // with plain gain and a limiter instead, and correct once or twice from the measured level.
+    let mut limit_gain: Option<f64> = None;
+    if let (Some(target), Some(m)) = (opts.loudness_lufs, measured.as_ref()) {
+        let needed = target - m.input_i;
+        if needed > 0.0 && m.input_tp + needed > TRUE_PEAK_DBTP + 0.05 {
+            limit_gain = Some(needed.min(MAX_LIMITER_GAIN_DB));
+            mode = "limited";
+        }
+    }
     let mut last = base;
-    let res = run_ffmpeg(
-        &tools.ffmpeg,
-        &args,
-        plan.duration_s,
-        &mut |p| {
-            let f = (base + (1.0 - base) * p.fraction).clamp(base, 0.99);
-            if f > last {
-                last = f;
-                progress(f);
+    let mut tries = 0;
+    let (size_bytes, achieved) = loop {
+        tries += 1;
+        let args = encode_args_gain(&plan, &opts, measured.as_ref(), limit_gain, &part);
+        let res = run_ffmpeg(
+            &tools.ffmpeg,
+            &args,
+            plan.duration_s,
+            &mut |p| {
+                let f = (base + (1.0 - base) * p.fraction).clamp(base, 0.99);
+                if f > last {
+                    last = f;
+                    progress(f);
+                }
+            },
+            cancel,
+        );
+        match res {
+            Ok(()) => {}
+            Err(RunError::Cancelled) => return Err(ExportError::Cancelled),
+            Err(RunError::Failed(e)) => return Err(ExportError::Failed(e)),
+        }
+        let size_bytes = fs::metadata(&part)
+            .map_err(|e| io_err("read", &part, &e))?
+            .len();
+        if size_bytes == 0 {
+            return Err(CmError::internal("FFmpeg wrote an empty audio file").into());
+        }
+        // The level the file really has: a true-peak ceiling can hold a quiet recording below
+        // the target, and the answer says what was written. When the check fails, the target
+        // stays as the answer.
+        let achieved = opts
+            .loudness_lufs
+            .and_then(|target| measure_written_level(tools, &part, target, cancel));
+        if let (Some(g), Some(target), Some(got)) = (limit_gain, opts.loudness_lufs, achieved) {
+            // The limiter takes some loudness back: add what is missing, within the cap.
+            if tries < 3 && got < target - LIMITER_TOLERANCE_LU && g < MAX_LIMITER_GAIN_DB {
+                limit_gain = Some((g + (target - got)).min(MAX_LIMITER_GAIN_DB));
+                continue;
             }
-        },
-        cancel,
-    );
-    match res {
-        Ok(()) => {}
-        Err(RunError::Cancelled) => return Err(ExportError::Cancelled),
-        Err(RunError::Failed(e)) => return Err(ExportError::Failed(e)),
-    }
-    let size_bytes = fs::metadata(&part)
-        .map_err(|e| io_err("read", &part, &e))?
-        .len();
-    if size_bytes == 0 {
-        return Err(CmError::internal("FFmpeg wrote an empty audio file").into());
-    }
-    // The level the file really has: a true-peak ceiling can hold a quiet recording below the
-    // target (about 0.6 LU on a clip with a high peak), and the answer says what was written.
-    // When the check fails, the target stays as the answer.
-    let achieved = opts.loudness_lufs.and_then(|target| {
-        let args: Vec<String> = [
-            "-hide_banner",
-            "-nostdin",
-            "-nostats",
-            "-loglevel",
-            "info",
-            "-i",
-        ]
-        .map(String::from)
-        .into_iter()
-        .chain([
-            part.to_string_lossy().into_owned(),
-            "-af".into(),
-            loudnorm_filter(target, None, true),
-            "-f".into(),
-            "null".into(),
-            "-".into(),
-        ])
-        .collect();
-        let text = run_capture(&tools.ffmpeg, &args, cancel).ok()?;
-        let m = parse_measured(&text)?;
-        Some((m.input_i * 10.0).round() / 10.0)
-    });
+        }
+        break (size_bytes, achieved);
+    };
     fs::rename(&part, &final_path).map_err(|e| io_err("rename", &part, &e))?;
     // The chapters file was only an input; `Cleanup` is told to keep the renamed output.
     if let Some(f) = &plan.chapters_file {
@@ -1213,6 +1281,24 @@ mod tests {
         assert!(s.contains("aresample=48000[fin]"), "{s}");
         assert!(s.contains("-map [fin]"), "{s}");
         assert!(a.last().unwrap().ends_with("out.part"));
+    }
+
+    #[test]
+    fn the_limiter_path_replaces_loudnorm_for_a_quiet_recording() {
+        let s = encode_args_gain(
+            &sample_plan(),
+            &AudioOptions::default(),
+            None,
+            Some(18.5),
+            Path::new("/x/out.part"),
+        )
+        .join(" ");
+        assert!(
+            s.contains("volume=18.5dB,alimiter=limit=0.7943:attack=5:release=60:level=disabled"),
+            "{s}"
+        );
+        assert!(s.contains("aresample=48000[fin]"), "{s}");
+        assert!(!s.contains("loudnorm"), "{s}");
     }
 
     #[test]
