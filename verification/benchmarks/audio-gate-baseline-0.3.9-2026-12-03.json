@@ -1,0 +1,963 @@
+{
+  "groups": {
+    "en": {
+      "asr_audio_secs": 3794.595,
+      "der": 0.2016285359758922,
+      "der_true_count": 0.22729170121396836,
+      "invented_per_hour": 30.0,
+      "nonspeech_secs": 1440.0,
+      "peak_rss_mb_asr": 2171.0,
+      "peak_rss_mb_diar": 389.0,
+      "ref_words": 6466.0,
+      "rtf": 17.727499196592095,
+      "rtf_diar": 21.88877903169617,
+      "scored_secs": 1748.81,
+      "speaker_count_err": 0.25,
+      "speaker_count_exact": 0.875,
+      "wer": 0.22486854314877824
+    },
+    "en/en_ami": {
+      "asr_audio_secs": 1175.8300000000002,
+      "der": 0.23124251855398617,
+      "der_true_count": 0.2244074694757003,
+      "peak_rss_mb_asr": 2154.0,
+      "peak_rss_mb_diar": 389.0,
+      "ref_words": 3450.0,
+      "rtf": 22.85482847986011,
+      "rtf_diar": 22.194164726978816,
+      "scored_secs": 835.4,
+      "speaker_count_err": 0.5,
+      "speaker_count_exact": 0.75,
+      "wer": 0.2608695652173913
+    },
+    "en/en_primock": {
+      "asr_audio_secs": 1178.765,
+      "der": 0.17454374267853429,
+      "der_true_count": 0.22992960444926153,
+      "peak_rss_mb_asr": 2171.0,
+      "peak_rss_mb_diar": 344.0,
+      "ref_words": 3016.0,
+      "rtf": 11.242685381934429,
+      "rtf_diar": 21.669337552790644,
+      "scored_secs": 913.41,
+      "speaker_count_err": 0.0,
+      "speaker_count_exact": 1.0,
+      "wer": 0.1836870026525199
+    },
+    "en/probe_music": {
+      "asr_audio_secs": 480.0,
+      "invented_per_hour": 75.0,
+      "nonspeech_secs": 480.0,
+      "peak_rss_mb_asr": 1999.0,
+      "rtf": 16.29884846451213
+    },
+    "en/probe_muted": {
+      "asr_audio_secs": 480.0,
+      "invented_per_hour": 0.0,
+      "nonspeech_secs": 480.0,
+      "peak_rss_mb_asr": 1966.0,
+      "rtf": 48.088354739447176
+    },
+    "en/probe_room": {
+      "asr_audio_secs": 480.0,
+      "invented_per_hour": 15.0,
+      "nonspeech_secs": 480.0,
+      "peak_rss_mb_asr": 1978.0,
+      "rtf": 26.19411161418737
+    },
+    "vi": {
+      "asr_audio_secs": 3705.4985,
+      "der": 0.23867795935245745,
+      "der_true_count": 0.1702479591993016,
+      "invented_per_hour": 634.1962174454021,
+      "nonspeech_secs": 1578.0605,
+      "peak_rss_mb_asr": 2140.0,
+      "peak_rss_mb_diar": 372.0,
+      "ref_words": 4665.0,
+      "rtf": 20.390062128741004,
+      "rtf_diar": 23.672458898196503,
+      "scored_secs": 652.93,
+      "speaker_count_err": 0.6666666666666666,
+      "speaker_count_exact": 0.6666666666666666,
+      "wer": 0.1892818863879957
+    },
+    "vi/probe_music": {
+      "asr_audio_secs": 480.0,
+      "invented_per_hour": 1702.5,
+      "nonspeech_secs": 480.0,
+      "peak_rss_mb_asr": 1999.0,
+      "rtf": 25.35692334914379
+    },
+    "vi/probe_muted": {
+      "asr_audio_secs": 480.0,
+      "invented_per_hour": 0.0,
+      "nonspeech_secs": 480.0,
+      "peak_rss_mb_asr": 1966.0,
+      "rtf": 87.13705617539648
+    },
+    "vi/probe_room": {
+      "asr_audio_secs": 480.0,
+      "invented_per_hour": 337.5,
+      "nonspeech_secs": 480.0,
+      "peak_rss_mb_asr": 1978.0,
+      "rtf": 41.960116273262
+    },
+    "vi/vi_farfield": {
+      "asr_audio_secs": 772.5161875,
+      "invented_per_hour": 165.99248230806404,
+      "nonspeech_secs": 65.06318749999997,
+      "peak_rss_mb_asr": 2140.0,
+      "ref_words": 1505.0,
+      "rtf": 11.291206258867431,
+      "wer": 0.2578073089700997
+    },
+    "vi/vi_fleurs": {
+      "asr_audio_secs": 772.5161875,
+      "invented_per_hour": 110.66165487204272,
+      "nonspeech_secs": 65.06318749999997,
+      "peak_rss_mb_asr": 2098.0,
+      "ref_words": 1505.0,
+      "rtf": 22.386486988311187,
+      "wer": 0.13421926910299004
+    },
+    "vi/vi_mix": {
+      "asr_audio_secs": 720.466125,
+      "der": 0.23867795935245745,
+      "der_true_count": 0.1702479591993016,
+      "invented_per_hour": 453.7362343043518,
+      "nonspeech_secs": 7.934124999999966,
+      "peak_rss_mb_asr": 2100.0,
+      "peak_rss_mb_diar": 372.0,
+      "ref_words": 1655.0,
+      "rtf": 16.60731329947076,
+      "rtf_diar": 23.672458898196503,
+      "scored_secs": 652.93,
+      "speaker_count_err": 0.6666666666666666,
+      "speaker_count_exact": 0.6666666666666666,
+      "wer": 0.1770392749244713
+    }
+  },
+  "kind": "audio-gate-baseline",
+  "margins": {
+    "en": {
+      "der": 0.01,
+      "der_true_count": 0.01,
+      "invented_per_hour": 5.0,
+      "peak_rss_mb_asr": 0.1,
+      "peak_rss_mb_diar": 0.18508997429305912,
+      "rtf": 0.15,
+      "rtf_diar": 0.15,
+      "speaker_count_err": 0.25,
+      "speaker_count_exact": 0.25,
+      "wer": 0.005
+    },
+    "en/en_ami": {
+      "der": 0.01,
+      "der_true_count": 0.01,
+      "peak_rss_mb_asr": 0.1,
+      "peak_rss_mb_diar": 0.2544987146529563,
+      "rtf": 0.48791046167213614,
+      "rtf_diar": 0.15,
+      "speaker_count_err": 0.25,
+      "speaker_count_exact": 0.25,
+      "wer": 0.005
+    },
+    "en/en_primock": {
+      "der": 0.01,
+      "der_true_count": 0.01,
+      "peak_rss_mb_asr": 0.1,
+      "peak_rss_mb_diar": 0.27906976744186046,
+      "rtf": 0.15,
+      "rtf_diar": 0.15,
+      "speaker_count_err": 0.25,
+      "speaker_count_exact": 0.25,
+      "wer": 0.005
+    },
+    "en/probe_music": {
+      "invented_per_hour": 15.0,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.15
+    },
+    "en/probe_muted": {
+      "invented_per_hour": 15.0,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.24764435344923635
+    },
+    "en/probe_room": {
+      "invented_per_hour": 15.0,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.17034530233900463
+    },
+    "vi": {
+      "der": 0.01,
+      "der_true_count": 0.01,
+      "invented_per_hour": 4.562562715434548,
+      "peak_rss_mb_asr": 0.1,
+      "peak_rss_mb_diar": 0.1935483870967742,
+      "rtf": 0.15,
+      "rtf_diar": 0.15,
+      "speaker_count_err": 0.25,
+      "speaker_count_exact": 0.25,
+      "wer": 0.005
+    },
+    "vi/probe_music": {
+      "invented_per_hour": 15.0,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.16461876710592172
+    },
+    "vi/probe_muted": {
+      "invented_per_hour": 15.0,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.15
+    },
+    "vi/probe_room": {
+      "invented_per_hour": 15.0,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.22582049289683231
+    },
+    "vi/vi_farfield": {
+      "invented_per_hour": 110.6616548720427,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.15,
+      "wer": 0.005
+    },
+    "vi/vi_fleurs": {
+      "invented_per_hour": 110.6616548720427,
+      "peak_rss_mb_asr": 0.1,
+      "rtf": 0.45252367208887223,
+      "wer": 0.005
+    },
+    "vi/vi_mix": {
+      "der": 0.01,
+      "der_true_count": 0.01,
+      "invented_per_hour": 907.4724686087036,
+      "peak_rss_mb_asr": 0.1,
+      "peak_rss_mb_diar": 0.1935483870967742,
+      "rtf": 0.17074191481107753,
+      "rtf_diar": 0.15,
+      "speaker_count_err": 0.25,
+      "speaker_count_exact": 0.25,
+      "wer": 0.005
+    }
+  },
+  "meta": {
+    "commit": "b30124bd336cf2eca747a87f766717da97ccc778",
+    "first_run": {
+      "commit": null,
+      "machine": "Darwin 25.6.0 arm64",
+      "model_id": "large-v3-turbo",
+      "uptime": "12:03 up 75 days, 21:06, 10 users, load averages: 9.57 7.00 4.96",
+      "wall_secs": 686.325927375,
+      "wrap": ""
+    },
+    "runs": [
+      {
+        "commit": null,
+        "machine": "Darwin 25.6.0 arm64",
+        "model_id": "large-v3-turbo",
+        "uptime": "12:03 up 75 days, 21:06, 10 users, load averages: 9.57 7.00 4.96",
+        "wall_secs": 686.325927375,
+        "wrap": ""
+      },
+      {
+        "commit": null,
+        "machine": "Darwin 25.6.0 arm64",
+        "model_id": "large-v3-turbo",
+        "uptime": "12:14 up 75 days, 21:17, 10 users, load averages: 9.53 7.23 5.51",
+        "wall_secs": 669.671801959,
+        "wrap": ""
+      },
+      {
+        "commit": null,
+        "machine": "Darwin 25.6.0 arm64",
+        "model_id": "large-v3-turbo",
+        "uptime": "12:26 up 75 days, 21:29, 11 users, load averages: 9.47 7.35 5.88",
+        "wall_secs": 680.599202,
+        "wrap": ""
+      }
+    ]
+  },
+  "rule": "margin = max(3 x (largest - smallest of the runs), floor); wer, der, invented_per_hour, speaker_count_*: absolute (0.01 = 1 point; words per hour); rtf, rtf_diar, peak_rss_mb_*: fraction of the baseline",
+  "run_values": {
+    "en": {
+      "asr_audio_secs": [
+        3794.595,
+        3794.595,
+        3794.595
+      ],
+      "der": [
+        0.2016285359758922,
+        0.2016285359758922,
+        0.2016285359758922
+      ],
+      "der_true_count": [
+        0.22729170121396836,
+        0.22729170121396836,
+        0.22729170121396836
+      ],
+      "invented_per_hour": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "nonspeech_secs": [
+        1440.0,
+        1440.0,
+        1440.0
+      ],
+      "peak_rss_mb_asr": [
+        2172.0,
+        2160.0,
+        2171.0
+      ],
+      "peak_rss_mb_diar": [
+        397.0,
+        389.0,
+        373.0
+      ],
+      "ref_words": [
+        6466.0,
+        6466.0,
+        6466.0
+      ],
+      "rtf": [
+        17.22141174668477,
+        17.944223281097464,
+        17.727499196592095
+      ],
+      "rtf_diar": [
+        21.88877903169617,
+        22.369687048231057,
+        21.648462704022283
+      ],
+      "scored_secs": [
+        1748.81,
+        1748.81,
+        1748.81
+      ],
+      "speaker_count_err": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "speaker_count_exact": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "wer": [
+        0.22486854314877824,
+        0.22486854314877824,
+        0.22486854314877824
+      ]
+    },
+    "en/en_ami": {
+      "asr_audio_secs": [
+        1175.8300000000002,
+        1175.8300000000002,
+        1175.8300000000002
+      ],
+      "der": [
+        0.23124251855398617,
+        0.23124251855398617,
+        0.23124251855398617
+      ],
+      "der_true_count": [
+        0.2244074694757003,
+        0.2244074694757003,
+        0.2244074694757003
+      ],
+      "peak_rss_mb_asr": [
+        2154.0,
+        2148.0,
+        2166.0
+      ],
+      "peak_rss_mb_diar": [
+        397.0,
+        389.0,
+        364.0
+      ],
+      "ref_words": [
+        3450.0,
+        3450.0,
+        3450.0
+      ],
+      "rtf": [
+        20.15932996620893,
+        23.876366604557607,
+        22.85482847986011
+      ],
+      "rtf_diar": [
+        22.194164726978816,
+        22.618685550780548,
+        21.627576080094546
+      ],
+      "scored_secs": [
+        835.4,
+        835.4,
+        835.4
+      ],
+      "speaker_count_err": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "speaker_count_exact": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "wer": [
+        0.2608695652173913,
+        0.2608695652173913,
+        0.2608695652173913
+      ]
+    },
+    "en/en_primock": {
+      "asr_audio_secs": [
+        1178.765,
+        1178.765,
+        1178.765
+      ],
+      "der": [
+        0.17454374267853429,
+        0.17454374267853429,
+        0.17454374267853429
+      ],
+      "der_true_count": [
+        0.22992960444926153,
+        0.22992960444926153,
+        0.22992960444926153
+      ],
+      "peak_rss_mb_asr": [
+        2172.0,
+        2160.0,
+        2171.0
+      ],
+      "peak_rss_mb_diar": [
+        341.0,
+        344.0,
+        373.0
+      ],
+      "ref_words": [
+        3016.0,
+        3016.0,
+        3016.0
+      ],
+      "rtf": [
+        11.118002661162404,
+        11.414777259515308,
+        11.242685381934429
+      ],
+      "rtf_diar": [
+        21.592413038522125,
+        22.126710958105804,
+        21.669337552790644
+      ],
+      "scored_secs": [
+        913.41,
+        913.41,
+        913.41
+      ],
+      "speaker_count_err": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "speaker_count_exact": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wer": [
+        0.1836870026525199,
+        0.1836870026525199,
+        0.1836870026525199
+      ]
+    },
+    "en/probe_music": {
+      "asr_audio_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "invented_per_hour": [
+        75.0,
+        75.0,
+        75.0
+      ],
+      "nonspeech_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "peak_rss_mb_asr": [
+        1997.0,
+        2007.0,
+        1999.0
+      ],
+      "rtf": [
+        16.629759067314417,
+        16.00739875309867,
+        16.29884846451213
+      ]
+    },
+    "en/probe_muted": {
+      "asr_audio_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "invented_per_hour": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonspeech_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "peak_rss_mb_asr": [
+        1969.0,
+        1966.0,
+        1965.0
+      ],
+      "rtf": [
+        49.637841532586975,
+        45.66823835995767,
+        48.088354739447176
+      ]
+    },
+    "en/probe_room": {
+      "asr_audio_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "invented_per_hour": [
+        15.0,
+        15.0,
+        15.0
+      ],
+      "nonspeech_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "peak_rss_mb_asr": [
+        1970.0,
+        1978.0,
+        2010.0
+      ],
+      "rtf": [
+        27.494869283687105,
+        26.00752132954698,
+        26.19411161418737
+      ]
+    },
+    "vi": {
+      "asr_audio_secs": [
+        3705.4985,
+        3705.4985,
+        3705.4985
+      ],
+      "der": [
+        0.23867795935245745,
+        0.23867795935245745,
+        0.23867795935245745
+      ],
+      "der_true_count": [
+        0.1702479591993016,
+        0.1702479591993016,
+        0.1702479591993016
+      ],
+      "invented_per_hour": [
+        634.1962174454021,
+        634.1962174454021,
+        634.1962174454021
+      ],
+      "nonspeech_secs": [
+        1578.0605,
+        1578.0605,
+        1578.0605
+      ],
+      "peak_rss_mb_asr": [
+        2140.0,
+        2154.0,
+        2127.0
+      ],
+      "peak_rss_mb_diar": [
+        365.0,
+        372.0,
+        389.0
+      ],
+      "ref_words": [
+        4665.0,
+        4665.0,
+        4665.0
+      ],
+      "rtf": [
+        20.37550611229919,
+        20.638165315414724,
+        20.390062128741004
+      ],
+      "rtf_diar": [
+        23.98716874226489,
+        23.672458898196503,
+        23.596624495345495
+      ],
+      "scored_secs": [
+        652.93,
+        652.93,
+        652.93
+      ],
+      "speaker_count_err": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "speaker_count_exact": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "wer": [
+        0.1892818863879957,
+        0.1892818863879957,
+        0.1892818863879957
+      ]
+    },
+    "vi/probe_music": {
+      "asr_audio_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "invented_per_hour": [
+        1702.5,
+        1702.5,
+        1702.5
+      ],
+      "nonspeech_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "peak_rss_mb_asr": [
+        1997.0,
+        2007.0,
+        1999.0
+      ],
+      "rtf": [
+        26.321814401350977,
+        25.35692334914379,
+        24.93040591490584
+      ]
+    },
+    "vi/probe_muted": {
+      "asr_audio_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "invented_per_hour": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonspeech_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "peak_rss_mb_asr": [
+        1969.0,
+        1966.0,
+        1965.0
+      ],
+      "rtf": [
+        89.92992701679444,
+        85.57494626035108,
+        87.13705617539648
+      ]
+    },
+    "vi/probe_room": {
+      "asr_audio_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "invented_per_hour": [
+        337.5,
+        337.5,
+        337.5
+      ],
+      "nonspeech_secs": [
+        480.0,
+        480.0,
+        480.0
+      ],
+      "peak_rss_mb_asr": [
+        1970.0,
+        1978.0,
+        2010.0
+      ],
+      "rtf": [
+        44.90064644536432,
+        41.960116273262,
+        41.74216173241885
+      ]
+    },
+    "vi/vi_farfield": {
+      "asr_audio_secs": [
+        772.5161875,
+        772.5161875,
+        772.5161875
+      ],
+      "invented_per_hour": [
+        165.99248230806404,
+        165.99248230806404,
+        165.99248230806404
+      ],
+      "nonspeech_secs": [
+        65.06318749999997,
+        65.06318749999997,
+        65.06318749999997
+      ],
+      "peak_rss_mb_asr": [
+        2140.0,
+        2154.0,
+        2127.0
+      ],
+      "ref_words": [
+        1505.0,
+        1505.0,
+        1505.0
+      ],
+      "rtf": [
+        11.08942283173485,
+        11.291206258867431,
+        11.431359633609294
+      ],
+      "wer": [
+        0.2578073089700997,
+        0.2578073089700997,
+        0.2578073089700997
+      ]
+    },
+    "vi/vi_fleurs": {
+      "asr_audio_secs": [
+        772.5161875,
+        772.5161875,
+        772.5161875
+      ],
+      "invented_per_hour": [
+        110.66165487204272,
+        110.66165487204272,
+        110.66165487204272
+      ],
+      "nonspeech_secs": [
+        65.06318749999997,
+        65.06318749999997,
+        65.06318749999997
+      ],
+      "peak_rss_mb_asr": [
+        2098.0,
+        2098.0,
+        2096.0
+      ],
+      "ref_words": [
+        1505.0,
+        1505.0,
+        1505.0
+      ],
+      "rtf": [
+        20.944701399140452,
+        24.321506498180565,
+        22.386486988311187
+      ],
+      "wer": [
+        0.13421926910299004,
+        0.13421926910299004,
+        0.13421926910299004
+      ]
+    },
+    "vi/vi_mix": {
+      "asr_audio_secs": [
+        720.466125,
+        720.466125,
+        720.466125
+      ],
+      "der": [
+        0.23867795935245745,
+        0.23867795935245745,
+        0.23867795935245745
+      ],
+      "der_true_count": [
+        0.1702479591993016,
+        0.1702479591993016,
+        0.1702479591993016
+      ],
+      "invented_per_hour": [
+        453.7362343043518,
+        453.7362343043518,
+        453.7362343043518
+      ],
+      "nonspeech_secs": [
+        7.934124999999966,
+        7.934124999999966,
+        7.934124999999966
+      ],
+      "peak_rss_mb_asr": [
+        2108.0,
+        2100.0,
+        2075.0
+      ],
+      "peak_rss_mb_diar": [
+        365.0,
+        372.0,
+        389.0
+      ],
+      "ref_words": [
+        1655.0,
+        1655.0,
+        1655.0
+      ],
+      "rtf": [
+        17.55059342352304,
+        16.605405265983336,
+        16.60731329947076
+      ],
+      "rtf_diar": [
+        23.98716874226489,
+        23.672458898196503,
+        23.596624495345495
+      ],
+      "scored_secs": [
+        652.93,
+        652.93,
+        652.93
+      ],
+      "speaker_count_err": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "speaker_count_exact": [
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666
+      ],
+      "wer": [
+        0.1770392749244713,
+        0.1770392749244713,
+        0.1770392749244713
+      ]
+    }
+  },
+  "runs": 3,
+  "schema": 1,
+  "spread": {
+    "en": {
+      "der": 0.0,
+      "der_true_count": 0.0,
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.0055274067250115156,
+      "peak_rss_mb_diar": 0.061696658097686374,
+      "rtf": 0.0407734631036761,
+      "rtf_diar": 0.03294950089104567,
+      "speaker_count_err": 0.0,
+      "speaker_count_exact": 0.0,
+      "wer": 0.0
+    },
+    "en/en_ami": {
+      "der": 0.0,
+      "der_true_count": 0.0,
+      "peak_rss_mb_asr": 0.008356545961002786,
+      "peak_rss_mb_diar": 0.08483290488431877,
+      "rtf": 0.16263682055737871,
+      "rtf_diar": 0.04465630866843246,
+      "speaker_count_err": 0.0,
+      "speaker_count_exact": 0.0,
+      "wer": 0.0
+    },
+    "en/en_primock": {
+      "der": 0.0,
+      "der_true_count": 0.0,
+      "peak_rss_mb_asr": 0.0055274067250115156,
+      "peak_rss_mb_diar": 0.09302325581395349,
+      "rtf": 0.026397127400699428,
+      "rtf_diar": 0.024656864487990333,
+      "speaker_count_err": 0.0,
+      "speaker_count_exact": 0.0,
+      "wer": 0.0
+    },
+    "en/probe_music": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.0050025012506253125,
+      "rtf": 0.03818431195129074
+    },
+    "en/probe_muted": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.002034587995930824,
+      "rtf": 0.08254811781641212
+    },
+    "en/probe_room": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.020222446916076844,
+      "rtf": 0.056781767446334876
+    },
+    "vi": {
+      "der": 0.0,
+      "der_true_count": 0.0,
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.012616822429906542,
+      "peak_rss_mb_diar": 0.06451612903225806,
+      "rtf": 0.012881726473275547,
+      "rtf_diar": 0.01649783187284982,
+      "speaker_count_err": 0.0,
+      "speaker_count_exact": 0.0,
+      "wer": 0.0
+    },
+    "vi/probe_music": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.0050025012506253125,
+      "rtf": 0.054872922368640574
+    },
+    "vi/probe_muted": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.002034587995930824,
+      "rtf": 0.04997851600216213
+    },
+    "vi/probe_room": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.020222446916076844,
+      "rtf": 0.07527349763227743
+    },
+    "vi/vi_farfield": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.012616822429906542,
+      "rtf": 0.030283460777798327,
+      "wer": 0.0
+    },
+    "vi/vi_fleurs": {
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.0009532888465204957,
+      "rtf": 0.15084122402962408,
+      "wer": 0.0
+    },
+    "vi/vi_mix": {
+      "der": 0.0,
+      "der_true_count": 0.0,
+      "invented_per_hour": 0.0,
+      "peak_rss_mb_asr": 0.015714285714285715,
+      "peak_rss_mb_diar": 0.06451612903225806,
+      "rtf": 0.05691397160369251,
+      "rtf_diar": 0.01649783187284982,
+      "speaker_count_err": 0.0,
+      "speaker_count_exact": 0.0,
+      "wer": 0.0
+    }
+  }
+}
