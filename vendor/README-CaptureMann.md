@@ -118,8 +118,13 @@ sooner or later. Reproduced on this Mac with a synthetic clip (20 ms of noise, t
    build script's environment pass-through would fail at configure time. Also left out: the registry's
    `.cargo-ok`, `.cargo_vcs_info.json`, `Cargo.lock` and `Cargo.toml.orig`.
 
-`build.rs`, `wrapper.h`, `src/` (`lib.rs`, the fallback `bindings.rs`) and every other file are unchanged, so the
-cmake build (macOS with Metal, Linux, Windows) is the upstream one. Tested on this Mac only: `cargo test -p cm-ai`,
+4. `build.rs` (Dec 3, 2026, Q-8): on Linux x86_64 the cmake build gets `-D_GLIBCXX_USE_CXX11_ABI=0`, the string ABI of the
+   sherpa-onnx v2.0.1 x86_64 static libraries, so the `std::regex` template copies of whisper.cpp and of those libraries
+   (`_Scanner<char>` has the same symbol name in both ABIs and a different layout) can be mixed by the linker
+   without heap corruption. Not set on aarch64 (its sherpa libraries use the new ABI) or on macOS and Windows.
+
+`wrapper.h`, `src/` (`lib.rs`, the fallback `bindings.rs`) and every other file are unchanged, so the
+cmake build (macOS with Metal, Linux, Windows) is the upstream one apart from change 4. Tested on this Mac only: `cargo test -p cm-ai`,
 the ignored real-engine test above (7 synthetic clips, 3 windows skipped DTW, every run completed; the unpatched
 build aborted on the second clip) and `cargo clippy --workspace`. The Linux and Windows builds of the vendored
 crate have not been run yet.

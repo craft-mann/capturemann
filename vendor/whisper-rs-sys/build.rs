@@ -195,6 +195,18 @@ fn main() {
         println!("cargo:rustc-link-lib=advapi32");
     }
 
+    // CaptureMann: on Linux x86_64 the sherpa-onnx and ONNX Runtime static libraries are built with
+    // the old libstdc++ string ABI (_GLIBCXX_USE_CXX11_ABI=0; the aarch64 ones use the new one).
+    // Both sides instantiate std::regex templates whose symbol names do not carry the ABI
+    // (`_Scanner<char>`); the linker keeps one copy of each, and a copy with the other std::string
+    // layout corrupts the heap (`free(): invalid pointer` in `_Compiler::_Compiler`, 0.3.9, Q-8).
+    // Building whisper.cpp with the same ABI gives one layout. See vendor/README-CaptureMann.md.
+    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|v| v == "linux")
+        && env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|v| v == "x86_64")
+    {
+        config.cxxflag("-D_GLIBCXX_USE_CXX11_ABI=0");
+    }
+
     if cfg!(feature = "coreml") {
         config.define("WHISPER_COREML", "ON");
         config.define("WHISPER_COREML_ALLOW_FALLBACK", "1");
