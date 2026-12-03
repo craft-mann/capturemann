@@ -68,6 +68,8 @@ jobs:
         run: |
           Get-ChildItem packaging\ffmpeg\out-windows-x64 | Select-Object Name, Length
           Get-Content packaging\ffmpeg\out-windows-x64\BUILD-INFO.txt | Select-Object -First 40
+          # M4A chapters need the ffmetadata demuxer (0.3.9, Q-5): print it so the log shows it.
+          & packaging\ffmpeg\out-windows-x64\ffmpeg.exe -hide_banner -demuxers | Select-String ffmetadata
       # The built-in text engine: llama.cpp's llama-server.exe (MIT), from the same pin as macOS (LLAMA_TAG and
       # LLAMA_SHA256 at the top of packaging/llama/build-macos.sh), CPU only, static, built in MSYS2.
       - name: Cache the llama-server build
