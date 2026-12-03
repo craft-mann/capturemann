@@ -25,7 +25,9 @@ use crate::ai::jobs::VoiceJobKind;
 use crate::ai::voice::SpeakerCard;
 use crate::recedit::voice_panels::{self as rules, NameError, PEOPLE_CHOICES};
 use crate::theme::{scale, type_scale, Color, Theme};
-use crate::ui::components::{button_with_icon, icon, label_fill, shrink_text, switch, ButtonKind};
+use crate::ui::components::{
+    button_with_icon, ellipsis_text, icon, label_fill, shrink_text, switch, ButtonKind,
+};
 use crate::ui::kit::{callout, Tone};
 use crate::ui::paint::{rgba_of, TextExt};
 use crate::ui::scroll::fill_scroll;
@@ -53,10 +55,13 @@ pub(super) fn row_icon(
     aria: impl Into<SharedString>,
 ) -> Stateful<gpui::Div> {
     let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+    let aria: SharedString = aria.into();
     div()
         .id(id)
         .role(Role::Button)
-        .aria_label(aria.into())
+        .aria_label(aria.clone())
+        // DESIGN 4: an icon button has a tooltip.
+        .tooltip(crate::ui::tooltip::tip(aria, Vec::new()))
         .focusable()
         .tab_stop(true)
         .size(px(30.))
@@ -420,13 +425,18 @@ impl RecordingEditor {
         } else {
             // One line, cut with an ellipsis in the 330 px panel; the tooltip holds the full name
             // (0.3.9, AU carry-over 1.2).
-            label_fill(SharedString::from(sp.name.clone()))
+            // The outer element owns the hover and the tooltip; the inner one cuts the text.
+            div()
                 .id(SharedString::from(format!("re-speaker-name-{id}")))
-                .truncate()
+                .flex_1()
+                .min_w(px(0.))
                 .tooltip(crate::ui::tooltip::tip(sp.name.clone(), Vec::new()))
-                .text_size(px(15.))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(rgba_of(if generic { colour } else { t.text }))
+                .child(
+                    ellipsis_text(SharedString::from(sp.name.clone()))
+                        .text_size(px(15.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(rgba_of(if generic { colour } else { t.text })),
+                )
                 .into_any_element()
         };
         let can_play = s.voice.segments.iter().any(|g| g.speaker == id);
