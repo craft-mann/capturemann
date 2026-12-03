@@ -44,7 +44,7 @@ const TRUE_PEAK_DBTP: f64 = -1.5;
 /// peaks the encoder adds).
 const LIMITER_CEILING_DBFS: f64 = -2.0;
 /// The most gain (dB) the limiter path applies: further up only noise comes up.
-const MAX_LIMITER_GAIN_DB: f64 = 24.0;
+const MAX_LIMITER_GAIN_DB: f64 = 30.0;
 /// How far under the target (LU) an export may land before the limiter path tries again.
 const LIMITER_TOLERANCE_LU: f64 = 0.3;
 const LOUDNESS_RANGE: f64 = 11.0;
