@@ -164,8 +164,12 @@ pub fn chapters_ffmetadata(chapters: &[(f64, String)], total_s: f64, first_title
     if list.first().is_none_or(|c| c.0 > 0.5) {
         list.insert(0, (0.0, first_title.to_owned()));
     }
+    // FFmpeg's ffmetadata reader treats a backslash that ends a line as a continuation even
+    // when it is itself escaped, which swallows the next chapter lines (Q-9): a title never
+    // ends in one.
     let esc = |t: &str| {
-        t.replace('\\', "\\\\")
+        t.trim_end_matches('\\')
+            .replace('\\', "\\\\")
             .replace('=', "\\=")
             .replace(';', "\\;")
             .replace('#', "\\#")
@@ -1291,6 +1295,9 @@ mod tests {
         let t = chapters_ffmetadata(&[(0.2, "Start".to_owned())], 10.0, "Title");
         assert_eq!(t.matches("[CHAPTER]").count(), 1, "{t}");
         assert!(t.contains("title=Start"));
+        // A title ending in a backslash would continue onto the next line in FFmpeg (Q-9).
+        let t = chapters_ffmetadata(&[(5.0, "C:\\dir\\".to_owned())], 10.0, "T");
+        assert!(t.contains("title=C:\\\\dir\n"), "{t}");
     }
 
     #[test]
