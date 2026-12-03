@@ -164,6 +164,48 @@ fn row(
         .children(control)
 }
 
+/// A row whose control is wide (the loudness choice): the control sits under the label and the
+/// muted line, so the text keeps the full width instead of wrapping into a narrow column (seen
+/// in the 0.3.9 check: five lines in the English sheet).
+fn row_stacked(
+    t: &Theme,
+    glyph: &'static str,
+    label: String,
+    sub: String,
+    control: AnyElement,
+) -> gpui::Div {
+    div()
+        .flex()
+        .items_start()
+        .gap(px(12.))
+        .px(px(14.))
+        .py(px(11.))
+        .border_t_1()
+        .border_color(rgba_of(t.row_divider()))
+        .child(div().pt(px(2.)).child(icon(glyph, 15., t.text_2)))
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.))
+                .flex()
+                .flex_col()
+                .gap(px(1.))
+                .child(
+                    div()
+                        .text_size(px(13.5))
+                        .font_weight(FontWeight::MEDIUM)
+                        .child(SharedString::from(label)),
+                )
+                .child(
+                    div()
+                        .text_size(px(11.5))
+                        .text_color(rgba_of(t.mist))
+                        .child(SharedString::from(sub)),
+                )
+                .child(div().flex().mt(px(8.)).child(control)),
+        )
+}
+
 /// `Oct 26, 2026` for the tags line.
 fn date_text(created: Option<time::OffsetDateTime>) -> String {
     let Some(c) = created else {
@@ -386,13 +428,12 @@ impl RecordingEditor {
                 },
                 Some(clear_voice.into_any_element()),
             ))
-            .child(row(
+            .child(row_stacked(
                 t,
-                false,
                 "gauge",
                 tr!("Even out the loudness"),
                 tr!("Podcasts and players expect {lufs} LUFS; broadcast uses {broadcast}", lufs = "\u{2212}16", broadcast = "\u{2212}23"),
-                Some(loudness.into_any_element()),
+                loudness.into_any_element(),
             ))
             .child(row(
                 t,
@@ -472,7 +513,13 @@ impl RecordingEditor {
                     },
                 )),
             );
+        // The body scrolls when the window is short, so the header and the Export button stay
+        // in view (the sheet grew with the Clear voice and loudness rows in 0.3.9).
         let body = div()
+            .id("re-export-body")
+            .flex_1()
+            .min_h(px(0.))
+            .overflow_y_scroll()
             .flex()
             .flex_col()
             .gap(px(16.))
