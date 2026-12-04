@@ -1,10 +1,10 @@
-# GitHub release text for 0.3.9 (draft of Dec 3, 2026, scope final except the open items below)
+# GitHub release text for 0.3.9 (final of Dec 4, 2026)
 
 Written from `specs/plans/release-0.3.9-plan.md` and the board `release-0.3.9-status.md`. Never write "passed" or "verified" without a stored report (CLAUDE.md wording rule). Steps: as `release-day-0.3.8.md`.
 
 - **Tag:** `v0.3.9` on the docs commit above the code commit. **Title:** `CaptureMann 0.3.9: edit audio by its transcript, clearer voice, chapters and action items`.
 - **Files:** as 0.3.8 (25 assets, `scripts/check-release-assets.sh 0.3.9 <folder>`).
-- **Open before publishing:** the CHANGELOG date, the tag, and the not-run list below after the last eye checks (podcast chapters, Clear voice and the limiter by ear).
+- **Open before publishing:** nothing; the eye checks left (podcast chapters, Clear voice and the limiter by ear) are in the not-run list.
 
 ---
 

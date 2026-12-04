@@ -5,7 +5,9 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 
 ## [Unreleased]
 
-0.3.9 (plan `specs/plans/release-0.3.9-plan.md`; the date is set at release). 94 MCP tools (93 in 0.3.8).
+## [0.3.9] - 2026-12-04
+
+0.3.9 (plan `specs/plans/release-0.3.9-plan.md`). 94 MCP tools (93 in 0.3.8).
 
 ### Added
 - **Edit by transcript (AI-6b):** select words in the audio editor's transcript (Shift+click, Shift+arrows), Cut or Delete removes them and their sound as one undo step, cut words show struck through, Restore brings them back. `cut_transcript_words` (`capturemann ai captions cut`), 94 tools.
