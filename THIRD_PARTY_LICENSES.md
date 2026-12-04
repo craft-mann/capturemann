@@ -6657,7 +6657,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 ## Models shipped inside the app
 
-Speaker labels (Find speakers) use two model files that ship inside the app, unmodified, in `Contents/Resources/Models/speaker/` (`Resources\Models\speaker\` next to the programs on Windows; fetched by `packaging/sherpa/fetch-models.sh` or `fetch-models.ps1`, SHA-256 pinned): pyannote segmentation-3.0 (MIT) and the 3D-Speaker CAM++ Chinese-English model (Apache-2.0; the Apache-2.0 text is the one given for the vendored `sherpa-onnx` crates below).
+Speaker labels (Find speakers) use two model files that ship inside the app, unmodified, in `Contents/Resources/Models/speaker/` (`Resources\Models\speaker\` next to the programs on Windows; fetched by `packaging/sherpa/fetch-models.sh` or `fetch-models.ps1`, SHA-256 pinned): pyannote segmentation-3.0 (MIT) and the 3D-Speaker CAM++ Chinese-English model (Apache-2.0; the Apache-2.0 text is the one given for the vendored `sherpa-onnx` crates below). Clear voice (Export audio) uses a third file in the same folder, the DPDFNet 2 speech enhancer (Apache-2.0), which runs only on the export copy of the microphone.
 
 ### pyannote segmentation 3.0 (MIT)
 
@@ -6700,6 +6700,22 @@ Obtained from: https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-r
 Converted/hosted by the sherpa-onnx project (https://github.com/k2-fsa/sherpa-onnx).
 The file is shipped unmodified. The download carries no licence file of its own; the Apache-2.0
 text is in the LICENSE file of the 3D-Speaker repository and in vendor/sherpa-onnx/LICENSE.
+```
+
+### DPDFNet 2 speech enhancer (Apache-2.0)
+
+```text
+Clear voice speech enhancer (CaptureMann, Export audio, 0.3.9)
+
+File: dpdfnet2.onnx
+Model: DPDFNet 2 (16 kHz speech enhancement), as converted for the sherpa-onnx project
+       (https://github.com/k2-fsa/sherpa-onnx, release speech-enhancement-models), from the
+       DPDFNet project (https://github.com/ceva-ip/DPDFNet), licensed under the Apache License,
+       Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0; licence read from the project's
+       GitHub metadata).
+Obtained from: https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2.onnx
+The file is shipped unmodified. It runs only on the export copy of the microphone, never on the
+recording, the transcript or the speaker job.
 ```
 
 ## Rust crates by license expression
@@ -6900,7 +6916,7 @@ Full crate list:
 - foreign-types 0.5.0: MIT/Apache-2.0
 - foreign-types-macros 0.2.4: MIT/Apache-2.0
 - foreign-types-shared 0.3.1: MIT/Apache-2.0
-- form_urlencoded 1.2.2: MIT OR Apache-2.0
+- form_urlencoded 1.2.3: MIT OR Apache-2.0
 - futures 0.3.34: MIT OR Apache-2.0
 - futures-channel 0.3.34: MIT OR Apache-2.0
 - futures-concurrency 7.7.1: MIT OR Apache-2.0
@@ -7256,7 +7272,7 @@ Full crate list:
 - unicode-width 0.2.2: MIT OR Apache-2.0
 - ureq 3.5.0: MIT OR Apache-2.0
 - ureq-proto 0.6.5: MIT OR Apache-2.0
-- url 2.5.8: MIT OR Apache-2.0
+- url 2.5.9: MIT OR Apache-2.0
 - usvg 0.46.0: Apache-2.0 OR MIT
 - utf8-zero 0.8.1: MIT OR Apache-2.0
 - utf8_iter 1.0.4: Apache-2.0 OR MIT
@@ -7497,7 +7513,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 ```
 
-### Used by: addr2line 0.25.1, aligned 0.4.3, arrayvec 0.7.8, as-slice 0.2.1, async-channel 2.5.0, async-task 4.7.1, atomic 0.5.3, atomic-waker 1.1.2, audioadapter 5.0.0, audioadapter-buffers 5.2.0, audioadapter-sample 5.2.0, backtrace 0.3.76, base64 0.22.1, base64 0.23.1, base64ct 1.8.3, bit-set 0.11.1, bit-set 0.9.1, bit-vec 0.10.1, bit-vec 0.9.1, bitflags 1.3.2, bitflags 2.13.2, bitstream-io 4.10.0, block-buffer 0.10.4, block-buffer 0.12.1, bumpalo 3.20.3, bytemuck 1.25.2, bytemuck_derive 1.12.1, cfg-if 1.0.5, chacha20 0.10.2, cmov 0.5.4, cocoa 0.26.1, cocoa-foundation 0.2.1, codespan-reporting 0.13.1, concurrent-queue 2.5.0, const-oid 0.10.2, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics 0.24.0, core-graphics-types 0.1.3, core-graphics-types 0.2.0, core-text 21.0.0, core_detect 1.0.0, coreaudio-rs 0.14.2, cpal 0.18.2, cpufeatures 0.2.17, cpufeatures 0.3.1, crossbeam-channel 0.5.17, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, crypto-common 0.1.7, crypto-common 0.2.2, ctutils 0.4.4, data-url 0.3.2, der 0.8.2, digest 0.10.7, digest 0.11.3, displaydoc 0.2.7, document-features 0.2.12, either 1.19.0, equivalent 1.0.3, errno 0.3.14, euclid 0.22.14, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, fixedbitset 0.5.7, flate2 1.1.10, flume 0.12.0, fnv 1.0.7, form_urlencoded 1.2.2, futures-lite 2.6.1, gif 0.14.2, gimli 0.32.3, global-hotkey 0.9.0, glow 0.17.0, hash32 0.3.1, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, hashlink 0.12.2, heapless 0.9.3, heck 0.5.0, hound 3.5.1, httparse 1.10.1, httpdate 1.0.3, hybrid-array 0.4.15, idna 1.1.0, idna_adapter 1.2.2, imgref 1.12.3, indexmap 2.14.2, itertools 0.14.0, keyboard-types 0.8.3, khronos-egl 6.0.0, kurbo 0.13.1, lazy_static 1.5.1, lock_api 0.4.14, log 0.4.34, metal 0.33.0, muda 0.21.2, num-bigint 0.4.8, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, num_cpus 1.17.0, object 0.37.3, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, pem-rfc7468 1.0.0, percent-encoding 2.3.2, png 0.17.16, png 0.18.1, pollster 0.2.5, pollster 0.4.0, polycool 0.4.0, presser 0.3.1, primal-check 0.3.4, proptest 1.12.0, proptest-macro 0.6.0, qoi 0.4.1, raw-window-metal 1.1.0, rayon 1.12.0, rayon-core 1.13.0, regex 1.13.1, regex-automata 0.4.18, regex-syntax 0.8.11, renderdoc-sys 1.1.0, roxmltree 0.21.1, rubato 5.0.1, rustc-demangle 0.1.28, rustc-hash 1.1.0, rustix 1.1.5, rusty-fork 0.3.1, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, self_cell 1.3.0, sha2 0.10.9, sha2 0.11.1, sherpa-onnx 2.0.1, sherpa-onnx-sys 2.0.1, signal-hook-registry 1.4.8, simplecss 0.2.2, siphasher 1.0.4, smallvec 1.16.3, smol_str 0.2.2, smol_str 0.3.6, socket2 0.6.5, sse-stream 0.2.6, stable_deref_trait 1.2.1, static_assertions 1.1.0, svgtypes 0.16.1, swash 0.2.10, sys-locale 0.3.2, tempfile 3.27.0, tinyvec 1.13.3, tray-icon 0.26.1, ttf-parser 0.25.1, unarray 0.1.4, unicode-bidi 0.3.18, unicode-bidi-mirroring 0.4.0, unicode-ccc 0.4.0, unicode-linebreak 0.1.5, unicode-properties 0.1.4, unicode-segmentation 1.13.3, unicode-vo 0.1.0, unicode-width 0.2.2, ureq 3.5.0, ureq-proto 0.6.5, url 2.5.8, utf8_iter 1.0.4, uuid 1.28.0, wait-timeout 0.2.1, waker-fn 1.2.0, wasm-bindgen 0.2.129, wasm-bindgen-macro 0.2.129, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-shared 0.2.129, weezl 0.1.12, yazi 0.2.1, zed-font-kit 0.14.1-zed, zeno 0.3.3, zeroize 1.9.1, zeroize_derive 1.5.0, zune-core 0.5.3, zune-jpeg 0.5.15
+### Used by: addr2line 0.25.1, aligned 0.4.3, arrayvec 0.7.8, as-slice 0.2.1, async-channel 2.5.0, async-task 4.7.1, atomic 0.5.3, atomic-waker 1.1.2, audioadapter 5.0.0, audioadapter-buffers 5.2.0, audioadapter-sample 5.2.0, backtrace 0.3.76, base64 0.22.1, base64 0.23.1, base64ct 1.8.3, bit-set 0.11.1, bit-set 0.9.1, bit-vec 0.10.1, bit-vec 0.9.1, bitflags 1.3.2, bitflags 2.13.2, bitstream-io 4.10.0, block-buffer 0.10.4, block-buffer 0.12.1, bumpalo 3.20.3, bytemuck 1.25.2, bytemuck_derive 1.12.1, cfg-if 1.0.5, chacha20 0.10.2, cmov 0.5.4, cocoa 0.26.1, cocoa-foundation 0.2.1, codespan-reporting 0.13.1, concurrent-queue 2.5.0, const-oid 0.10.2, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics 0.24.0, core-graphics-types 0.1.3, core-graphics-types 0.2.0, core-text 21.0.0, core_detect 1.0.0, coreaudio-rs 0.14.2, cpal 0.18.2, cpufeatures 0.2.17, cpufeatures 0.3.1, crossbeam-channel 0.5.17, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, crypto-common 0.1.7, crypto-common 0.2.2, ctutils 0.4.4, data-url 0.3.2, der 0.8.2, digest 0.10.7, digest 0.11.3, displaydoc 0.2.7, document-features 0.2.12, either 1.19.0, equivalent 1.0.3, errno 0.3.14, euclid 0.22.14, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, fixedbitset 0.5.7, flate2 1.1.10, flume 0.12.0, fnv 1.0.7, form_urlencoded 1.2.3, futures-lite 2.6.1, gif 0.14.2, gimli 0.32.3, global-hotkey 0.9.0, glow 0.17.0, hash32 0.3.1, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, hashlink 0.12.2, heapless 0.9.3, heck 0.5.0, hound 3.5.1, httparse 1.10.1, httpdate 1.0.3, hybrid-array 0.4.15, idna 1.1.0, idna_adapter 1.2.2, imgref 1.12.3, indexmap 2.14.2, itertools 0.14.0, keyboard-types 0.8.3, khronos-egl 6.0.0, kurbo 0.13.1, lazy_static 1.5.1, lock_api 0.4.14, log 0.4.34, metal 0.33.0, muda 0.21.2, num-bigint 0.4.8, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, num_cpus 1.17.0, object 0.37.3, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, pem-rfc7468 1.0.0, percent-encoding 2.3.2, png 0.17.16, png 0.18.1, pollster 0.2.5, pollster 0.4.0, polycool 0.4.0, presser 0.3.1, primal-check 0.3.4, proptest 1.12.0, proptest-macro 0.6.0, qoi 0.4.1, raw-window-metal 1.1.0, rayon 1.12.0, rayon-core 1.13.0, regex 1.13.1, regex-automata 0.4.18, regex-syntax 0.8.11, renderdoc-sys 1.1.0, roxmltree 0.21.1, rubato 5.0.1, rustc-demangle 0.1.28, rustc-hash 1.1.0, rustix 1.1.5, rusty-fork 0.3.1, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, self_cell 1.3.0, sha2 0.10.9, sha2 0.11.1, sherpa-onnx 2.0.1, sherpa-onnx-sys 2.0.1, signal-hook-registry 1.4.8, simplecss 0.2.2, siphasher 1.0.4, smallvec 1.16.3, smol_str 0.2.2, smol_str 0.3.6, socket2 0.6.5, sse-stream 0.2.6, stable_deref_trait 1.2.1, static_assertions 1.1.0, svgtypes 0.16.1, swash 0.2.10, sys-locale 0.3.2, tempfile 3.27.0, tinyvec 1.13.3, tray-icon 0.26.1, ttf-parser 0.25.1, unarray 0.1.4, unicode-bidi 0.3.18, unicode-bidi-mirroring 0.4.0, unicode-ccc 0.4.0, unicode-linebreak 0.1.5, unicode-properties 0.1.4, unicode-segmentation 1.13.3, unicode-vo 0.1.0, unicode-width 0.2.2, ureq 3.5.0, ureq-proto 0.6.5, url 2.5.9, utf8_iter 1.0.4, uuid 1.28.0, wait-timeout 0.2.1, waker-fn 1.2.0, wasm-bindgen 0.2.129, wasm-bindgen-macro 0.2.129, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-shared 0.2.129, weezl 0.1.12, yazi 0.2.1, zed-font-kit 0.14.1-zed, zeno 0.3.3, zeroize 1.9.1, zeroize_derive 1.5.0, zune-core 0.5.3, zune-jpeg 0.5.15
 
 ```text
 Apache License
@@ -11899,7 +11915,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Used by: data-url 0.3.2, idna 1.1.0, percent-encoding 2.3.2, url 2.5.8
+### Used by: data-url 0.3.2, idna 1.1.0, percent-encoding 2.3.2, url 2.5.9
 
 ```text
 Copyright (c) 2013-2025 The rust-url developers
@@ -13278,7 +13294,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Used by: form_urlencoded 1.2.2
+### Used by: form_urlencoded 1.2.3
 
 ```text
 Copyright (c) 2013-2016 The rust-url developers
