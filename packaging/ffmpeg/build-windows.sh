@@ -27,7 +27,7 @@
 # encoder when one exists. (Windows also has a Microsoft software encoder; whether FFmpeg may fall back to it
 # is the open question in specs/plans/release-0.2.8-plan.md; this build does not decide it.)
 #
-# NOT RUN ON WINDOWS YET (written on a Mac): the first run on windows-latest will show what needs adjusting.
+# Status (Dec 5, 2026): runs in MSYS2 on windows-latest; the GitHub "Windows package" workflow (`windows-package.yml`) has built the shipped ffmpeg.exe with it for every Windows release since 0.2.8 (0.3.9: run 47279556120), and the installed package is checked by `cm-regress` (reports `L1-windows-*` in `verification/`).
 set -euo pipefail
 die() { echo "build-windows.sh: $*" >&2; exit 1; }
 

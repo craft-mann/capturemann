@@ -27,7 +27,8 @@
   Licence: sherpa-onnx is Apache-2.0 and ONNX Runtime is MIT. The archive holds only lib\*.lib and no licence
   files, so the notes written to LICENSES\ say where the texts are (as in fetch-macos.sh).
 
-  NOT RUN ON WINDOWS YET (written on a Mac; the pinned hashes were checked there by downloading both archives).
+  Status (Dec 5, 2026): runs on windows-latest in ci.yml and windows-tests.yml (-Crt md) and in the "Windows package"
+  workflow (/MT) for every Windows release since 0.2.8.
 #>
 [CmdletBinding()]
 param(

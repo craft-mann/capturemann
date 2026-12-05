@@ -32,8 +32,8 @@ cargo build        # .cargo/config.toml points SHERPA_ONNX_LIB_DIR at packaging/
   `-static-MD-Release-lib.tar.bz2` (96,089,581 bytes, `7c1f3ef1...`; for a plain `cargo test`, the CI jobs). Same
   eleven libraries as on the other systems, named `name.lib`; both hashes were checked by downloading the archives
   (they equal GitHub's asset digests). The two runtimes cannot be mixed (link error LNK2038); `BUILD-INFO.txt` records
-  which one is in `out/`, and `packaging/windows/build-windows.ps1` checks it. Not run on Windows yet: `build.rs`
-  also links `advapi32 shlwapi ole32` as a precaution that the first link will confirm or trim.
+  which one is in `out/`, and `packaging/windows/build-windows.ps1` checks it. The Windows
+  link (with `advapi32 shlwapi ole32` from `build.rs`) runs in `ci.yml`, `windows-tests.yml` and the "Windows package" workflow.
 - **Signing:** nothing new. The libraries are static; the executable that contains them is signed as
   before (no extra dylib, framework or helper).
 

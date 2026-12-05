@@ -53,8 +53,8 @@ for x86_64 (FFmpeg and libvpx use `nasm` for x86 assembly, which this script doe
 `lipo -create` of the two `ffmpeg` and the two `ffprobe`. Windows has its own script,
 `build-windows.sh` (MSYS2 MINGW64 on x64; same pinned sources and component lists, `h264_mf` and `hevc_mf`
 through Media Foundation in place of VideoToolbox, static link, self-check that only Windows system DLLs are
-loaded; output `out-windows-x64/`, given to `packaging\windows\build-windows.ps1` as `CM_FFMPEG_BUNDLE`). It has
-not run on Windows yet. `h264_mf` takes whatever encoder Windows offers (a GPU's hardware encoder, or Microsoft's
+loaded; output `out-windows-x64/`, given to `packaging\windows\build-windows.ps1` as `CM_FFMPEG_BUNDLE`). It runs in
+the GitHub "Windows package" workflow (`windows-package.yml`) has run it for every Windows release since 0.2.8 (0.3.9: run 47279556120), and the installed package is checked by `cm-regress` (reports `L1-windows-*` in `verification/`). `h264_mf` takes whatever encoder Windows offers (a GPU's hardware encoder, or Microsoft's
 software one); whether the software one is allowed is an open decision in `specs/plans/release-0.2.8-plan.md`.
 
 ## Where the pinned hashes come from

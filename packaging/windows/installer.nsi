@@ -9,7 +9,8 @@
 ; Silent use:   setup.exe /S [/D=C:\dir] [/ADDPATH]          (/D must be last and unquoted)
 ;               "<dir>\uninstall.exe" /S _?=<dir>            (_?= makes it wait; delete the folder after)
 ;
-; NOT RUN ON WINDOWS YET (written without makensis): see packaging/windows/README.md.
+; Status (Dec 5, 2026): built by makensis in the "Windows package" workflow for every Windows release since 0.2.8;
+; the silent install is checked by cm-regress (reports L1-windows-* in verification/).
 
 Unicode true
 !ifndef VERSION

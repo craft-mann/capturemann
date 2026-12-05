@@ -9,7 +9,7 @@ Plan: `release-0.4.0-plan.md` (scope confirmed Dec 5). QA: `release-0.4.0-qa-pla
 | E2 Chapters dropped are said | Changed | Built with tests (VOC-2.AC31): `chapters`, `chapters_dropped` and `note` in the answer, the CLI prints the note, the app's toast is a warning; FFmpeg test with a wrapper that hides `ffmetadata`; vi draft in `release-0.4.0-vi-review.md` | |
 | E3 Linux upgrade and the running daemon | Changed | Not started | |
 | E4 Avatar tooltip | Changed | Not started | |
-| E5 `build-windows.sh` header | Changed | Not started | |
+| E5 Windows packaging status lines | Changed | Done: the "not run on Windows yet" lines in `packaging/ffmpeg/build-windows.sh` (the file the plan meant; not `packaging/windows/`), its README, `packaging/sherpa/{README.md,fetch-windows.ps1}`, `packaging/windows/{installer.nsi,build-windows.ps1,README.md}` now say what runs where | |
 | E6 Audio-gate speed margins on a quiet machine | Changed | Not started (needs a free machine) | |
 | E7 Music beds: Silero with word confidence | Changed | Not started | |
 | E8 Echo from speakers (not-worse rule) | Changed | Not started | |

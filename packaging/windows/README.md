@@ -38,7 +38,7 @@ looks there: `cm_ai::model::bundled_speaker_candidates` tries `<exe dir>\..\Reso
 (macOS bundle, Linux tarball) and `<exe dir>\Resources\Models\speaker` (flat Windows layout). `capturemann diagnostics`
 prints `speaker models at ... (bundled with this build)`. The installer installs the folder and the uninstaller removes it.
 `windows-package.yml` fetches (cached by the script hash), requires them, and checks the zip, the diagnostics line and the
-silent install. Not run on Windows yet: the first CI run has to confirm all of this.
+silent install. This runs for every Windows release since 0.2.8.
 
 ## Text engine (llama-server)
 
@@ -50,12 +50,7 @@ reports it as bundled. Whether a model ran with it on Windows: see `verification
 
 ## Not done
 
-* `packaging/ffmpeg/build-windows.sh` is written (Nov 4, 2026: MSYS2 MINGW64, `--target-os=mingw32
-  --enable-mediafoundation`, `h264_mf`/`hevc_mf`, static libvpx and libopus, self-check with `objdump -p` allowing
-  only Windows system DLLs) and wired into `windows-package.yml` and `build-windows.ps1` (`CM_FFMPEG_BUNDLE`,
-  `CM_REQUIRE_FFMPEG=1`), but check the 0.2.8 reports in `verification/` for what ran on the lab laptop before relying on it.
-* The speaker engine: `packaging/sherpa/fetch-windows.ps1` and the Windows link settings are written and wired into
-  `ci.yml` (/MD libraries) and `windows-package.yml` (/MT libraries; `build-windows.ps1` builds with the default
-  features when they match the C runtime, `CM_REQUIRE_SHERPA=1` makes their absence an error). See the 0.2.8 reports in `verification/` for whether it ran on the lab laptop.
-* SmartScreen on a real browser download, Windows 10 22H2 and mixed-DPI layouts were not run (see the 0.2.8 reports).
+* SmartScreen on a real browser download, Windows 10 22H2, mixed-DPI layouts and NVIDIA/AMD encoders were not run (see the `L1-windows-*` reports in `verification/`). The files are not code-signed.
 * Executable icon and version resource: needs a `build.rs` (for example `winres`) in `apps/`; not done.
+
+FFmpeg (`packaging/ffmpeg/build-windows.sh`), the speaker engine (`packaging/sherpa/fetch-windows.ps1`) and the installer are no longer in this list: the "Windows package" workflow has built them for every Windows release since 0.2.8.

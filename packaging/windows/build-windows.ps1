@@ -48,7 +48,7 @@
   or SHERPA_ONNX_LIB_DIR is set. Without the libraries this builds with --no-default-features and "Find speakers"
   answers that the build has no speaker engine. CM_REQUIRE_SHERPA=1 makes that an error.
 
-  NOT RUN ON WINDOWS YET: see packaging/windows/README.md ("Status").
+  Status (Dec 5, 2026): the GitHub "Windows package" workflow (`windows-package.yml`) has run it for every Windows release since 0.2.8 (0.3.9: run 47279556120), and the installed package is checked by `cm-regress` (reports `L1-windows-*` in `verification/`).
 #>
 [CmdletBinding()]
 param(
