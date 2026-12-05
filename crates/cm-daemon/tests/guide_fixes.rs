@@ -516,8 +516,12 @@ async fn cg_a_stalled_text_reader_does_not_stop_the_steps() {
         clicks.click(20.0 + f64::from(i) * 4.0, 28.0);
         tokio::time::sleep(Duration::from_millis(60)).await;
     }
+    // The reader stays stalled for the whole wait, so every step written proves it does not
+    // block them. The deadline is generous because a loaded CI runner (Windows, Dec 5, 2026:
+    // 8 of 12 after 2 s) writes steps slowly; it is a bound, not the expected time.
     let mut recorded = 0;
-    for _ in 0..100 {
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while std::time::Instant::now() < deadline {
         let g = ok(&c.call("get_guide", json!({"guide_id": id})).await).clone();
         recorded = g["recorded_steps"].as_u64().unwrap();
         if recorded == 12 {
