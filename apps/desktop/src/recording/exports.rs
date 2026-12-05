@@ -149,6 +149,9 @@ pub struct AudioDone {
     pub loudness_lufs: Option<f64>,
     /// Where the extra copy went, when one was asked for.
     pub copy_path: Option<String>,
+    /// Markers that could not be written as chapters (the FFmpeg in use has no `ffmetadata`
+    /// demuxer, 0.4.0 E2); the toast says so.
+    pub chapters_dropped: u64,
 }
 
 /// What the window glue should do after an event.
@@ -330,6 +333,7 @@ impl ExportTracker {
                             size_bytes: data["size_bytes"].as_u64().unwrap_or(0),
                             loudness_lufs: data["loudness_lufs"].as_f64(),
                             copy_path: data["copy_path"].as_str().map(str::to_owned),
+                            chapters_dropped: data["chapters_dropped"].as_u64().unwrap_or(0),
                         },
                     }];
                 }
@@ -509,7 +513,16 @@ fn audio_exported_toast_now(capture_id: &str, done: &AudioDone) -> ToastSpec {
         ),
         None => tr!("{name} \u{00B7} {size}", name = name, size = size),
     };
-    ToastSpec::new(ToastKind::Success, tr!("Audio exported"))
+    // 0.4.0 E2: the file is fine, but the chapters the user expected are not in it.
+    let (kind, body) = if done.chapters_dropped > 0 {
+        let why = tr!(
+            "Chapters were not written: the FFmpeg in use cannot write them. Install a current FFmpeg to export chapters."
+        );
+        (ToastKind::Warning, format!("{body}\n{why}"))
+    } else {
+        (ToastKind::Success, body)
+    };
+    ToastSpec::new(kind, tr!("Audio exported"))
         .body(body)
         .button(
             crate::platform_text::here(crate::platform_text::Term::ShowLabel),
@@ -1285,6 +1298,24 @@ mod tests {
         assert_eq!(t.status_of("rec_1").unwrap().phase, Phase::Done);
     }
 
+    /// 0.4.0 E2: chapters that could not be written turn the done toast into a warning that says so.
+    #[test]
+    fn the_audio_done_toast_says_when_chapters_were_dropped() {
+        let done = AudioDone {
+            path: "/lib/rec_1/exports/Weekly sync - audio.m4a".into(),
+            size_bytes: 1_000_000,
+            loudness_lufs: None,
+            copy_path: None,
+            chapters_dropped: 2,
+        };
+        let toast = audio_exported_toast_now("rec_1", &done);
+        assert_eq!(toast.kind, ToastKind::Warning);
+        assert!(toast
+            .body
+            .as_deref()
+            .is_some_and(|b| b.contains("Chapters were not written")));
+    }
+
     /// V7: the done toast names the file, its size and the loudness, and offers Show in Finder
     /// (the file) and Upload (the file, not the capture).
     #[test]
@@ -1294,6 +1325,7 @@ mod tests {
             size_bytes: 44_000_000,
             loudness_lufs: Some(-16.0),
             copy_path: None,
+            chapters_dropped: 0,
         };
         let toast = audio_exported_toast_now("rec_1", &done);
         assert_eq!(toast.kind, ToastKind::Success);

@@ -12676,3 +12676,7 @@ msgstr "Xoá đoạn âm thanh tương ứng với các từ đã chọn"
 
 msgid "Bring the cut words back"
 msgstr "Khôi phục đoạn âm thanh đã xoá"
+
+#, fuzzy
+msgid "Chapters were not written: the FFmpeg in use cannot write them. Install a current FFmpeg to export chapters."
+msgstr "Chưa ghi được các chương: FFmpeg đang dùng không ghi được chúng. Hãy cài một bản FFmpeg mới để xuất các chương."

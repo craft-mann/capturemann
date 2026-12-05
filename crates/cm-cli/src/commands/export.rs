@@ -212,10 +212,13 @@ pub(super) async fn export_video(cx: &mut Ctx<'_>, a: ExportArgs) -> Result<(), 
         match j["state"].as_str() {
             Some("done") => {
                 cx.emit(&j, |j| {
-                    let note = j["result"]["codec_note"]
-                        .as_str()
+                    // `codec_note` (a VP9 video) or `note` (an audio export whose chapters could
+                    // not be written, 0.4.0 E2).
+                    let note: String = ["codec_note", "note"]
+                        .iter()
+                        .filter_map(|k| j["result"][k].as_str())
                         .map(|n| format!("\n  note: {n}"))
-                        .unwrap_or_default();
+                        .collect();
                     // EXP-5: what was estimated before the export, next to the real size.
                     let est = &j["result"]["estimate"];
                     let note = match (est["typical_bytes"].as_u64(), est["max_bytes"].as_u64()) {

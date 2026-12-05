@@ -416,6 +416,12 @@ fn m4a_gets_the_markers_as_chapters() {
         {"at": 26 * TPS},
     ]);
     let out = run(&t, dir.path(), &m, &opts);
+    assert!(
+        out.chapters > 0 && out.chapters_dropped == 0,
+        "{} {}",
+        out.chapters,
+        out.chapters_dropped
+    );
     let info = probe(
         &t,
         &out.path,
@@ -504,6 +510,10 @@ fn clear_voice_replaces_only_the_microphone_input() {
     }
     w.finalize().unwrap();
     let before = std::fs::read(dir.path().join("mic.denoised.wav")).unwrap();
+    // 0.4.0 E1: a plain export of the same recording made first is kept beside the cleaned one.
+    let plain = run(&t, dir.path(), &m, &opts);
+    let plain_bytes = std::fs::read(&plain.path).unwrap();
+    assert!(!plain.clear_voice);
     let out = export_audio_with(
         &t,
         dir.path(),
@@ -518,6 +528,10 @@ fn clear_voice_replaces_only_the_microphone_input() {
         before,
         std::fs::read(dir.path().join("mic.denoised.wav")).unwrap()
     );
+    assert!(out.clear_voice);
+    assert_ne!(out.path, plain.path, "the cleaned export has its own name");
+    assert!(out.file.ends_with("audio-mic-clear.wav"), "{}", out.file);
+    assert_eq!(std::fs::read(&plain.path).unwrap(), plain_bytes);
     let got = decode_mono(&t, &out.path);
     let r = RATE as usize;
     assert!(
@@ -550,4 +564,44 @@ fn clear_voice_replaces_only_the_microphone_input() {
     )
     .unwrap_err();
     assert!(format!("{:?}", e.into_cm()).contains("microphone"));
+}
+
+/// 0.4.0 E2: an FFmpeg without the `ffmetadata` demuxer still exports, and the answer counts the
+/// chapters it could not write instead of dropping them silently. The FFmpeg is the real one
+/// behind a wrapper that leaves `ffmetadata` out of its demuxer list.
+#[cfg(unix)]
+#[test]
+fn chapters_without_ffmetadata_are_counted_as_dropped() {
+    use std::os::unix::fs::PermissionsExt;
+    let Some(t) = tools() else { return };
+    let opts = AudioOptions::default();
+    if !available(&t, &opts) {
+        return;
+    }
+    let bin = tempfile::tempdir().unwrap();
+    let wrapper = bin.path().join("ffmpeg");
+    std::fs::write(
+        &wrapper,
+        format!(
+            "#!/bin/sh\nif [ \"$2\" = \"-demuxers\" ]; then \"{0}\" \"$@\" | grep -v ' ffmetadata '; exit 0; fi\nexec \"{0}\" \"$@\"\n",
+            t.ffmpeg.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let hidden = Tools {
+        ffmpeg: wrapper,
+        ffprobe: t.ffprobe.clone(),
+    };
+    let (dir, mut m) = bundle(false);
+    m["markers"] = json!([
+        {"at": 5 * TPS, "label": "Intro", "by": "user"},
+        {"at": 25 * TPS, "label": "Pricing", "by": "user"},
+    ]);
+    let out = run(&hidden, dir.path(), &m, &opts);
+    assert_eq!(out.chapters, 0);
+    assert_eq!(out.chapters_dropped, 2, "the two markers outside the cut");
+    assert!(probe(&t, &out.path, "chapter=start_time")["chapters"]
+        .as_array()
+        .is_none_or(Vec::is_empty));
 }

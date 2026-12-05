@@ -1008,6 +1008,9 @@ msgstr ""
 msgid "Changing the folder copies your captures and checks each one. Nothing is deleted from the old folder. CaptureMann uses the new folder after it restarts."
 msgstr ""
 
+msgid "Chapters were not written: the FFmpeg in use cannot write them. Install a current FFmpeg to export chapters."
+msgstr ""
+
 msgid "Check a job"
 msgstr ""
 

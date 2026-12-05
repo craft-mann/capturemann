@@ -5,8 +5,8 @@ Plan: `release-0.4.0-plan.md` (scope confirmed Dec 5). QA: `release-0.4.0-qa-pla
 | Item | Part | State | Where |
 | --- | --- | --- | --- |
 | CI: Windows flake in `cg_a_stalled_text_reader_does_not_stop_the_steps` | Others | Fixed Dec 5: the wait for 12 steps was 2 s; a loaded runner had 8; now a 20 s bound | `8e027b46` |
-| E1 Clear voice keeps a plain export | Changed | Not started | |
-| E2 Chapters dropped are said | Changed | Not started | |
+| E1 Clear voice keeps a plain export | Changed | Built with tests (VOC-2.AC30): the cleaned file is `<title> - audio-clear.<ext>` and its manifest entry has its own preset (`audio-<tracks>-clear`); FFmpeg test keeps both files | |
+| E2 Chapters dropped are said | Changed | Built with tests (VOC-2.AC31): `chapters`, `chapters_dropped` and `note` in the answer, the CLI prints the note, the app's toast is a warning; FFmpeg test with a wrapper that hides `ffmetadata`; vi draft in `release-0.4.0-vi-review.md` | |
 | E3 Linux upgrade and the running daemon | Changed | Not started | |
 | E4 Avatar tooltip | Changed | Not started | |
 | E5 `build-windows.sh` header | Changed | Not started | |

@@ -264,6 +264,9 @@ async fn export_audio_runs_records_copies_and_announces() {
     assert_eq!(res["format"], "m4a");
     assert_eq!(res["tracks"], "mic");
     assert_eq!(res["file"], "exports/Call - audio-mic.m4a");
+    // 0.4.0 E2: the answer counts chapters; nothing was dropped, so there is no note.
+    assert_eq!(res["chapters_dropped"], 0, "{res}");
+    assert!(res["note"].is_null(), "{res}");
     assert!(
         (res["duration_s"].as_f64().unwrap() - 8.0).abs() < 0.05,
         "{res}"

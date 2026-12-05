@@ -734,6 +734,14 @@ pub struct AudioOutcome {
     pub loudness_lufs: Option<f64>,
     /// `two_pass`, `limited` (a quiet recording lifted with gain and a limiter), `single_pass` or `off`.
     pub loudness_mode: &'static str,
+    /// The microphone was cleaned (Clear voice); the file name says so (`-clear`).
+    pub clear_voice: bool,
+    /// Markers written into the file as chapters (M4A only; the first chapter named after the
+    /// recording is not counted).
+    pub chapters: usize,
+    /// Markers the export would have written as chapters but could not, because the FFmpeg in use has no
+    /// `ffmetadata` demuxer (0.4.0 E2); the answer says so instead of staying silent.
+    pub chapters_dropped: usize,
 }
 
 impl AudioOutcome {
@@ -741,7 +749,11 @@ impl AudioOutcome {
     pub fn to_entry(&self, created: &str) -> Value {
         json!({
             "file": self.file,
-            "preset": format!("audio-{}", self.tracks.as_str()),
+            "preset": format!(
+                "audio-{}{}",
+                self.tracks.as_str(),
+                if self.clear_voice { "-clear" } else { "" }
+            ),
             "kind": "audio",
             "created": created,
             "duration_ms": (self.duration_s * 1000.0).round() as i64,
@@ -752,18 +764,32 @@ impl AudioOutcome {
                 "loudness_lufs": self.loudness_lufs,
                 "loudness_mode": self.loudness_mode,
                 "sample_rate": AUDIO_RATE,
+                "clear_voice": self.clear_voice,
+                "chapters": self.chapters,
             },
         })
     }
 }
 
-/// `<title> - audio.m4a` (Mix) or `<title> - audio-mic.m4a`.
-pub fn audio_output_name(title: &str, tracks: TrackChoice, ext: &str) -> String {
-    let tag = match tracks {
+/// `<title> - audio.m4a` (Mix) or `<title> - audio-mic.m4a`; with Clear voice
+/// `<title> - audio-clear.m4a` or `<title> - audio-mic-clear.m4a`, so a cleaned export never
+/// replaces a plain one of the same recording (0.4.0 E1).
+pub fn audio_output_name(title: &str, tracks: TrackChoice, clear_voice: bool, ext: &str) -> String {
+    let mut tag = match tracks {
         TrackChoice::Mix => "audio".to_owned(),
         t => format!("audio-{}", t.as_str()),
     };
+    if clear_voice {
+        tag.push_str("-clear");
+    }
     format!("{} - {tag}.{ext}", file_stem(title))
+}
+
+/// The sentence an export answer carries when chapters could not be written (0.4.0 E2).
+pub fn chapters_dropped_note(n: usize) -> String {
+    format!(
+        "{n} chapter(s) were not written: the FFmpeg in use has no ffmetadata demuxer. Install a current FFmpeg (or the app's own) to export chapters."
+    )
 }
 
 /// A missing FFmpeg component is a failed job (`job_failed`), not an internal error: the reason
@@ -946,7 +972,12 @@ pub fn export_audio_with(
     let exports = bundle.join(EXPORTS_DIR);
     fs::create_dir_all(&exports).map_err(|e| io_err("create", &exports, &e))?;
     sweep_stale(&exports);
-    let name = audio_output_name(&plan.title, opts.tracks, opts.format.extension());
+    let name = audio_output_name(
+        &plan.title,
+        opts.tracks,
+        mic_override.is_some(),
+        opts.format.extension(),
+    );
     let final_path = exports.join(&name);
     let nonce = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -957,7 +988,9 @@ pub fn export_audio_with(
         dirs: Vec::new(),
     };
     // Chapters need the `ffmetadata` demuxer; an older bundled FFmpeg without it exports without.
+    let mut chapters_dropped = 0;
     if !plan.chapters.is_empty() && !has_demuxer(tools, "ffmetadata") {
+        chapters_dropped = plan.chapters.len();
         plan.chapters.clear();
     }
     if !plan.chapters.is_empty() {
@@ -1071,6 +1104,9 @@ pub fn export_audio_with(
         tracks: opts.tracks,
         loudness_lufs: achieved.or(opts.loudness_lufs),
         loudness_mode: mode,
+        clear_voice: mic_override.is_some(),
+        chapters: plan.chapters.len(),
+        chapters_dropped,
     })
 }
 
@@ -1355,8 +1391,21 @@ mod tests {
         assert_eq!(AudioFormat::parse("mp3"), None);
         assert_eq!(TrackChoice::parse("system"), Some(TrackChoice::System));
         assert_eq!(
-            audio_output_name("A/B", TrackChoice::Mic, "m4a"),
+            audio_output_name("A/B", TrackChoice::Mic, false, "m4a"),
             "A_B - audio-mic.m4a".replace("A_B", &file_stem("A/B"))
+        );
+        // 0.4.0 E1: a Clear voice export has its own name, so it never replaces a plain one.
+        assert_eq!(
+            audio_output_name("A", TrackChoice::Mix, true, "m4a"),
+            "A - audio-clear.m4a"
+        );
+        assert_eq!(
+            audio_output_name("A", TrackChoice::Mic, true, "wav"),
+            "A - audio-mic-clear.wav"
+        );
+        assert_ne!(
+            audio_output_name("A", TrackChoice::Mix, true, "m4a"),
+            audio_output_name("A", TrackChoice::Mix, false, "m4a")
         );
         assert_eq!(AudioOptions::default_loudness(AudioFormat::Wav), None);
         assert_eq!(

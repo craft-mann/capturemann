@@ -174,8 +174,11 @@ fn load_bundle(
     Ok((record, dir, value))
 }
 
-fn preset_of(tracks: TrackChoice) -> String {
-    format!("audio-{}", tracks.as_str())
+/// `audio-<tracks>`, with `-clear` for a Clear voice export: the manifest keeps one entry per
+/// preset, so a cleaned export is listed beside the plain one instead of replacing it (0.4.0 E1).
+fn preset_of(tracks: TrackChoice, clear_voice: bool) -> String {
+    let clear = if clear_voice { "-clear" } else { "" };
+    format!("audio-{}{clear}", tracks.as_str())
 }
 
 /// Enqueues an audio export unless an equal one is already queued, running or paused.
@@ -211,7 +214,7 @@ fn enqueue(
     if let Some(j) = active.into_iter().find(inputs) {
         return Ok((j, true));
     }
-    let preset = preset_of(p.tracks);
+    let preset = preset_of(p.tracks, p.clear_voice);
     let job = queue.enqueue(NewJob::new(
         JOB_EXPORT,
         json!({ "kind": AUDIO_KIND, "capture_id": p.capture_id, "preset": preset,
@@ -511,7 +514,7 @@ pub(crate) async fn run_job(h: &ExportHandler, ctx: JobContext) -> Result<Value,
     let result = json!({
         "capture_id": capture_id,
         "kind": AUDIO_KIND,
-        "preset": preset_of(outcome.tracks),
+        "preset": preset_of(outcome.tracks, outcome.clear_voice),
         "file": outcome.file,
         "path": outcome.path,
         "size_bytes": outcome.size_bytes,
@@ -522,6 +525,11 @@ pub(crate) async fn run_job(h: &ExportHandler, ctx: JobContext) -> Result<Value,
         "loudness_mode": outcome.loudness_mode,
         "clear_voice": clear_voice,
         "copy_path": copy_path,
+        // 0.4.0 E2: chapters that could not be written are counted and said, not dropped quietly.
+        "chapters": outcome.chapters,
+        "chapters_dropped": outcome.chapters_dropped,
+        "note": (outcome.chapters_dropped > 0)
+            .then(|| cm_media::audio_export::chapters_dropped_note(outcome.chapters_dropped)),
     });
     let mut done = result.clone();
     if let Some(o) = done.as_object_mut() {
@@ -584,6 +592,15 @@ mod tests {
             params(json!({"capture_id": "r", "format": "wav", "loudness_lufs": -18})).loudness_lufs,
             Some(-18.0)
         );
+    }
+
+    /// 0.4.0 E1: a Clear voice export has its own preset, so the manifest lists it beside the
+    /// plain export of the same tracks instead of replacing that entry.
+    #[test]
+    fn clear_voice_has_its_own_preset() {
+        assert_eq!(preset_of(TrackChoice::Mic, false), "audio-mic");
+        assert_eq!(preset_of(TrackChoice::Mic, true), "audio-mic-clear");
+        assert_eq!(preset_of(TrackChoice::Mix, true), "audio-mix-clear");
     }
 
     /// VOC-2.AC27: `clear_voice` is off unless asked, is a boolean, and needs the microphone.
