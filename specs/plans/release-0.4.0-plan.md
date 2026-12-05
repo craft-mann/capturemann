@@ -1,10 +1,10 @@
 # Release 0.4.0: meetings and live transcripts (plan)
 
-Status: **draft for review, Dec 5, 2026.** Written after 0.3.9 was released and checked (tag `v0.3.9`, cask and APT updated, install-over-0.3.8 tests stored for Windows and Linux x86_64). Sources: `specs/plans/audio-roadmap-0.3.8-0.4.0.md` section 5, the Known limits and Not run lists of `docs/development/release-0.3.9-github-text.md`, and the findings of the 0.3.9 release days. Board `release-0.4.0-status.md` is written at kick-off. Release text draft: `docs/development/release-0.4.0-github-text.md`, written as the work lands.
+Status: **scope confirmed by the maintainer, Dec 5, 2026** (reviewed the same day; decisions are written into the items). Written after 0.3.9 was released and checked (tag `v0.3.9`, cask and APT updated, install-over-0.3.8 tests stored for Windows and Linux x86_64). Sources: `specs/plans/audio-roadmap-0.3.8-0.4.0.md` section 5, the Known limits and Not run lists of `docs/development/release-0.3.9-github-text.md`, and the findings of the 0.3.9 release days. Board `release-0.4.0-status.md` is written at kick-off. Release text draft: `docs/development/release-0.4.0-github-text.md`, written as the work lands.
 
 The release text is written from this plan in the order **New, Changed (enhancements), Fixed, Known limits**, so the plan uses the same headings.
 
-**No cut for time.** 0.4.0 is a major release and waits for its items (maintainer, Dec 5): no item is moved to 0.4.x to make a date. An item leaves the release only by its own rule: a measurement that does not beat the baseline (ship rule), a spike that ends in no-go (N7), or the model not being published (N6).
+**No cut for time.** 0.4.0 is a major release and waits for its items (maintainer, Dec 5): no item is moved to 0.4.x to make a date. An item leaves the release only by its own rule: a measurement that does not beat the baseline (ship rule), or a spike that ends in no-go (N7).
 
 **Test machines.** An Apple M4 Pro MacBook, one Intel ThinkPad (UHD 620; Windows 11 and Ubuntu 24.04) and the aarch64 VM. No NVIDIA or AMD machine, no Intel Mac.
 
@@ -46,21 +46,21 @@ The release text is written from this plan in the order **New, Changed (enhancem
 ### N4. Remembered voices (C4, Preview)
 - Marked Preview: a wrong name is worse than "Speaker 2" and the threshold rests on a few sets, so the label tells the user to check names, with a Send feedback button.
 - After renaming "Speaker 2" to "Lan", the app offers "Remember Lan's voice". Later recordings label a matching speaker "Lan?" for the user to confirm.
+- Confirmed by the maintainer (Dec 5). The offer says plainly that a voice print is stored and that the person whose voice it is should agree; nothing is remembered without that click.
 - Voice prints are biometric data: opt-in per person; stored only on this computer, in the library database; listed and deletable in Settings; never exported, uploaded or given to agents (tools return names, not prints).
 - Voice prints are the one library item kept only in the database, on purpose: a bundle never carries them, so no export, copy or Drive upload of a recording does. A library re-index or rebuild keeps them.
-- Agent and CLI, as for every user action: `remember_voice { recording_id, speaker }`, `list_voices`, `forget_voice { name }` and the matching `capturemann voices` commands. They take and return names only; `forget_voice` is Confirm, as delete.
+- Agent and CLI, as for every user action: `remember_voice { recording_id, speaker }`, `list_voices`, `forget_voice { name }` and matching CLI commands named by the current convention (fixed in the spec). They take and return names only; `forget_voice` is Confirm, as delete.
 - A wrong name is worse than "Speaker 2": the match threshold is set on the audio gate speaker sets, and the rule is to keep "Speaker 2" when unsure. A threshold tuned on one recording is not accepted; one set stays unseen until the final measurement. The threshold set needs the same people across several meetings: the AMI IS1009 series (a to d).
+- Design: the offer, the "Lan?" confirmation and the voices list in Settings follow `design/CLAUDE.md`; when a surface needs a new layout, it is drawn first as a canvas design in Claude Design and built from it.
 
 ### N5. Ask your recordings (C5)
 - Questions across the library, answered by the built-in text model with links to the moments: "What did we decide about pricing last month?"
-- Retrieval over transcript chunks (the existing transcript search, LIB-1, plus a small local embedding model whose licence is checked first). Embeddings are computed by the built-in engine's `llama-server` (AI-7), so no new runtime is added.
-- Tested on all three systems with a downloaded text model; 0.3.9 did not run its text-model features (action items) on Windows and Linux. Every answer carries citations that are checked against the transcript the same way AI-9 checks report citations; "Not found in your recordings" when nothing matches.
+- Retrieval over transcript chunks (the existing transcript search, LIB-1, plus a small local embedding model whose licence is checked first). Embeddings are computed by the built-in engine's `llama-server` (AI-7), so no new runtime is added. Every answer carries citations that are checked against the transcript the same way AI-9 checks report citations; "Not found in your recordings" when nothing matches.
+- Tested on all three systems with a downloaded text model; 0.3.9 did not run its text-model features (action items) on Windows and Linux.
 - Agent: `ask_library { question, kinds?, since? }` and `capturemann ai ask`. Needs the text model downloaded; says so when it is not.
 
-### N6. A slot for the CraftMann Vietnamese meeting model (C6)
-- When the fine-tuned model is published: a catalogue entry with checksum and licence, a per-recording choice of model, and Vietnamese code-switching (language detection limited to `vi` and `en`, glossary prompt kept for English terms).
-- It becomes the default for Vietnamese only when the audio gate shows a lower word error than Turbo on the far-field set and on the maintainer's private reference.
-- If the model is not published by the first candidate, N6 moves to 0.4.x and nothing else waits for it.
+### N6. Moved out of 0.4.0
+- The slot for the CraftMann Vietnamese meeting model (roadmap C6) is not in this release (maintainer, Dec 5). It is planned in a later release when the model is published; the id N6 is kept so the other items keep their numbers.
 
 ### N7. GPU transcription on Windows and Linux (spike)
 - Moved from 0.3.9: a Vulkan path for whisper.cpp. We have no NVIDIA or AMD machine, and the Intel UHD 620 could not reach the goal.
@@ -115,8 +115,6 @@ The release text is written from this plan in the order **New, Changed (enhancem
 
 ## Needs from the maintainer
 
-- Scope: confirm N1 to N7 and E1 to E8, or strike items. N4 (voice prints) needs a clear yes because it stores biometric data, and whether its dialog says that the person whose voice it is should agree.
-- A target date for the Vietnamese model (N6), so the slot is planned or moved.
 - Listening to Clear voice and the limiter, and the by-eye checks above.
 - The Vietnamese native review of the new drafts before the build.
 
@@ -125,7 +123,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 1. Small items with code and tests only: E1 to E5.
 2. Measurements that need free machines: E6, E7, F1, then the spikes N7 and E8 (each ends in a stored result or go or no-go).
 3. N2 (app audio), then N3 (needs it); N1 (live transcript) in parallel on the audio side.
-4. N4 and N5 once the speaker and search measurements are in; N6 when the model exists.
+4. N4 and N5 once the speaker and search measurements are in.
 5. First candidate: QA features pass; findings triaged and fixed.
 6. The maintainer tries the build by hand; every comment is fixed or answered.
 7. Final tree: gate once, release candidate, whole-app QA and soak, `cm-regress` on the final files, release text, tag, draft for the maintainer's review.
