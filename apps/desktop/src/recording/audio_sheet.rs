@@ -251,6 +251,7 @@ impl AudioDefaults {
             self.mic_device.as_deref(),
             self.system_audio,
             None,
+            None,
         );
         if !self.mic && !self.system_audio {
             // Nothing was left on: record the microphone, the one source every preset has.
@@ -268,6 +269,7 @@ pub fn start_params(
     mic: bool,
     mic_device: Option<&str>,
     system_audio: bool,
+    system_app: Option<&str>,
     people: Option<u32>,
 ) -> Value {
     let mic = match (mic, mic_device) {
@@ -279,7 +281,10 @@ pub fn start_params(
         "mode": "audio",
         "preset": preset.key(),
         "mic": mic,
-        "system_audio": system_audio,
+        "system_audio": match (system_audio, system_app) {
+            (true, Some(app)) => json!({ "app": app }),
+            (on, _) => json!(on),
+        },
     });
     if let Some(n) = people {
         p["people"] = json!(n);
@@ -294,9 +299,14 @@ pub struct AudioSheetModel {
     pub mic: bool,
     pub mic_device: Option<String>,
     pub system_audio: bool,
+    /// System audio from this app only (an id of `devices.audio_apps`); `None` is All sounds
+    /// (0.4.0 N2). Not remembered: the apps change between recordings.
+    pub system_app: Option<String>,
     pub people: People,
     /// The microphone list is open under its row.
     pub picker_open: bool,
+    /// The All sounds / app list is open under the system-audio row.
+    pub app_picker_open: bool,
     pub devices: Devices,
     pub noise_suppression: bool,
     pub max_duration_s: f64,
@@ -323,8 +333,10 @@ impl AudioSheetModel {
             mic: d.mic,
             mic_device: d.mic_device.clone(),
             system_audio: d.system_audio,
+            system_app: None,
             people: d.preset.default_people(),
             picker_open: false,
+            app_picker_open: false,
             devices: Devices::default(),
             noise_suppression: d.noise_suppression,
             max_duration_s: d.max_duration_s,
@@ -370,6 +382,37 @@ impl AudioSheetModel {
 
     pub fn screen_blocked(&self) -> bool {
         self.devices.screen_permission.blocked()
+    }
+
+    /// The name on the system-audio picker: All sounds, or the chosen app (its id while the
+    /// list does not have it).
+    pub fn system_app_name(&self) -> String {
+        match &self.system_app {
+            None => tr!("All sounds"),
+            Some(id) => self
+                .devices
+                .audio_apps
+                .iter()
+                .find(|a| &a.id == id)
+                .map_or_else(|| id.clone(), |a| a.name.clone()),
+        }
+    }
+
+    /// The app the recording takes, when one is chosen and this system can pick one.
+    pub fn effective_system_app(&self) -> Option<&str> {
+        self.system_app
+            .as_deref()
+            .filter(|_| self.devices.app_filter || !self.devices.loaded)
+    }
+
+    /// The line in the app list when this system cannot record one app (it records all sounds).
+    pub fn app_filter_note(&self) -> Option<String> {
+        (self.devices.loaded && !self.devices.app_filter).then(|| {
+            self.devices
+                .app_filter_reason
+                .clone()
+                .unwrap_or_else(|| tr!("This computer can record all sounds only."))
+        })
     }
 
     /// The name on the device picker: the chosen microphone, else the system default.
@@ -478,6 +521,7 @@ impl AudioSheetModel {
             mic,
             self.mic_device.as_deref(),
             system,
+            self.effective_system_app(),
             self.people_visible()
                 .then(|| self.people.stored())
                 .flatten(),
@@ -598,7 +642,8 @@ impl AudioSheetModel {
         // "What are you recording?" 16 + 8, cards: 12 + 18 + 8 + title 17 + 2 + 3 lines + 12.
         const PRESETS: f64 = 16.0 + 8.0 + 12.0 + 18.0 + 8.0 + 17.0 + 2.0 + 3.0 * 16.0 + 12.0;
         const ROW_MIC: f64 = 12.0 + 26.0 + 6.0 + 8.0 + 12.0;
-        const ROW_SYSTEM: f64 = 12.0 + 20.0 + 2.0 * 16.0 + 12.0 + 1.0;
+        // The title line holds the All sounds / app picker (26 px, 0.4.0 N2).
+        const ROW_SYSTEM: f64 = 12.0 + 26.0 + 2.0 * 16.0 + 12.0 + 1.0;
         const ROW_PEOPLE: f64 = 12.0 + 36.0 + 12.0 + 1.0;
         const CARD_BORDER: f64 = 2.0;
         const CHIPS: f64 = 26.0;
@@ -613,6 +658,15 @@ impl AudioSheetModel {
         }
         if self.picker_open {
             card += PICKER_ROW * self.devices.mics.len().max(1) as f64 + 8.0;
+        }
+        if self.app_picker_open {
+            // All sounds, the apps (or the reason one app cannot be chosen).
+            let rows = 1 + if self.app_filter_note().is_some() {
+                1
+            } else {
+                self.devices.audio_apps.len().max(1)
+            };
+            card += PICKER_ROW * rows as f64 + 8.0;
         }
         if self.mic_note().is_some() {
             card += NOTE;
@@ -692,6 +746,46 @@ mod tests {
             loaded: true,
             ..Devices::default()
         }
+    }
+
+    /// AUD-2.AC4 (0.4.0 N2): a chosen app is sent as `system_audio: { app }` and named on the
+    /// picker; All sounds sends `true`; a system that cannot pick an app sends all sounds and
+    /// says why in the list.
+    #[test]
+    fn system_audio_from_one_app() {
+        let mut m = model();
+        let mut d = devices(Perm::Authorized, Perm::Authorized, true);
+        d.app_filter = true;
+        d.audio_apps = vec![crate::recording::sheet::AudioAppChoice {
+            id: "com.example.Call".into(),
+            name: "Call".into(),
+            playing: Some(true),
+        }];
+        m.set_devices(d.clone());
+        m.system_audio = true;
+        assert_eq!(m.system_app_name(), tr!("All sounds"));
+        assert_eq!(m.params().unwrap()["system_audio"], json!(true));
+        m.system_app = Some("com.example.Call".into());
+        assert_eq!(m.system_app_name(), "Call");
+        assert_eq!(
+            m.params().unwrap()["system_audio"],
+            json!({ "app": "com.example.Call" })
+        );
+        assert!(m.app_filter_note().is_none());
+        // The list grows the card while it is open.
+        let closed = m.heights().body;
+        m.app_picker_open = true;
+        assert!(m.heights().body > closed);
+        // Off is off, whatever app was chosen.
+        m.system_audio = false;
+        assert_eq!(m.params().unwrap()["system_audio"], json!(false));
+        // A system that cannot pick an app.
+        d.app_filter = false;
+        d.app_filter_reason = Some("Needs a newer system".into());
+        m.set_devices(d);
+        m.system_audio = true;
+        assert_eq!(m.params().unwrap()["system_audio"], json!(true));
+        assert_eq!(m.app_filter_note().as_deref(), Some("Needs a newer system"));
     }
 
     /// VOC-1 preset table: the sources each card starts with, the report it suggests, the

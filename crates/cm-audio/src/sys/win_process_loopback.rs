@@ -5,6 +5,10 @@
 //! Where the activation is refused (an older Windows) the caller falls back to the plain loopback of the
 //! default output (`cpal_source`), which cannot exclude anything.
 //!
+//! **One app (0.4.0 N2).** The same activation in *include* mode records only one process tree: the
+//! top process of the chosen program (see [`crate::app_audio::app_root_pid`]). The app list comes
+//! from the audio sessions of the default output.
+//!
 //! The capture runs on its own thread (COM multithreaded apartment, an event-driven shared-mode stream of
 //! 48 kHz stereo float; the virtual device cannot report a mix format, so the format is asked for and
 //! converted by the audio engine).
@@ -18,22 +22,31 @@ use cm_core::CmError;
 use windows::core::{implement, w, Interface, Ref, HRESULT};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::{
-    ActivateAudioInterfaceAsync, IActivateAudioInterfaceAsyncOperation,
-    IActivateAudioInterfaceCompletionHandler, IActivateAudioInterfaceCompletionHandler_Impl,
-    IAudioCaptureClient, IAudioClient, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED,
-    AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
-    AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
-    AUDIOCLIENT_ACTIVATION_PARAMS, AUDIOCLIENT_ACTIVATION_PARAMS_0,
-    AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK, AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS,
-    PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE, WAVEFORMATEX,
+    eConsole, eRender, ActivateAudioInterfaceAsync, AudioSessionStateActive,
+    IActivateAudioInterfaceAsyncOperation, IActivateAudioInterfaceCompletionHandler,
+    IActivateAudioInterfaceCompletionHandler_Impl, IAudioCaptureClient, IAudioClient,
+    IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, MMDeviceEnumerator,
+    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
+    AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_LOOPBACK,
+    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, AUDIOCLIENT_ACTIVATION_PARAMS,
+    AUDIOCLIENT_ACTIVATION_PARAMS_0, AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+    AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS, PROCESS_LOOPBACK_MODE,
+    PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+    PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, WAVEFORMATEX,
 };
 use windows::Win32::System::Com::StructuredStorage::{
     PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0,
 };
-use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, BLOB, COINIT_MULTITHREADED};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoUninitialize, BLOB, CLSCTX_ALL, COINIT_MULTITHREADED,
+};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject};
 use windows::Win32::System::Variant::VT_BLOB;
 
+use crate::app_audio::{AudioApp, ProcInfo};
 use crate::source::{AudioSource, SinkNotifier, SourceFormat, SourceSink};
 
 const RATE: u32 = 48_000;
@@ -67,7 +80,7 @@ pub fn available() -> bool {
         .spawn(|| {
             // SAFETY: plain COM start-up on this thread; undone before it ends.
             let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
-            let ok = match open() {
+            let ok = match open(Target::ExcludeSelf) {
                 Ok(opened) => {
                     drop(opened);
                     true
@@ -88,8 +101,18 @@ pub fn available() -> bool {
         .unwrap_or(false)
 }
 
-/// System audio without this process's own sound.
+/// What the process loopback records.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Target {
+    /// Everything except this process's tree.
+    ExcludeSelf,
+    /// Only this process tree (one app, 0.4.0 N2).
+    Include { pid: u32, name: String },
+}
+
+/// System audio without this process's own sound, or one app's sound.
 pub struct ProcessLoopbackSource {
+    target: Target,
     stop: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
@@ -97,10 +120,128 @@ pub struct ProcessLoopbackSource {
 impl ProcessLoopbackSource {
     pub fn new() -> Self {
         ProcessLoopbackSource {
+            target: Target::ExcludeSelf,
             stop: Arc::new(AtomicBool::new(false)),
             thread: None,
         }
     }
+
+    /// Only the sound of program `id` (`chrome.exe`) and the processes it starts; `not_found`
+    /// when the program is not running.
+    pub fn for_app(id: &str) -> Result<Self, CmError> {
+        let procs = processes();
+        let sessions = on_com_thread(sessions).unwrap_or_default();
+        let pid = crate::app_audio::app_root_pid(id, &sessions, &procs)
+            .ok_or_else(|| CmError::not_found(crate::app_audio::app_not_running_message(id)))?;
+        let name = procs
+            .iter()
+            .find(|p| p.pid == pid)
+            .map_or_else(|| id.to_string(), |p| p.exe.clone());
+        Ok(ProcessLoopbackSource {
+            target: Target::Include { pid, name },
+            stop: Arc::new(AtomicBool::new(false)),
+            thread: None,
+        })
+    }
+}
+
+/// Runs `f` on a short-lived thread with its own COM apartment.
+fn on_com_thread<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, CmError> + Send + 'static,
+) -> Result<T, CmError> {
+    std::thread::Builder::new()
+        .name("audio-sessions".into())
+        .spawn(move || {
+            // SAFETY: plain COM start-up on this thread; undone before it ends.
+            let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+            let r = f();
+            if com {
+                // SAFETY: balances the CoInitializeEx above.
+                unsafe { CoUninitialize() };
+            }
+            r
+        })
+        .map_err(|e| CmError::internal(format!("audio session thread: {e}")))?
+        .join()
+        .map_err(|_| CmError::internal("the audio session thread panicked"))?
+}
+
+/// The audio sessions of the default output: `(process id, active)`. Needs COM on this thread.
+fn sessions() -> Result<Vec<(u32, bool)>, CmError> {
+    fn e(what: &'static str) -> impl Fn(windows::core::Error) -> CmError {
+        move |x| err(what, x)
+    }
+    // SAFETY: COM calls on this thread's apartment with valid out values; every interface is
+    // released when dropped.
+    unsafe {
+        let devices: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(e("devices"))?;
+        let output = devices
+            .GetDefaultAudioEndpoint(eRender, eConsole)
+            .map_err(e("default output"))?;
+        let manager: IAudioSessionManager2 = output
+            .Activate(CLSCTX_ALL, None)
+            .map_err(e("session manager"))?;
+        let list = manager.GetSessionEnumerator().map_err(e("sessions"))?;
+        let mut out = Vec::new();
+        for i in 0..list.GetCount().map_err(e("session count"))? {
+            let Ok(control) = list.GetSession(i) else {
+                continue;
+            };
+            let Ok(control2) = control.cast::<IAudioSessionControl2>() else {
+                continue;
+            };
+            let Ok(pid) = control2.GetProcessId() else {
+                continue;
+            };
+            let active = control
+                .GetState()
+                .is_ok_and(|s| s == AudioSessionStateActive);
+            out.push((pid, active));
+        }
+        Ok(out)
+    }
+}
+
+/// Every process: id, parent and program file name (one snapshot).
+fn processes() -> Vec<ProcInfo> {
+    let mut out = Vec::new();
+    // SAFETY: a process snapshot handle, closed below; the entry's size is set before use.
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return out;
+        };
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut more = Process32FirstW(snap, &mut entry).is_ok();
+        while more {
+            let len = entry
+                .szExeFile
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(entry.szExeFile.len());
+            out.push(ProcInfo {
+                pid: entry.th32ProcessID,
+                parent: entry.th32ParentProcessID,
+                exe: String::from_utf16_lossy(&entry.szExeFile[..len]),
+            });
+            more = Process32NextW(snap, &mut entry).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    out
+}
+
+/// The apps with an audio session on the default output (unsorted), CaptureMann left out.
+pub fn audio_apps() -> Result<Vec<AudioApp>, CmError> {
+    let sessions = on_com_thread(sessions)?;
+    Ok(crate::app_audio::apps_from_sessions(
+        &sessions,
+        &processes(),
+        std::process::id(),
+    ))
 }
 
 impl Default for ProcessLoopbackSource {
@@ -111,21 +252,32 @@ impl Default for ProcessLoopbackSource {
 
 impl AudioSource for ProcessLoopbackSource {
     fn format(&self) -> SourceFormat {
+        let (device_name, device_id) = match &self.target {
+            Target::ExcludeSelf => (
+                "System audio (without CaptureMann)".to_string(),
+                "wasapi:process-loopback".to_string(),
+            ),
+            Target::Include { pid, name } => (
+                format!("System audio ({name})"),
+                format!("wasapi:process-loopback:{pid}"),
+            ),
+        };
         SourceFormat {
             sample_rate: RATE,
             channels: CHANNELS,
-            device_name: "System audio (without CaptureMann)".into(),
-            device_id: "wasapi:process-loopback".into(),
+            device_name,
+            device_id,
         }
     }
 
     fn start(&mut self, sink: SourceSink) -> Result<(), CmError> {
         let stop = Arc::clone(&self.stop);
         stop.store(false, Ordering::SeqCst);
+        let target = self.target.clone();
         let (ready_tx, ready_rx) = mpsc::channel::<Result<(), CmError>>();
         let handle = std::thread::Builder::new()
             .name("process-loopback".into())
-            .spawn(move || capture_thread(sink, stop, ready_tx))
+            .spawn(move || capture_thread(target, sink, stop, ready_tx))
             .map_err(|e| CmError::internal(format!("process loopback thread: {e}")))?;
         match ready_rx.recv_timeout(Duration::from_secs(10)) {
             Ok(Ok(())) => {
@@ -182,13 +334,20 @@ impl Drop for Opened {
     }
 }
 
-fn open() -> Result<Opened, CmError> {
+fn open(target: Target) -> Result<Opened, CmError> {
+    let (pid, mode): (u32, PROCESS_LOOPBACK_MODE) = match target {
+        Target::ExcludeSelf => (
+            std::process::id(),
+            PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+        ),
+        Target::Include { pid, .. } => (pid, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE),
+    };
     let params = AUDIOCLIENT_ACTIVATION_PARAMS {
         ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
         Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
             ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
-                TargetProcessId: std::process::id(),
-                ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+                TargetProcessId: pid,
+                ProcessLoopbackMode: mode,
             },
         },
     };
@@ -300,6 +459,7 @@ fn open() -> Result<Opened, CmError> {
 }
 
 fn capture_thread(
+    target: Target,
     mut sink: SourceSink,
     stop: Arc<AtomicBool>,
     ready: mpsc::Sender<Result<(), CmError>>,
@@ -307,7 +467,7 @@ fn capture_thread(
     // SAFETY: plain COM start-up on this thread; undone at the end.
     let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
     let notifier: SinkNotifier = sink.notifier();
-    match open() {
+    match open(target) {
         Err(e) => {
             let _ = ready.send(Err(e));
         }

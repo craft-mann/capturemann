@@ -1553,6 +1553,11 @@ pub struct RecordStartArgs {
     /// Also record system audio.
     #[arg(long)]
     pub system_audio: bool,
+    /// Record only this app's sound as system audio (implies `--system-audio`): an app id from
+    /// `devices` (macOS bundle id, Windows program file such as `chrome.exe`, Linux app name).
+    /// A browser is one app: every tab is recorded.
+    #[arg(long, value_name = "APP")]
+    pub system_audio_app: Option<String>,
     /// Do not record cursor telemetry (the pointer stays in the video).
     #[arg(long)]
     pub no_cursor: bool,

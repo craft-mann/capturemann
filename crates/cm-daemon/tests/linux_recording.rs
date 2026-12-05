@@ -58,6 +58,8 @@ struct FakeEnv {
     session: &'static str,
     /// What each recording asked the backend to record.
     targets: Arc<Mutex<Vec<PwTarget>>>,
+    /// The system-audio scope of each system-audio track (0.4.0 N2).
+    system_scopes: Arc<Mutex<Vec<cm_audio::SystemAudioScope>>>,
 }
 
 impl FakeEnv {
@@ -82,6 +84,7 @@ impl FakeEnv {
             gnome: false,
             session: "wayland",
             targets: Arc::default(),
+            system_scopes: Arc::default(),
         }
     }
 
@@ -177,7 +180,8 @@ impl LinuxEnv for FakeEnv {
     fn mic_factory(&self) -> AudioFactory {
         audio_factory(1, "pipewire:default-source")
     }
-    fn system_audio_factory(&self) -> AudioFactory {
+    fn system_audio_factory(&self, scope: cm_audio::SystemAudioScope) -> AudioFactory {
+        self.system_scopes.lock().unwrap().push(scope);
         audio_factory(2, "pipewire:default-monitor")
     }
     fn audio_devices(&self) -> AudioDevices {
@@ -266,6 +270,9 @@ impl FakeEnv {
                 reason: None,
                 permission: cm_audio::PermissionState::Authorized,
                 excludes_own_audio: false,
+                app_filter: self.pipewire,
+                app_filter_reason: None,
+                apps: Vec::new(),
             },
             microphone_permission: cm_audio::PermissionState::Authorized,
             microphone_permission_message: None,
@@ -403,6 +410,41 @@ async fn start_pause_resume_stop_records_screen_and_both_audio_tracks() {
     assert_eq!(plans.len(), 1);
     assert!(plans[0].show_cursor);
     assert_eq!(r.env.tokens_value().as_deref(), Some("tok1"));
+    assert_eq!(
+        *r.env.system_scopes.lock().unwrap(),
+        [cm_audio::SystemAudioScope::All]
+    );
+}
+
+/// AUD-2.AC4 (0.4.0 N2): `system_audio: { app }` records that app's stream; the manifest says
+/// which app.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_apps_sound_is_asked_of_the_backend_and_stored() {
+    let r = rig(FakeEnv::healthy());
+    let mut rx = r.daemon.subscribe();
+    let started = user(
+        &r.daemon,
+        "start_recording",
+        start_params(json!({ "system_audio": { "app": "firefox" }, "title": "One app" })),
+    )
+    .await
+    .unwrap();
+    assert_eq!(started["state"], "recording", "{started}");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    user(&r.daemon, "stop_recording", json!({})).await.unwrap();
+    let _ = wait_event(&mut rx, "recording.stopped").await;
+    assert_eq!(
+        *r.env.system_scopes.lock().unwrap(),
+        [cm_audio::SystemAudioScope::App {
+            id: "firefox".into()
+        }]
+    );
+    let m = manifest(&r, "One app");
+    assert_eq!(
+        m["settings"]["system_audio_app"], "firefox",
+        "{}",
+        m["settings"]
+    );
 }
 
 impl FakeEnv {

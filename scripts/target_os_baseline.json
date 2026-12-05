@@ -27,7 +27,6 @@
   "crates/cm-ai/src/text_model/engine/mod.rs": 3,
   "crates/cm-audio/src/devices.rs": 3,
   "crates/cm-audio/src/permission.rs": 6,
-  "crates/cm-audio/src/system.rs": 3,
   "crates/cm-camera/src/lib.rs": 4,
   "crates/cm-capture/src/capturer.rs": 2,
   "crates/cm-capture/src/lib.rs": 3,

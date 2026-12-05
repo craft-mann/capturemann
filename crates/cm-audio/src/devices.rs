@@ -40,6 +40,16 @@ pub struct SystemAudioSupport {
     pub permission: PermissionState,
     /// CaptureMann's own sounds (countdown) are excluded from the track.
     pub excludes_own_audio: bool,
+    /// One app can be recorded instead of all sounds (0.4.0 N2).
+    #[serde(default)]
+    pub app_filter: bool,
+    /// Why one app cannot be recorded here (shown in the Record sheet).
+    #[serde(default)]
+    pub app_filter_reason: Option<String>,
+    /// The apps that can be recorded on their own now, playing ones first (macOS lists the apps
+    /// with a window and cannot tell which play sound).
+    #[serde(default)]
+    pub apps: Vec<crate::app_audio::AudioApp>,
 }
 
 /// The audio half of `list_devices`.
@@ -113,8 +123,21 @@ pub fn list_audio_devices() -> AudioDevices {
     }
 }
 
-/// System-audio capability of this OS.
+/// System-audio capability of this OS, with the one-app choice and the app list (0.4.0 N2).
 pub fn system_audio_support() -> SystemAudioSupport {
+    let mut s = system_audio_backend();
+    if s.supported {
+        let (ok, why) = crate::app_audio::app_filter_support();
+        s.app_filter = ok;
+        s.app_filter_reason = why;
+        if ok {
+            s.apps = crate::app_audio::audio_apps().unwrap_or_default();
+        }
+    }
+    s
+}
+
+fn system_audio_backend() -> SystemAudioSupport {
     #[cfg(target_os = "macos")]
     {
         let major = crate::sys::mac_sck::macos_major_version();
@@ -130,6 +153,9 @@ pub fn system_audio_support() -> SystemAudioSupport {
             reason: (!supported).then(|| "System audio needs macOS 13 or later.".to_string()),
             permission: screen_recording_permission(),
             excludes_own_audio: true,
+            app_filter: false,
+            app_filter_reason: None,
+            apps: Vec::new(),
         }
     }
     #[cfg(target_os = "windows")]
@@ -140,6 +166,9 @@ pub fn system_audio_support() -> SystemAudioSupport {
             reason: None,
             permission: screen_recording_permission(),
             excludes_own_audio: false,
+            app_filter: false,
+            app_filter_reason: None,
+            apps: Vec::new(),
         }
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -151,6 +180,9 @@ pub fn system_audio_support() -> SystemAudioSupport {
             reason: (!pw).then(|| "System audio needs PipeWire (not running here).".to_string()),
             permission: screen_recording_permission(),
             excludes_own_audio: false,
+            app_filter: false,
+            app_filter_reason: None,
+            apps: Vec::new(),
         }
     }
 }
@@ -211,6 +243,13 @@ mod tests {
                 reason: None,
                 permission: PermissionState::Authorized,
                 excludes_own_audio: true,
+                app_filter: true,
+                app_filter_reason: None,
+                apps: vec![crate::app_audio::AudioApp {
+                    id: "com.example.player".into(),
+                    name: "Player".into(),
+                    playing: None,
+                }],
             },
             microphone_permission: PermissionState::Denied,
             microphone_permission_message: Some("off".into()),

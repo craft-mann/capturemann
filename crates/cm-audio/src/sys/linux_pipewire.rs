@@ -68,6 +68,24 @@ pub fn monitor_factory() -> SourceFactory {
     Box::new(|sel: &DeviceSelector| open(sel, true))
 }
 
+/// Opens one app's sound (0.4.0 N2): the app's output stream, `id` as in
+/// [`crate::app_audio::AudioApp::id`]. A stream the app replaces (a new call, a new tab playing)
+/// is followed within about 2 s.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn app_factory(id: String) -> SourceFactory {
+    Box::new(move |_sel: &DeviceSelector| imp::open_app(&id))
+}
+
+/// The apps with an output stream now (unsorted). Empty when PipeWire is not running.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn audio_apps() -> Result<Vec<crate::app_audio::AudioApp>, CmError> {
+    if !available() {
+        return Ok(Vec::new());
+    }
+    let reg = super::pw_registry::query().map_err(CmError::internal)?;
+    Ok(reg.audio_apps(std::process::id()))
+}
+
 /// The microphone factory the app uses by default: PipeWire when its daemon is reachable (Linux),
 /// else `fallback` (the cpal factory on macOS and Windows, and on a Linux without PipeWire).
 pub fn prefer_pipewire_mic(fallback: SourceFactory) -> SourceFactory {
@@ -171,6 +189,11 @@ mod imp {
             "PipeWire audio capture exists on Linux only.",
         ))
     }
+
+    #[allow(dead_code)]
+    pub fn open_app(_: &str) -> Result<Box<dyn AudioSource>, CmError> {
+        open(&DeviceSelector::Default, true)
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -207,6 +230,7 @@ mod imp {
         let channels: u16 = if monitor { 2 } else { 1 };
         Ok(Box::new(PipeWireAudioSource {
             monitor,
+            app: None,
             target,
             format: SourceFormat {
                 sample_rate: STREAM_RATE,
@@ -230,9 +254,51 @@ mod imp {
         }))
     }
 
+    /// One app's output stream (0.4.0 N2): linked by its serial, never re-linked elsewhere by
+    /// the session manager when it ends (silence until the app plays again).
+    pub fn open_app(id: &str) -> Result<Box<dyn AudioSource>, CmError> {
+        if !available() {
+            return Err(CmError::not_found(
+                "PipeWire is not running (no pipewire-0 socket in XDG_RUNTIME_DIR).",
+            ));
+        }
+        let reg = crate::sys::pw_registry::query().map_err(CmError::internal)?;
+        let stream = reg
+            .app_stream(id)
+            .ok_or_else(|| CmError::not_found(crate::app_audio::app_not_running_message(id)))?;
+        let serial = stream.serial.ok_or_else(|| {
+            CmError::internal(format!("PipeWire stream {} has no serial", stream.id))
+        })?;
+        Ok(Box::new(PipeWireAudioSource {
+            monitor: false,
+            app: Some(AppTarget {
+                id: id.to_string(),
+                serial,
+            }),
+            target: Some(serial.to_string()),
+            format: SourceFormat {
+                sample_rate: STREAM_RATE,
+                channels: 2,
+                device_name: format!("System audio ({})", stream.app_name),
+                device_id: format!("pipewire-app:{id}"),
+            },
+            stop: Arc::new(AtomicBool::new(false)),
+            thread: None,
+            default_seen: None,
+            last_check: std::time::Instant::now(),
+        }))
+    }
+
+    struct AppTarget {
+        id: String,
+        serial: u64,
+    }
+
     /// A PipeWire capture stream.
     pub struct PipeWireAudioSource {
         monitor: bool,
+        /// Recording one app's stream instead of a device.
+        app: Option<AppTarget>,
         target: Option<String>,
         format: SourceFormat,
         stop: Arc<AtomicBool>,
@@ -252,8 +318,10 @@ mod imp {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn run_loop(
         monitor: bool,
+        app: bool,
         target: Option<String>,
         channels: u16,
         mut sink: SourceSink,
@@ -288,6 +356,11 @@ mod imp {
         }
         if let Some(t) = &target {
             props.insert("target.object", t.as_str());
+        }
+        if app {
+            // When the app's stream ends, stay unlinked (silence) rather than fall back to the
+            // default microphone; `needs_reopen` follows the app's next stream.
+            props.insert("node.dont-reconnect", "true");
         }
         let stream = match pw::stream::StreamBox::new(&core, "capturemann-audio", props) {
             Ok(s) => s,
@@ -405,13 +478,17 @@ mod imp {
             self.default_seen = crate::sys::pw_registry::default_name(self.default_key());
             self.last_check = std::time::Instant::now();
             let (tx, rx) = channel();
-            let (monitor, target, channels) =
-                (self.monitor, self.target.clone(), self.format.channels);
+            let (monitor, app, target, channels) = (
+                self.monitor,
+                self.app.is_some(),
+                self.target.clone(),
+                self.format.channels,
+            );
             let stop = Arc::clone(&self.stop);
             self.thread = Some(
                 std::thread::Builder::new()
                     .name("cm-pw-audio".into())
-                    .spawn(move || run_loop(monitor, target, channels, sink, stop, tx))
+                    .spawn(move || run_loop(monitor, app, target, channels, sink, stop, tx))
                     .map_err(|e| CmError::internal(format!("audio thread: {e}")))?,
             );
             match rx.recv_timeout(Duration::from_secs(10)) {
@@ -437,7 +514,20 @@ mod imp {
         /// re-links the stream by itself, but with a new format and a gap; reopening keeps the
         /// track's bookkeeping honest. Looked at every 2 s (a short `pw-metadata` run).
         fn needs_reopen(&mut self) -> bool {
-            if self.target.is_some() || self.last_check.elapsed() < Duration::from_secs(2) {
+            if self.last_check.elapsed() < Duration::from_secs(2) {
+                return false;
+            }
+            if let Some(app) = &self.app {
+                // 0.4.0 N2: the app plays through another stream now (its old one ended or a
+                // newer one runs): reopen, and the factory links the new one.
+                self.last_check = std::time::Instant::now();
+                return crate::sys::pw_registry::query().is_ok_and(|reg| {
+                    reg.app_stream(&app.id)
+                        .and_then(|s| s.serial)
+                        .is_some_and(|s| s != app.serial)
+                });
+            }
+            if self.target.is_some() {
                 return false;
             }
             self.last_check = std::time::Instant::now();
@@ -452,6 +542,15 @@ mod imp {
             self.stop.store(true, Ordering::Relaxed);
             if let Some(t) = self.thread.take() {
                 let _ = t.join();
+            }
+        }
+
+        fn gap_reason(&self) -> &'static str {
+            // An app's stream sends nothing while the app is quiet or its stream has ended.
+            if self.app.is_some() {
+                "idle"
+            } else {
+                "dropout"
             }
         }
     }
@@ -515,6 +614,7 @@ mod tests {
         };
         let reg = Registry {
             nodes: vec![node(1, "a", 2), node(2, "b", 0)],
+            streams: Vec::new(),
             default_source: Some("b".into()),
             default_sink: None,
         };

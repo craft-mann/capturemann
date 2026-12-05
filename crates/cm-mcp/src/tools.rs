@@ -1092,7 +1092,13 @@ pub fn all() -> Vec<ToolSpec> {
                             "device_id": { "type": "string" },
                             "denoise": { "type": "boolean", "description": "Also write the noise-suppressed track (default: the `audio.noise_suppression` setting, on)." } },
                           "additionalProperties": false } ] },
-                "system_audio": { "type": "boolean", "default": false },
+                "system_audio": { "oneOf": [
+                        { "type": "boolean" },
+                        { "type": "object", "properties": {
+                            "app": { "type": ["string", "null"], "description": "Record only this app's sound: an id from `list_devices` `system_audio.apps[].id` (macOS bundle id, Windows program file such as `chrome.exe`, Linux PipeWire app). Null means all sounds. A browser is one app: every tab is recorded. Fails with `not_found` when the app is not running (Linux: not playing), and with `not_implemented` where the system cannot pick an app (`system_audio.app_filter` false in `list_devices`)." } },
+                          "additionalProperties": false } ],
+                    "default": false,
+                    "description": "Record what the computer plays: `true` for all sounds, or `{ \"app\": \"<id>\" }` for one app's sound only." },
                 "cursor": { "type": "boolean", "default": true, "description": "Record cursor telemetry (positions and clicks, never keystrokes). The pointer stays in the video unless `cursor_separate` is true." },
                 "cursor_separate": { "type": "boolean", "default": false, "description": "Record the cursor separately (EDT-4): the pointer is left out of the screen video and drawn from the telemetry in the editor and the export, so it can be made bigger, smoother and given click effects. Needs `cursor` on; default the `recording.cursor_separate` setting." },
                 "max_duration_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 86400, "description": "Stop automatically after this much recorded time (pauses do not count)." },
@@ -1280,7 +1286,13 @@ pub fn all() -> Vec<ToolSpec> {
                 "microphone_permission": { "type": "string" },
                 "system_audio": { "type": "object", "properties": {
                     "supported": { "type": "boolean" }, "backend": { "type": "string" },
-                    "reason": { "type": ["string", "null"] } } },
+                    "reason": { "type": ["string", "null"] },
+                    "app_filter": { "type": "boolean", "description": "One app can be recorded instead of all sounds (`start_recording` `system_audio: { app }`)." },
+                    "app_filter_reason": { "type": ["string", "null"] },
+                    "apps": { "type": "array", "description": "Apps that can be recorded on their own now, playing ones first. macOS lists the apps with a window (`playing` null); Windows and Linux list the apps with sound sessions.", "items": { "type": "object", "properties": {
+                        "id": { "type": "string" }, "name": { "type": "string" },
+                        "playing": { "type": ["boolean", "null"] } },
+                        "required": ["id", "name"] } } } },
                 "screen_recording_permission": { "type": "string" },
                 "cursor": { "type": "object" } },
                 "required": ["cameras", "mics", "system_audio"] }),

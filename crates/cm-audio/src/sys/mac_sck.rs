@@ -31,6 +31,7 @@ use objc2_screen_capture_kit::{
     SCStreamConfiguration, SCStreamDelegate, SCStreamOutput, SCStreamOutputType,
 };
 
+use crate::app_audio::{AudioApp, SystemAudioScope};
 use crate::source::{AudioSource, SinkNotifier, SourceFormat, SourceSink};
 
 /// Sample rate and channel count requested from ScreenCaptureKit (AUD-2: 48 kHz stereo).
@@ -233,6 +234,8 @@ fn interleave(planes: &[(&[f32], usize)]) -> Option<(Vec<f32>, usize)> {
 /// ScreenCaptureKit audio as an [`AudioSource`].
 pub struct SckAudioSource {
     filter: Retained<SCContentFilter>,
+    /// `System audio` or `System audio (<app>)`.
+    device_name: String,
     stream: Option<Retained<SCStream>>,
     output: Option<Retained<AudioOutput>>,
     queue: DispatchRetained<DispatchQueue>,
@@ -276,11 +279,48 @@ fn main_display(content: &SCShareableContent) -> Option<Retained<SCDisplay>> {
     }
 }
 
+/// The apps that have a window on screen now (one app can be recorded on its own, 0.4.0 N2):
+/// bundle id and name; CaptureMann itself is left out. ScreenCaptureKit cannot tell which ones
+/// play sound, so `playing` is `None`. Needs Screen Recording access; without it the list is
+/// empty (never prompts).
+pub fn running_apps() -> Result<Vec<AudioApp>, CmError> {
+    if macos_major_version() < 13 || !objc2_core_graphics::CGPreflightScreenCaptureAccess() {
+        return Ok(Vec::new());
+    }
+    let content = get_content()?;
+    let own = std::process::id() as i32;
+    let mut out = Vec::new();
+    // SAFETY: plain property reads on retained objects.
+    unsafe {
+        for w in content.windows().iter() {
+            if !w.isOnScreen() || w.windowLayer() != 0 {
+                continue;
+            }
+            let Some(app) = w.owningApplication() else {
+                continue;
+            };
+            let id = app.bundleIdentifier().to_string();
+            // CaptureMann's own processes (the app, its overlay) under any of its bundle ids.
+            let ours = app.processID() == own || id.starts_with("dev.capturemann.");
+            if id.is_empty() || ours || out.iter().any(|a: &AudioApp| a.id == id) {
+                continue;
+            }
+            out.push(AudioApp {
+                name: app.applicationName().to_string(),
+                id,
+                playing: None,
+            });
+        }
+    }
+    Ok(out)
+}
+
 impl SckAudioSource {
     /// Prepares the capture filter: the main display, minus the apps in `exclude_bundle_ids`
-    /// (their audio is dropped too). CaptureMann's own process audio is excluded separately by
-    /// the stream configuration.
-    pub fn open(exclude_bundle_ids: &[String]) -> Result<Self, CmError> {
+    /// (their audio is dropped too), or only the app `scope` names (0.4.0 N2; ScreenCaptureKit
+    /// then delivers that app's sound only). CaptureMann's own process audio is excluded
+    /// separately by the stream configuration.
+    pub fn open(exclude_bundle_ids: &[String], scope: &SystemAudioScope) -> Result<Self, CmError> {
         if macos_major_version() < 13 {
             return Err(CmError::invalid_input(
                 "System audio needs macOS 13 or later.",
@@ -301,33 +341,55 @@ impl SckAudioSource {
                 "No display found for system audio capture (ScreenCaptureKit listed {displays} displays and {apps} apps)."
             ))
         })?;
+        let mut device_name = "System audio".to_string();
         // SAFETY: filter construction with valid retained inputs.
         let filter = unsafe {
-            let excluded: Vec<Retained<SCRunningApplication>> = content
-                .applications()
-                .iter()
-                .filter(|a| {
-                    let id = a.bundleIdentifier().to_string();
-                    exclude_bundle_ids.contains(&id)
-                })
-                .collect();
-            if excluded.is_empty() {
-                SCContentFilter::initWithDisplay_excludingWindows(
+            if let Some(id) = scope.app() {
+                let chosen: Vec<Retained<SCRunningApplication>> = content
+                    .applications()
+                    .iter()
+                    .filter(|a| a.bundleIdentifier().to_string() == id)
+                    .collect();
+                let Some(first) = chosen.first() else {
+                    return Err(CmError::not_found(
+                        crate::app_audio::app_not_running_message(id),
+                    ));
+                };
+                device_name = format!("System audio ({})", first.applicationName());
+                SCContentFilter::initWithDisplay_includingApplications_exceptingWindows(
                     SCContentFilter::alloc(),
                     &display,
+                    &NSArray::from_retained_slice(&chosen),
                     &NSArray::new(),
                 )
             } else {
-                SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(
-                    SCContentFilter::alloc(),
-                    &display,
-                    &NSArray::from_retained_slice(&excluded),
-                    &NSArray::new(),
-                )
+                let excluded: Vec<Retained<SCRunningApplication>> = content
+                    .applications()
+                    .iter()
+                    .filter(|a| {
+                        let id = a.bundleIdentifier().to_string();
+                        exclude_bundle_ids.contains(&id)
+                    })
+                    .collect();
+                if excluded.is_empty() {
+                    SCContentFilter::initWithDisplay_excludingWindows(
+                        SCContentFilter::alloc(),
+                        &display,
+                        &NSArray::new(),
+                    )
+                } else {
+                    SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(
+                        SCContentFilter::alloc(),
+                        &display,
+                        &NSArray::from_retained_slice(&excluded),
+                        &NSArray::new(),
+                    )
+                }
             }
         };
         Ok(SckAudioSource {
             filter,
+            device_name,
             stream: None,
             output: None,
             queue: DispatchQueue::new("dev.capturemann.audio.sck", None),
@@ -340,7 +402,7 @@ impl AudioSource for SckAudioSource {
         SourceFormat {
             sample_rate: SCK_RATE,
             channels: SCK_CHANNELS,
-            device_name: "System audio".into(),
+            device_name: self.device_name.clone(),
             device_id: "screencapturekit".into(),
         }
     }

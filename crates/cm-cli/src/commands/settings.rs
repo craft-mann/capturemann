@@ -190,6 +190,33 @@ pub(super) async fn devices(cx: &mut Ctx<'_>) -> Result<(), CliError> {
                 .as_str()
                 .map_or(String::new(), |m| format!(": {m}"))
         );
+        if let Some(why) = sys["app_filter_reason"].as_str() {
+            let _ = writeln!(s, "  one app: not available: {why}");
+        } else if sys["app_filter"] == json!(true) {
+            let apps = sys["apps"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+            let _ = writeln!(
+                s,
+                "  one app (--system-audio-app){}",
+                if apps.is_empty() {
+                    ": no app found now"
+                } else {
+                    ":"
+                }
+            );
+            for a in apps {
+                let _ = writeln!(
+                    s,
+                    "    {}  {}{}",
+                    plain(&a["id"]),
+                    plain(&a["name"]),
+                    if a["playing"] == json!(true) {
+                        "  (playing)"
+                    } else {
+                        ""
+                    }
+                );
+            }
+        }
         let _ = writeln!(
             s,
             "Screen recording permission: {}",

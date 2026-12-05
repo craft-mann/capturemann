@@ -16,6 +16,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
+pub mod app_audio;
 mod chime;
 mod cpal_source;
 pub mod denoise;
@@ -39,6 +40,7 @@ pub use sys::linux_pipewire::{
 mod system;
 pub mod wav;
 
+pub use app_audio::{app_filter_support, audio_apps, AudioApp, SystemAudioScope};
 pub use chime::{
     chime_wav, run_check, system_chime_player, AfplayPlayer, ChimeConfig, ChimeHandle,
     ChimeOutcome, ChimePlayer, ChimeProcess, FakeChimePlayer, FakeChimeScript, PowerShellPlayer,

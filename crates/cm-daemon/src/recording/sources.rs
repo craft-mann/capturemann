@@ -373,7 +373,10 @@ mod real {
             }
             if p.system_audio {
                 tracks.push(Box::new(SystemAudioTrack::new(SystemAudioRecorder::new(
-                    SystemAudioConfig::default(),
+                    SystemAudioConfig {
+                        scope: p.system_audio_scope(),
+                        ..SystemAudioConfig::default()
+                    },
                 ))));
             }
             if let Some(c) = &p.camera {
@@ -403,7 +406,10 @@ mod real {
             }
             if p.system_audio {
                 tracks.push(Box::new(SystemAudioTrack::new(SystemAudioRecorder::new(
-                    SystemAudioConfig::default(),
+                    SystemAudioConfig {
+                        scope: p.system_audio_scope(),
+                        ..SystemAudioConfig::default()
+                    },
                 ))));
             }
             Ok(tracks)

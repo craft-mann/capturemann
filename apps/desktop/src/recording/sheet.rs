@@ -69,6 +69,11 @@ pub struct Devices {
     pub mic_permission: Perm,
     pub system_audio_supported: bool,
     pub system_audio_reason: Option<String>,
+    /// One app can be recorded instead of all sounds (0.4.0 N2), and why not.
+    pub app_filter: bool,
+    pub app_filter_reason: Option<String>,
+    /// The apps that can be recorded on their own, playing ones first.
+    pub audio_apps: Vec<AudioAppChoice>,
     pub screen_permission: Perm,
     /// `list_devices.platform` (`"linux"`; the macOS reply has none).
     pub platform: Option<String>,
@@ -85,6 +90,15 @@ pub struct Devices {
     pub share_dialog: Option<bool>,
     /// The device list has been loaded.
     pub loaded: bool,
+}
+
+/// An app of `list_devices` `system_audio.apps` (0.4.0 N2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioAppChoice {
+    pub id: String,
+    pub name: String,
+    /// `None`: the system cannot tell (macOS).
+    pub playing: Option<bool>,
 }
 
 /// The Linux recorder's wording of the problems `screen.problems` lists, in the UI language.
@@ -140,6 +154,27 @@ impl Devices {
                 .and_then(|s| s.get("reason"))
                 .and_then(Value::as_str)
                 .map(str::to_owned),
+            app_filter: sys
+                .and_then(|s| s.get("app_filter"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            app_filter_reason: sys
+                .and_then(|s| s.get("app_filter_reason"))
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            audio_apps: sys
+                .and_then(|s| s.get("apps"))
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|a| {
+                    Some(AudioAppChoice {
+                        id: a.get("id")?.as_str()?.to_owned(),
+                        name: a.get("name")?.as_str()?.to_owned(),
+                        playing: a.get("playing").and_then(Value::as_bool),
+                    })
+                })
+                .collect(),
             screen_permission: Perm::parse(v.get("screen_recording_permission")),
             platform: v.get("platform").and_then(Value::as_str).map(str::to_owned),
             screen_targets: v

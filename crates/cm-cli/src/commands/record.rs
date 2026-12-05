@@ -194,8 +194,8 @@ pub(super) async fn record_start(cx: &mut Ctx<'_>, a: RecordStartArgs) -> Result
     if let Some(v) = mic {
         p.insert("mic".into(), v);
     }
-    if a.system_audio {
-        p.insert("system_audio".into(), json!(true));
+    if let Some(v) = system_audio_param(&a) {
+        p.insert("system_audio".into(), v);
     }
     if a.no_cursor {
         p.insert("cursor".into(), json!(false));
@@ -221,6 +221,14 @@ pub(super) async fn record_start(cx: &mut Ctx<'_>, a: RecordStartArgs) -> Result
     send_start(cx, &mut c, p).await
 }
 
+/// `--system-audio` and `--system-audio-app <APP>` as the `system_audio` parameter (0.4.0 N2).
+fn system_audio_param(a: &RecordStartArgs) -> Option<Value> {
+    match &a.system_audio_app {
+        Some(app) => Some(json!({ "app": app })),
+        None => a.system_audio.then(|| json!(true)),
+    }
+}
+
 /// `record start --audio`: no target, no screen options (VOC-1).
 async fn record_start_audio(
     cx: &mut Ctx<'_>,
@@ -239,8 +247,8 @@ async fn record_start_audio(
     if let Some(n) = a.people {
         p.insert("people".into(), json!(n));
     }
-    if a.system_audio {
-        p.insert("system_audio".into(), json!(true));
+    if let Some(v) = system_audio_param(&a) {
+        p.insert("system_audio".into(), v);
     }
     if let Some(n) = a.countdown {
         p.insert("countdown_s".into(), json!(n));

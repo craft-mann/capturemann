@@ -197,8 +197,9 @@ pub(super) fn describe(
     if r.camera.is_some() {
         sensors.push("the camera");
     }
+    let app_sound = system_audio_source(r);
     if r.system_audio {
-        sensors.push("system audio");
+        sensors.push(app_sound.as_str());
     }
     let with = match sensors.as_slice() {
         [] => String::new(),
@@ -225,10 +226,7 @@ pub(super) fn describe(
     details.insert("screen".into(), json!("On (always recorded)"));
     details.insert("microphone".into(), json!(mic));
     details.insert("camera".into(), json!(camera));
-    details.insert(
-        "system_audio".into(),
-        json!(if r.system_audio { "On" } else { "Off" }),
-    );
+    details.insert("system_audio".into(), json!(system_audio_detail(r)));
     details.insert(
         "cursor".into(),
         json!(if r.cursor && !cursor_track {
@@ -376,10 +374,11 @@ pub(super) fn describe_audio(
     let sources = match (&r.mic, r.system_audio) {
         (Some(_), false) => format!("the microphone \"{}\"", dialog_text(mic_name)),
         (Some(_), true) => format!(
-            "the microphone \"{}\" and system audio",
-            dialog_text(mic_name)
+            "the microphone \"{}\" and {}",
+            dialog_text(mic_name),
+            system_audio_source(r)
         ),
-        (None, _) => "system audio".to_owned(),
+        (None, _) => system_audio_source(r),
     };
     let lead = if restart {
         "Discard the current take and start over: record audio"
@@ -411,10 +410,7 @@ pub(super) fn describe_audio(
         details.insert("people".into(), json!(n));
     }
     details.insert("microphone".into(), json!(mic));
-    details.insert(
-        "system_audio".into(),
-        json!(if r.system_audio { "On" } else { "Off" }),
-    );
+    details.insert("system_audio".into(), json!(system_audio_detail(r)));
     details.insert(
         "save_to".into(),
         json!(format!(
@@ -464,4 +460,21 @@ pub(super) fn describe_audio(
         "consent_notice": consent_notice,
     });
     (summary, Value::Object(details), params)
+}
+
+/// The system-audio source in a dialog sentence: `system audio`, or one app's sound (0.4.0 N2).
+fn system_audio_source(r: &ResolvedStart) -> String {
+    match &r.system_audio_app {
+        Some(app) => format!("the sound of \"{}\" only", dialog_text(app)),
+        None => "system audio".to_owned(),
+    }
+}
+
+/// The `system_audio` line of the dialog details: Off, On (all sounds) or the one app.
+fn system_audio_detail(r: &ResolvedStart) -> String {
+    match (r.system_audio, &r.system_audio_app) {
+        (false, _) => "Off".to_owned(),
+        (true, None) => "On".to_owned(),
+        (true, Some(app)) => format!("On: only the app \"{}\"", dialog_text(app)),
+    }
 }

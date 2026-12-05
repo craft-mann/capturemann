@@ -1,15 +1,17 @@
 //! System audio track (AUD-2): `system.wav`, 48 kHz stereo float on the session clock.
 //!
 //! macOS: ScreenCaptureKit (see `sys::mac_sck` for why it runs its own audio-only stream).
-//! Windows: WASAPI loopback of the default output through cpal; follows a default-device change
-//! within ~250 ms and reports the gap (AUD-2.AC3). Other OSes: `not_implemented`.
+//! Windows: WASAPI process loopback (without CaptureMann), else the loopback of the default output
+//! through cpal, which follows a default-device change within ~250 ms and reports the gap
+//! (AUD-2.AC3). Linux: PipeWire. One app instead of all sounds: [`crate::app_audio`].
 
 use cm_core::{CmError, MediaTime, TrackContext, TrackInfo, TrackKind, TrackRecorder, TrackStats};
 
+use crate::app_audio::SystemAudioScope;
 use crate::level::LevelHandle;
 use crate::pipeline::DEFAULT_RESYNC_MS;
 use crate::recorder::{AudioEvent, AudioRecorder, RecorderSettings};
-#[allow(unused_imports)] // unused on Linux, where the PipeWire factory builds the source
+#[allow(unused_imports)] // the Windows check factory uses the first two
 use crate::source::{AudioSource, DeviceSelector, SourceFactory, SourceFormat};
 
 /// System audio file name in the bundle.
@@ -21,6 +23,8 @@ pub struct SystemAudioConfig {
     /// macOS: bundle ids whose audio is left out (CaptureMann's own helper processes, for example).
     /// The current process's audio is always excluded.
     pub exclude_bundle_ids: Vec<String>,
+    /// All sounds, or one app only (0.4.0 N2).
+    pub scope: SystemAudioScope,
     pub resync_ms: f64,
     /// Calibration offset added to capture stamps (ms).
     pub stamp_offset_ms: f64,
@@ -30,47 +34,20 @@ impl Default for SystemAudioConfig {
     fn default() -> Self {
         SystemAudioConfig {
             exclude_bundle_ids: Vec::new(),
+            scope: SystemAudioScope::All,
             resync_ms: DEFAULT_RESYNC_MS,
             stamp_offset_ms: 0.0,
         }
     }
 }
 
-/// The real source factory for this OS.
-pub fn system_audio_factory(exclude_bundle_ids: Vec<String>) -> SourceFactory {
-    #[cfg(target_os = "macos")]
-    {
-        Box::new(move |_sel: &DeviceSelector| {
-            Ok(Box::new(crate::sys::mac_sck::SckAudioSource::open(
-                &exclude_bundle_ids,
-            )?) as Box<dyn AudioSource>)
-        })
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let _ = &exclude_bundle_ids;
-        Box::new(|_sel: &DeviceSelector| {
-            // Without our own sound where Windows allows it (process loopback), else the plain
-            // loopback of the default output.
-            if crate::sys::win_process_loopback::available() {
-                return Ok(
-                    Box::new(crate::sys::win_process_loopback::ProcessLoopbackSource::new())
-                        as Box<dyn AudioSource>,
-                );
-            }
-            Ok(
-                Box::new(crate::cpal_source::CpalSource::open_default_output_loopback()?)
-                    as Box<dyn AudioSource>,
-            )
-        })
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        // Linux: the monitor of the default sink through PipeWire (answers `not_implemented` on
-        // any other system). Our own audio cannot be excluded.
-        let _ = &exclude_bundle_ids;
-        crate::sys::linux_pipewire::monitor_factory()
-    }
+/// The real source factory for this OS: everything the computer plays, or one app's sound
+/// (`scope`, 0.4.0 N2; the OS code is in `sys`).
+pub fn system_audio_factory(
+    exclude_bundle_ids: Vec<String>,
+    scope: SystemAudioScope,
+) -> SourceFactory {
+    crate::sys::system_audio_factory(exclude_bundle_ids, scope)
 }
 
 /// The source the "does system audio work" check listens with. Same as [`system_audio_factory`]
@@ -89,7 +66,7 @@ pub fn system_audio_check_factory() -> SourceFactory {
     }
     #[cfg(not(windows))]
     {
-        system_audio_factory(Vec::new())
+        system_audio_factory(Vec::new(), SystemAudioScope::All)
     }
 }
 
@@ -100,7 +77,7 @@ pub struct SystemAudioRecorder {
 
 impl SystemAudioRecorder {
     pub fn new(cfg: SystemAudioConfig) -> Self {
-        let factory = system_audio_factory(cfg.exclude_bundle_ids.clone());
+        let factory = system_audio_factory(cfg.exclude_bundle_ids.clone(), cfg.scope.clone());
         Self::with_factory(cfg, factory)
     }
 

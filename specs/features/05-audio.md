@@ -36,7 +36,7 @@
 ---
 
 ### AUD-2 System audio
-**Priority** P1 · **Status** In progress (macOS built and recorded on hardware; Windows process loopback ran on the lab laptop in 0.2.8; Linux records the monitor of the default output through PipeWire, run in 0.3.0; per-app capture is 0.4.0) · **Crates** cm-audio, cm-capture · **Depends on** REC-1
+**Priority** P1 · **Status** In progress (macOS built and recorded on hardware; Windows process loopback ran on the lab laptop in 0.2.8; Linux records the monitor of the default output through PipeWire, run in 0.3.0; one app's sound (AC4 to AC8) built in 0.4.0 with tests on fakes, not yet run on hardware) · **Crates** cm-audio, cm-capture · **Depends on** REC-1
 
 **User story** — As a teacher, I want the sound of videos I play during the lesson recorded too, so that students hear what I hear.
 
@@ -52,12 +52,17 @@
 - **AC1** Given system audio on and a test tone playing, then `system.wav` contains the tone aligned within NFR-3 to the video.
 - **AC2** Given CaptureMann plays its countdown sound, then it isn't in `system.wav`.
 - **AC3** Given the output device changes mid-recording (Windows), then capture follows the new default device within 2 s and the gap is marked.
+- **AC4** (0.4.0 N2) Given two apps playing sound and one of them chosen (Record sheet: the picker beside System audio; `start_recording { system_audio: { app } }`; CLI `--system-audio-app <APP>`), then `system.wav` holds the chosen app's sound only. macOS: ScreenCaptureKit's application filter on the app's bundle id. Windows: process loopback in include mode on the program's top process, so its child processes are included (Windows 10 build 19041 or later). Linux: the app's PipeWire output stream (`application.process.binary`, else `application.name`), never re-linked to another device when it ends. A browser is one app: every tab of it is recorded (Known limit).
+- **AC5** (0.4.0 N2) `list_devices` `system_audio` adds `app_filter`, `app_filter_reason` and `apps` (`id`, `name`, `playing`; playing ones first, then by name, CaptureMann itself left out). macOS lists the apps with a window on screen and cannot tell which play sound (`playing` null); Windows lists the apps with an audio session on the default output; Linux the apps with an output stream. The sheet's list starts with **All sounds**, marks playing apps, and is read again each time it opens. `capturemann devices` prints the list.
+- **AC6** (0.4.0 N2) Given the chosen app is not running at the start (Linux: has no output stream), then the start fails with `not_found` naming the app and nothing is recorded. Given it quits or goes quiet during the recording, then the recording goes on and the quiet stretch is an `idle` gap; on Linux a new stream of the same app is followed within about 2 s.
+- **AC7** (0.4.0 N2) Given a system that cannot record one app (Windows before build 19041, Linux without PipeWire), then the sheet's list shows All sounds and the reason, and `system_audio: { app }` fails with `not_implemented`; all sounds are recorded only when the user chooses them.
+- **AC8** (0.4.0 N2) The confirmation dialog names the app ("the sound of \"<app>\" only"; details `On: only the app "<app>"`) and `manifest.settings.system_audio_app` keeps it; a recording of all sounds stores nothing new.
 
-**Edge cases and errors** — macOS 12 or older → option hidden. DRM-protected audio may be silent by OS design.
+**Edge cases and errors** — macOS 12 or older → option hidden. DRM-protected audio may be silent by OS design. One app on macOS needs Screen Recording access like all sounds; without it the app list is empty.
 
-**Agent interface** — `start_recording { system_audio: true }`.
+**Agent interface** — `start_recording { system_audio: true }` (all sounds) or `{ system_audio: { app: "<id from list_devices system_audio.apps>" } }`; CLI `record start --system-audio` or `--system-audio-app <APP>`.
 
-**Out of scope** — Per-app audio capture (P2).
+**Out of scope** — Several chosen apps at once; leaving one app out while recording the rest (besides CaptureMann itself); one tab of a browser.
 
 **Test notes** — Tone test both OSes; device-switch manual test on Windows. `tests/manual/AUD-1.md` step 7.
 

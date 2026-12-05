@@ -26,10 +26,28 @@ pub struct PwNode {
     pub channels: u16,
 }
 
+/// An app's output stream (`Stream/Output/Audio`): what "record one app" links to (0.4.0 N2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PwStream {
+    pub id: u64,
+    /// `object.serial`: what `target.object` takes for a stream (ids are reused, serials not).
+    pub serial: Option<u64>,
+    /// `application.process.binary`, else `application.name`: the app id the picker shows.
+    pub app_id: String,
+    /// `application.name`, else the id.
+    pub app_name: String,
+    /// `application.process.id`.
+    pub pid: Option<u32>,
+    /// The node is running (sound flows), not idle or suspended.
+    pub running: bool,
+}
+
 /// The audio part of the registry.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Registry {
     pub nodes: Vec<PwNode>,
+    /// Apps' output streams.
+    pub streams: Vec<PwStream>,
     /// `node.name` of `default.audio.source` in the `default` metadata.
     pub default_source: Option<String>,
     /// `node.name` of `default.audio.sink`.
@@ -68,6 +86,12 @@ pub fn parse_pw_dump(json: &str) -> Result<Registry, String> {
                 .get("media.class")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
+            if class == "Stream/Output/Audio" {
+                if let Some(s) = parse_stream(o, props) {
+                    reg.streams.push(s);
+                }
+                continue;
+            }
             if !class.starts_with("Audio/") {
                 continue;
             }
@@ -113,6 +137,60 @@ pub fn parse_pw_dump(json: &str) -> Result<Registry, String> {
         }
     }
     Ok(reg)
+}
+
+/// A text or number property (`pw-dump` writes some numbers as strings).
+fn num_prop(props: &Value, key: &str) -> Option<u64> {
+    match props.get(key)? {
+        Value::Number(n) => n.as_u64(),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+fn parse_stream(o: &Value, props: &Value) -> Option<PwStream> {
+    let text = |k: &str| {
+        props
+            .get(k)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    };
+    let name = text("application.name");
+    let app_id = text("application.process.binary").or_else(|| name.clone())?;
+    Some(PwStream {
+        id: o.get("id").and_then(Value::as_u64).unwrap_or(0),
+        serial: num_prop(props, "object.serial"),
+        app_name: name.unwrap_or_else(|| app_id.clone()),
+        app_id,
+        pid: num_prop(props, "application.process.id").and_then(|p| u32::try_from(p).ok()),
+        running: o.pointer("/info/state").and_then(Value::as_str) == Some("running"),
+    })
+}
+
+impl Registry {
+    /// The apps with an output stream (one entry per stream; [`crate::app_audio::sort_apps`]
+    /// merges them), leaving out the process `own_pid`.
+    pub fn audio_apps(&self, own_pid: u32) -> Vec<crate::app_audio::AudioApp> {
+        self.streams
+            .iter()
+            .filter(|s| s.pid != Some(own_pid))
+            .map(|s| crate::app_audio::AudioApp {
+                id: s.app_id.clone(),
+                name: s.app_name.clone(),
+                playing: Some(s.running),
+            })
+            .collect()
+    }
+
+    /// The stream of app `id` to record: a running one first, then the newest (highest id).
+    pub fn app_stream(&self, id: &str) -> Option<&PwStream> {
+        self.streams
+            .iter()
+            .filter(|s| s.app_id == id)
+            .max_by_key(|s| (s.running, s.id))
+    }
 }
 
 /// Parses `pw-metadata -n default 0 <key>` output: a line like
@@ -170,8 +248,38 @@ mod tests {
       {"id":51,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Sink","node.name":"alsa_output.analog-stereo","node.description":"Built-in Audio Analog Stereo","audio.channels":2}}},
       {"id":52,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.pci.analog-stereo","node.description":"Built-in Audio Analog Stereo","audio.channels":2}}},
       {"id":70,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-headset","node.nick":"USB Headset","audio.channels":1}}},
-      {"id":71,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Stream/Output/Audio","node.name":"firefox"}}}
+      {"id":71,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Stream/Output/Audio","node.name":"firefox"}}},
+      {"id":80,"type":"PipeWire:Interface:Node","info":{"state":"running","props":{"media.class":"Stream/Output/Audio","node.name":"Firefox","object.serial":512,"application.name":"Firefox","application.process.binary":"firefox","application.process.id":"4242"}}},
+      {"id":81,"type":"PipeWire:Interface:Node","info":{"state":"idle","props":{"media.class":"Stream/Output/Audio","node.name":"Firefox","object.serial":530,"application.name":"Firefox","application.process.binary":"firefox","application.process.id":4242}}},
+      {"id":82,"type":"PipeWire:Interface:Node","info":{"state":"idle","props":{"media.class":"Stream/Output/Audio","node.name":"zoom","object.serial":540,"application.name":"ZOOM VoiceEngine","application.process.binary":"zoom","application.process.id":5000}}},
+      {"id":83,"type":"PipeWire:Interface:Node","info":{"state":"running","props":{"media.class":"Stream/Output/Audio","node.name":"chime","object.serial":541,"application.name":"pw-play","application.process.id":77}}}
     ]"#;
+
+    /// 0.4.0 N2: apps' output streams become the app list; a stream without a name is skipped;
+    /// the stream to record is a running one of the app; our own process is left out.
+    #[test]
+    fn output_streams_become_the_app_list() {
+        let r = parse_pw_dump(DUMP).unwrap();
+        assert_eq!(r.streams.len(), 4, "the nameless stream 71 is skipped");
+        let apps = crate::app_audio::sort_apps(r.audio_apps(77));
+        let got: Vec<(&str, &str, Option<bool>)> = apps
+            .iter()
+            .map(|a| (a.id.as_str(), a.name.as_str(), a.playing))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("firefox", "Firefox", Some(true)),
+                ("zoom", "ZOOM VoiceEngine", Some(false))
+            ]
+        );
+        let s = r.app_stream("firefox").unwrap();
+        assert_eq!((s.id, s.serial, s.pid), (80, Some(512), Some(4242)));
+        assert_eq!(r.app_stream("zoom").unwrap().serial, Some(540));
+        assert!(r.app_stream("vlc").is_none());
+        // Streams are not microphones or outputs.
+        assert_eq!(r.sources().count(), 2);
+    }
 
     #[test]
     fn microphones_sinks_and_defaults_come_from_the_dump() {

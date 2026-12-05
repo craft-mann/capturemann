@@ -12680,3 +12680,27 @@ msgstr "Khôi phục đoạn âm thanh đã xoá"
 #, fuzzy
 msgid "Chapters were not written: the FFmpeg in use cannot write them. Install a current FFmpeg to export chapters."
 msgstr "Chưa ghi được các chương: FFmpeg đang dùng không ghi được chúng. Hãy cài một bản FFmpeg mới để xuất các chương."
+
+#, fuzzy
+msgid "All sounds"
+msgstr "Mọi âm thanh"
+
+#, fuzzy
+msgid "System audio from: {name}"
+msgstr "Âm thanh hệ thống từ: {name}"
+
+#, fuzzy
+msgid "System audio from"
+msgstr "Âm thanh hệ thống từ"
+
+#, fuzzy
+msgid "Playing"
+msgstr "Đang phát"
+
+#, fuzzy
+msgid "No app is playing sound now."
+msgstr "Hiện không có ứng dụng nào đang phát âm thanh."
+
+#, fuzzy
+msgid "This computer can record all sounds only."
+msgstr "Máy này chỉ ghi được mọi âm thanh cùng lúc."

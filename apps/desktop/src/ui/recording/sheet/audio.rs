@@ -446,6 +446,9 @@ impl StartSheet {
             .child(icon("chevron-down", 11., t.mist))
             .on_click(cx.listener(|this, _, _, cx| {
                 this.audio.picker_open = !this.audio.picker_open;
+                if this.audio.picker_open {
+                    this.audio.app_picker_open = false;
+                }
                 cx.notify();
             }))
     }
@@ -503,6 +506,162 @@ impl StartSheet {
                         cx.notify();
                     }))
             }))
+    }
+
+    /// The All sounds / one app picker beside "System audio" (0.4.0 N2).
+    fn app_picker_button(&self, t: &Theme, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        let name = self.audio.system_app_name();
+        div()
+            .id("system-app-picker")
+            .role(Role::Button)
+            .aria_label(SharedString::from(tr!(
+                "System audio from: {name}",
+                name = name.clone()
+            )))
+            .focusable()
+            .tab_stop(true)
+            .h(px(26.))
+            .max_w(px(260.))
+            .px(px(9.))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .rounded(px(7.))
+            .border_1()
+            .border_color(rgba_of(t.line))
+            .bg(rgba_of(t.field))
+            .text_size(px(type_scale::CAPTION))
+            .text_color(rgba_of(t.text_2))
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+            .focus_visible(move |s| s.border_color(focus))
+            .child(ellipsis_text(name))
+            .child(icon("chevron-down", 11., t.mist))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.audio.app_picker_open = !this.audio.app_picker_open;
+                if this.audio.app_picker_open {
+                    this.audio.picker_open = false;
+                    // The apps playing sound change all the time: read them again.
+                    this.load_devices(cx);
+                }
+                cx.notify();
+            }))
+    }
+
+    /// One option row of a picker list (the microphone list's look).
+    fn option_row(
+        t: &Theme,
+        id: SharedString,
+        label: String,
+        tag: Option<String>,
+        on: bool,
+    ) -> gpui::Stateful<gpui::Div> {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        div()
+            .id(id)
+            .role(Role::ListBoxOption)
+            .aria_label(SharedString::from(match &tag {
+                Some(tag) => format!("{label}, {tag}"),
+                None => label.clone(),
+            }))
+            .aria_toggled(if on {
+                gpui::Toggled::True
+            } else {
+                gpui::Toggled::False
+            })
+            .focusable()
+            .tab_stop(true)
+            .h(px(30.))
+            .px(px(10.))
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .rounded(px(7.))
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .when(on, |x| x.bg(rgba_of(t.segment_selected())))
+            .when(!on, |x| x.hover(move |s| s.bg(hover)))
+            .focus_visible(move |s| s.border_color(focus))
+            .cursor_pointer()
+            .text_size(px(13.))
+            .text_color(rgba_of(if on { t.text } else { t.text_2 }))
+            .child(
+                div()
+                    .size(px(14.))
+                    .flex_none()
+                    .children(on.then(|| icon("check", 14., t.text))),
+            )
+            .child(div().flex_1().min_w(px(0.)).child(ellipsis_text(label)))
+            .children(tag.map(|tag| {
+                div()
+                    .flex_none()
+                    .text_size(px(type_scale::CAPTION))
+                    .text_color(rgba_of(t.mist))
+                    .child(SharedString::from(tag))
+            }))
+    }
+
+    fn app_picker_list(&self, t: &Theme, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
+        let chosen = self.audio.system_app.clone();
+        let note = self.audio.app_filter_note();
+        let apps = if note.is_some() {
+            Vec::new()
+        } else {
+            self.audio.devices.audio_apps.clone()
+        };
+        let empty = note.is_none() && apps.is_empty();
+        div()
+            .id("system-app-list")
+            .role(Role::ListBox)
+            .aria_label(tr!("System audio from"))
+            .flex()
+            .flex_col()
+            .gap(px(2.))
+            .child(
+                Self::option_row(
+                    t,
+                    "system-app-all".into(),
+                    tr!("All sounds"),
+                    None,
+                    chosen.is_none(),
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.audio.system_app = None;
+                    this.audio.app_picker_open = false;
+                    cx.notify();
+                })),
+            )
+            .children(apps.into_iter().map(|a| {
+                let id = a.id.clone();
+                let tag = (a.playing == Some(true)).then(|| tr!("Playing"));
+                Self::option_row(
+                    t,
+                    SharedString::from(format!("system-app-{}", a.id)),
+                    a.name.clone(),
+                    tag,
+                    chosen.as_deref() == Some(a.id.as_str()),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.audio.system_app = Some(id.clone());
+                    this.audio.system_audio = true;
+                    this.audio.app_picker_open = false;
+                    cx.notify();
+                }))
+            }))
+            .children(
+                note.or_else(|| empty.then(|| tr!("No app is playing sound now.")))
+                    .map(|text| {
+                        div()
+                            .h(px(30.))
+                            .px(px(10.))
+                            .flex()
+                            .items_center()
+                            .text_size(px(type_scale::CAPTION))
+                            .text_color(rgba_of(t.mist))
+                            .child(ellipsis_text(text))
+                    }),
+            )
     }
 
     fn note_line(&self, t: &Theme, note: &Note, pane: &'static str) -> gpui::Div {
@@ -772,9 +931,16 @@ impl StartSheet {
             .gap(px(2.))
             .child(
                 div()
-                    .text_size(px(type_scale::UI))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(tr!("System audio")),
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .child(
+                        div()
+                            .text_size(px(type_scale::UI))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(tr!("System audio")),
+                    )
+                    .children(sys_supported.then(|| self.app_picker_button(&t, cx))),
             )
             .child(
                 div()
@@ -782,6 +948,7 @@ impl StartSheet {
                     .text_color(rgba_of(t.mist))
                     .child(AudioSheetModel::system_hint(platform)),
             )
+            .children((m.app_picker_open && sys_supported).then(|| self.app_picker_list(&t, cx)))
             .children(
                 m.system_note()
                     .map(|n| self.note_line(&t, &n, "Privacy_ScreenCapture")),

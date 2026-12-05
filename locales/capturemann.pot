@@ -393,6 +393,9 @@ msgstr ""
 msgid "All set. Every permission is granted."
 msgstr ""
 
+msgid "All sounds"
+msgstr ""
+
 msgid "All windows"
 msgstr ""
 
@@ -3574,6 +3577,9 @@ msgstr ""
 msgid "No answer within {wait}"
 msgstr ""
 
+msgid "No app is playing sound now."
+msgstr ""
+
 msgid "No audio recordings yet"
 msgstr ""
 
@@ -4313,6 +4319,9 @@ msgid "Playback speed of the selection"
 msgstr ""
 
 msgid "Player"
+msgstr ""
+
+msgid "Playing"
 msgstr ""
 
 msgid "Playlist"
@@ -5888,6 +5897,12 @@ msgstr ""
 msgid "System audio comes with Screen Recording, and CaptureMann isn’t allowed to use it yet."
 msgstr ""
 
+msgid "System audio from"
+msgstr ""
+
+msgid "System audio from: {name}"
+msgstr ""
+
 msgid "System audio is not available on this computer"
 msgstr ""
 
@@ -6658,6 +6673,9 @@ msgid "This cannot be undone"
 msgstr ""
 
 msgid "This caption is empty"
+msgstr ""
+
+msgid "This computer can record all sounds only."
 msgstr ""
 
 msgid "This computer has no H.264 video encoder, so MP4 files use VP9 video. Browsers play them; some older players and editors may not."

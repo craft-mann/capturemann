@@ -161,6 +161,7 @@ impl RecordingEngine {
             camera: None,
             mic: None,
             system_audio: false,
+            system_audio_app: None,
             cursor: Some(false),
             cursor_separate: None,
             max_duration_s: None,

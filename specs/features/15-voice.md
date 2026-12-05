@@ -62,7 +62,7 @@ VOC-1 and VOC-2 ship in release 0.2.0 (Oct 27, 2026: built and tested with fakes
 
 **As built (Oct 27, 2026, "How many people?" per recording; tested with fakes, the app not launched)** — `start_recording` takes `people` (1 to 8, audio mode only); it is saved in `manifest.settings` beside `preset` (the manifest `settings` object is free-form, so no schema version or index migration is needed; older recordings simply have none). The Record sheet sends its answer (2, 3, 4, and 5 for "5+"; "Not sure" and a voice note send nothing), and the shortcut and launcher start without one. The Speakers tab's "How many people?" starts on the stored value (5 to 8 show as 5+), then on the preset's guess, until the user picks. The Record sheet's "After you stop" row shows the speaker step as part of the default plan.
 
-**Out of scope** — Capturing one app's audio only (P2, ScreenCaptureKit per-app filter), phone or Bluetooth hands-free call capture, meeting bots that join calls, calendar integration and automatic meeting detection (P2), compact masters (FLAC/AAC) instead of WAV (decided Oct 26, 2026: masters stay WAV; compacting is P2).
+**Out of scope** — Phone or Bluetooth hands-free call capture, meeting bots that join calls, calendar integration and automatic meeting detection (P2), compact masters (FLAC/AAC) instead of WAV (decided Oct 26, 2026: masters stay WAV; compacting is P2).
 
 **Test notes** — Integration tests with scripted audio devices (no screen track, manifest kind, markers through pauses); kill -9 recovery test; 3-hour soak on hardware (`verification/` report); manual script `tests/manual/VOC-1.md` (permissions, consent notice, HUD, lid-open hint).
 

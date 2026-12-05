@@ -226,6 +226,9 @@ pub struct StartParams {
     pub camera: Option<CameraParams>,
     pub mic: Option<MicParams>,
     pub system_audio: bool,
+    /// One app instead of all sounds (`system_audio: { app }`, 0.4.0 N2); only with
+    /// `system_audio` on.
+    pub system_audio_app: Option<String>,
     pub cursor: Option<bool>,
     /// EDT-4: leave the pointer out of the screen picture so the editor can restyle it.
     pub cursor_separate: Option<bool>,
@@ -252,6 +255,8 @@ pub struct ResolvedStart {
     /// `denoise` is always `Some` here.
     pub mic: Option<MicParams>,
     pub system_audio: bool,
+    /// The app whose sound is recorded instead of all sounds (0.4.0 N2).
+    pub system_audio_app: Option<String>,
     pub cursor: bool,
     /// The pointer is not in the screen picture (needs the cursor telemetry): "Record cursor
     /// separately" (EDT-4).
@@ -322,12 +327,29 @@ impl ResolvedStart {
         }
     }
 
+    /// What the system-audio track records: all sounds or the chosen app (0.4.0 N2).
+    pub fn system_audio_scope(&self) -> cm_audio::SystemAudioScope {
+        match &self.system_audio_app {
+            Some(id) => cm_audio::SystemAudioScope::App { id: id.clone() },
+            None => cm_audio::SystemAudioScope::All,
+        }
+    }
+
     pub fn mic_denoise(&self) -> bool {
         self.mic.as_ref().and_then(|m| m.denoise).unwrap_or(true)
     }
 
-    /// What is stored in `manifest.settings` (and the lock): the request as used.
+    /// What is stored in `manifest.settings` (and the lock): the request as used. A one-app
+    /// recording adds `system_audio_app` (0.4.0 N2).
     pub fn settings_json(&self, requested_by: &str) -> Value {
+        let mut v = self.settings_json_base(requested_by);
+        if let (Some(app), Some(o)) = (&self.system_audio_app, v.as_object_mut()) {
+            o.insert("system_audio_app".into(), json!(app));
+        }
+        v
+    }
+
+    fn settings_json_base(&self, requested_by: &str) -> Value {
         if self.mode == RecordMode::Audio {
             return json!({
                 "mode": "audio",
@@ -354,6 +376,35 @@ impl ResolvedStart {
             "exclude": self.exclude,
             "requested_by": requested_by,
         })
+    }
+}
+
+/// `system_audio`: a boolean, or `{ "app": "<id>" }` for one app's sound (0.4.0 N2; `app` null
+/// or missing means all sounds). Returns (on, app).
+fn parse_system_audio(v: Option<&Value>, default: bool) -> Result<(bool, Option<String>), CmError> {
+    const WHAT: &str = "must be a boolean or an object { app }";
+    match v {
+        None | Some(Value::Null) => Ok((default, None)),
+        Some(Value::Bool(b)) => Ok((*b, None)),
+        Some(Value::Object(o)) => {
+            if let Some(k) = o.keys().find(|k| k.as_str() != "app") {
+                return Err(CmError::invalid_field(
+                    "system_audio",
+                    format!("unknown field `{k}`; {WHAT}"),
+                ));
+            }
+            match o.get("app") {
+                None | Some(Value::Null) => Ok((true, None)),
+                Some(Value::String(a)) if !a.trim().is_empty() => {
+                    Ok((true, Some(a.trim().to_string())))
+                }
+                Some(_) => Err(CmError::invalid_field(
+                    "system_audio.app",
+                    "must be an app id from list_devices (system_audio.apps[].id)",
+                )),
+            }
+        }
+        Some(_) => Err(CmError::invalid_field("system_audio", WHAT)),
     }
 }
 
@@ -788,8 +839,8 @@ impl StartParams {
         } else {
             parse_mic(f.obj.get("mic").unwrap_or(&Value::Null))?
         };
-        let system_audio = f.bool_or(
-            "system_audio",
+        let (system_audio, system_audio_app) = parse_system_audio(
+            f.obj.get("system_audio"),
             audio && preset.is_some_and(AudioPreset::wants_system_audio),
         )?;
         if audio && mic.is_none() && !system_audio {
@@ -809,6 +860,7 @@ impl StartParams {
             camera: parse_camera(f.obj.get("camera").unwrap_or(&Value::Null))?,
             mic,
             system_audio,
+            system_audio_app,
             cursor,
             cursor_separate,
             max_duration_s,
@@ -886,6 +938,7 @@ impl StartParams {
                 ..m
             }),
             system_audio: self.system_audio,
+            system_audio_app: self.system_audio_app.clone(),
             cursor: cursor && !audio,
             cursor_separate: cursor_separate && !audio,
             max_duration_s: if audio {
@@ -984,6 +1037,47 @@ mod tests {
         let v = json!({"cameras": [{"id": "c1"}, {"name": "no id"}], "mics": [{"id": "m1"}]});
         assert_eq!(listed_device_ids(&v), (ids(&["c1"]), ids(&["m1"])));
         assert_eq!(listed_device_ids(&json!({})), (vec![], vec![]));
+    }
+
+    /// AUD-2.AC4 (0.4.0 N2): `system_audio` takes a boolean or `{ app }`; the app is kept in
+    /// the resolved request and in `manifest.settings`; a wrong shape is `invalid_input`.
+    #[test]
+    fn system_audio_takes_one_app() {
+        let parse = |sa: Value| {
+            StartParams::parse(&rest(
+                json!({"mode": "audio", "mic": false, "system_audio": sa}),
+            ))
+        };
+        let p = parse(json!({"app": "com.google.Chrome"})).unwrap();
+        assert!(p.system_audio);
+        let r = p.resolve(&Map::new());
+        assert_eq!(r.system_audio_app.as_deref(), Some("com.google.Chrome"));
+        assert_eq!(
+            r.system_audio_scope(),
+            cm_audio::SystemAudioScope::App {
+                id: "com.google.Chrome".into()
+            }
+        );
+        assert_eq!(
+            r.settings_json("user")["system_audio_app"],
+            "com.google.Chrome"
+        );
+        // `{ app: null }` and `true` are all sounds, and nothing extra is stored.
+        for all in [json!({"app": null}), json!({}), json!(true)] {
+            let r = parse(all).unwrap().resolve(&Map::new());
+            assert!(r.system_audio && r.system_audio_app.is_none());
+            assert_eq!(r.system_audio_scope(), cm_audio::SystemAudioScope::All);
+            assert!(r.settings_json("user").get("system_audio_app").is_none());
+        }
+        for bad in [
+            json!({"app": ""}),
+            json!({"app": 3}),
+            json!({"name": "x"}),
+            json!("x"),
+        ] {
+            let e = parse(bad.clone()).unwrap_err();
+            assert_eq!(e.code(), cm_core::ErrorCode::InvalidInput, "{bad}");
+        }
     }
 
     #[test]

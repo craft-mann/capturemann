@@ -94,7 +94,8 @@ pub trait LinuxEnv: Send + Sync + 'static {
         None
     }
     fn mic_factory(&self) -> AudioFactory;
-    fn system_audio_factory(&self) -> AudioFactory;
+    /// System audio: all sounds or one app (`scope`, 0.4.0 N2).
+    fn system_audio_factory(&self, scope: cm_audio::SystemAudioScope) -> AudioFactory;
     fn audio_devices(&self) -> AudioDevices;
     /// The cameras (`cm_camera::list_cameras`). The default is a machine without cameras, so
     /// scripted environments never touch a device.
@@ -184,8 +185,8 @@ impl LinuxEnv for RealLinuxEnv {
         cm_audio::default_mic_factory()
     }
 
-    fn system_audio_factory(&self) -> AudioFactory {
-        cm_audio::system_audio_factory(Vec::new())
+    fn system_audio_factory(&self, scope: cm_audio::SystemAudioScope) -> AudioFactory {
+        cm_audio::system_audio_factory(Vec::new(), scope)
     }
 
     fn audio_devices(&self) -> AudioDevices {
@@ -250,8 +251,11 @@ impl<E: LinuxEnv> LinuxSources<E> {
     fn system_track(&self, p: &ResolvedStart) -> Option<Box<dyn SessionTrack>> {
         p.system_audio.then(|| {
             Box::new(SystemAudioTrack::new(SystemAudioRecorder::with_factory(
-                SystemAudioConfig::default(),
-                self.env.system_audio_factory(),
+                SystemAudioConfig {
+                    scope: p.system_audio_scope(),
+                    ..SystemAudioConfig::default()
+                },
+                self.env.system_audio_factory(p.system_audio_scope()),
             ))) as Box<dyn SessionTrack>
         })
     }

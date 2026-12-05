@@ -3019,6 +3019,44 @@ async fn record_mic_mutes_and_unmutes() {
     cli(&r.rig, &["record", "stop"]).await;
 }
 
+/// AUD-2.AC4 (0.4.0 N2): `--system-audio-app` is `system_audio: { app }`, and the dialog names
+/// the app (the stored setting is checked in the daemon's params tests).
+#[tokio::test]
+async fn record_start_with_one_apps_sound() {
+    let r = recording::rec_rig(
+        cm_daemon::Decision::Approve,
+        cm_daemon::testing::FakeSources::new(),
+    );
+    let o = cli(
+        &r.rig,
+        &[
+            "--json",
+            "record",
+            "start",
+            "--audio",
+            "--mic",
+            "off",
+            "--countdown",
+            "0",
+            "--system-audio-app",
+            "com.example.Player",
+        ],
+    )
+    .await;
+    assert_eq!(o.code, 0, "{}", o.err);
+    let shown = r.confirmer.shown();
+    assert_eq!(shown.len(), 1);
+    assert!(
+        shown[0]
+            .summary
+            .contains("the sound of \"com.example.Player\" only"),
+        "{}",
+        shown[0].summary
+    );
+    let stopped = cli(&r.rig, &["--json", "record", "stop"]).await;
+    assert_eq!(stopped.code, 0, "{}", stopped.err);
+}
+
 /// VOC-1: `record start --audio` is `start_recording { mode: "audio" }`: no target lookup, the
 /// dialog says "Record audio", the screen options are refused by the parser, and the library
 /// lists the result under `library list --kind audio`.

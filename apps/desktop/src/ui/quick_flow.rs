@@ -207,6 +207,7 @@ fn audio(app: &Entity<AppModel>, a: AudioRun, cx: &mut App) {
         defaults.mic_device.as_deref(),
         a.system_audio,
         None,
+        None,
     );
     if !a.mic && !a.system_audio {
         // Nothing was left on: record the microphone, the one source every preset has.
