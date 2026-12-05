@@ -979,6 +979,13 @@ impl Daemon {
             .is_some_and(RecordingEngine::is_selftest_active)
     }
 
+    /// No recording or self-test in progress and no job running (queued jobs may wait): a
+    /// headless daemon whose program was replaced may leave now (0.4.0 E3).
+    pub fn idle(&self) -> bool {
+        !(self.recording_active() || self.selftest_active())
+            && self.job_queue().map_or(0, cm_jobs::JobQueue::running_count) == 0
+    }
+
     /// Whether a recording is in progress (any phase, countdown included).
     pub fn recording_active(&self) -> bool {
         self.inner

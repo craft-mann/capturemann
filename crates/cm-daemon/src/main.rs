@@ -248,7 +248,30 @@ async fn run() -> ExitCode {
         library.display()
     );
     let mut failed = false;
+    // 0.4.0 E3: a package upgrade or removal replaced this program: leave once idle, so the next
+    // client starts the new version (`capturemann` starts a daemon when none listens).
+    let replaced = {
+        let daemon = daemon.clone();
+        let stamp = cm_daemon::replaced::ExeStamp::current();
+        async move {
+            let Some(stamp) = stamp else {
+                return std::future::pending().await;
+            };
+            loop {
+                tokio::time::sleep(cm_daemon::replaced::CHECK_EVERY).await;
+                if stamp.changed() && daemon.idle() {
+                    return stamp;
+                }
+            }
+        }
+    };
     tokio::select! {
+        stamp = replaced => {
+            log::warn!(
+                "{} was replaced or removed (an upgrade or uninstall); leaving so the next start uses the new version",
+                stamp.path().display()
+            );
+        }
         r = server.run(daemon.clone()) => {
             if let Err(e) = r {
                 log::error!("server stopped: {e}");

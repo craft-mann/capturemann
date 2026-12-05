@@ -83,4 +83,13 @@ if [ -x "$here/check-runtime.sh" ] && ! "$here/check-runtime.sh" "$lib" >/tmp/cm
   echo "(packaging/linux/README.md, \"What the user needs\", has the full list.)"
 fi
 rm -f /tmp/cm-runtime-check.$$
+# 0.4.0 E3: a program still running the previous version is named, never stopped (it may be recording).
+running=""
+for p in /proc/[0-9]*; do
+  exe="$(readlink "$p/exe" 2>/dev/null)" || continue
+  case "$exe" in "$lib"/cm-*) running="$running $(basename "${exe%% (deleted)}")" ;; esac
+done
+if [ -n "$running" ]; then
+  echo "Note: CaptureMann is still running the previous version ($(echo $running | tr ' ' '\n' | sort -u | tr '\n' ' ' | sed 's/ $//')). A background cm-daemon stops by itself within a minute once it is idle; quit and reopen the app to use this version."
+fi
 echo "Start it from your application menu (CaptureMann) or run: $bin/cm-desktop"

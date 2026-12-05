@@ -7,7 +7,7 @@ Plan: `release-0.4.0-plan.md` (scope confirmed Dec 5). QA: `release-0.4.0-qa-pla
 | CI: Windows flake in `cg_a_stalled_text_reader_does_not_stop_the_steps` | Others | Fixed Dec 5: the wait for 12 steps was 2 s; a loaded runner had 8; now a 20 s bound | `8e027b46` |
 | E1 Clear voice keeps a plain export | Changed | Built with tests (VOC-2.AC30): the cleaned file is `<title> - audio-clear.<ext>` and its manifest entry has its own preset (`audio-<tracks>-clear`); FFmpeg test keeps both files | |
 | E2 Chapters dropped are said | Changed | Built with tests (VOC-2.AC31): `chapters`, `chapters_dropped` and `note` in the answer, the CLI prints the note, the app's toast is a warning; FFmpeg test with a wrapper that hides `ffmetadata`; vi draft in `release-0.4.0-vi-review.md` | |
-| E3 Linux upgrade and the running daemon | Changed | Not started | |
+| E3 Linux upgrade and the running daemon | Changed | Built with tests (AGT-1.AC7): a headless `cm-daemon` leaves by itself within ~30 s once idle when its program file was replaced or removed (`cm-daemon/src/replaced.rs`); the `.deb` scripts and `install.sh` name a still-running old program and never stop it (it may be recording). Not yet run on the ThinkPad (`.deb` upgrade over 0.3.9 with a running daemon: QA pass 6) | |
 | E4 Avatar tooltip | Changed | Not started | |
 | E5 Windows packaging status lines | Changed | Done: the "not run on Windows yet" lines in `packaging/ffmpeg/build-windows.sh` (the file the plan meant; not `packaging/windows/`), its README, `packaging/sherpa/{README.md,fetch-windows.ps1}`, `packaging/windows/{installer.nsi,build-windows.ps1,README.md}` now say what runs where | |
 | E6 Audio-gate speed margins on a quiet machine | Changed | Not started (needs a free machine) | |

@@ -76,6 +76,7 @@ pub mod read_tools;
 pub mod recording;
 mod recovery;
 mod remote_delete;
+pub mod replaced;
 pub mod rpc;
 pub mod storage_cloud;
 pub mod storage_ops;

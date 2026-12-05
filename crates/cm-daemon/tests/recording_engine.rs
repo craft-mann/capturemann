@@ -251,6 +251,8 @@ async fn rec1_start_status_stop_with_every_sensor() {
     assert_eq!(ind["started_by"]["kind"], "user");
     assert_eq!(ind["mic"], true);
     assert!(r.daemon.recording_active());
+    // 0.4.0 E3: a daemon whose program was replaced never leaves during a recording.
+    assert!(!r.daemon.idle());
 
     let st = user(&r.daemon, "get_recording_status", json!({}))
         .await

@@ -13,7 +13,8 @@
 #                                                     real path, so all of it stays under one prefix)
 #   /usr/bin/{cm-desktop,cm-overlay,capturemann,cm-mcp} -> symlinks into /opt/capturemann/lib/capturemann
 #   /usr/share/applications/dev.capturemann.app.desktop, /usr/share/icons/hicolor/..., /usr/share/doc/capturemann/
-# The only maintainer scripts refresh the desktop-entry and icon caches (postinst, postrm); nothing is
+# The only maintainer scripts refresh the desktop-entry and icon caches (postinst, postrm) and name a
+# CaptureMann program still running the previous version (never stopped: it may be recording); nothing is
 # created outside the package (the user's library and settings are never touched, also not by purge).
 #
 # Depends: is the list verified on a clean ubuntu:24.04 container (packaging/linux/README.md, "What the user
@@ -225,6 +226,16 @@ case "$1" in
     if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
     if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d /usr/share/icons/hicolor ]; then
       gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+    fi
+    # 0.4.0 E3: a CaptureMann program still running from before the upgrade or removal is named, never
+    # stopped (it may be recording). A headless cm-daemon leaves by itself once idle.
+    running=""
+    for p in /proc/[0-9]*; do
+      exe="$(readlink "$p/exe" 2>/dev/null)" || continue
+      case "$exe" in /opt/capturemann/lib/capturemann/cm-*) running="$running $(basename "${exe%% (deleted)}")" ;; esac
+    done
+    if [ -n "$running" ]; then
+      echo "Note: CaptureMann is still running the previous version ($(echo $running | tr ' ' '\n' | sort -u | tr '\n' ' ' | sed 's/ $//')). A background cm-daemon stops by itself within a minute once it is idle; quit and reopen the app to use this version."
     fi
     ;;
 esac
