@@ -21,7 +21,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - The panel never blocks or degrades the recording: when the machine is behind, live pieces are dropped, not queued.
 - Off by default. On a laptop on battery the panel says so and offers to wait until Stop.
 - Measured targets (from VOC-3): text within 3 s of speech; under 30 % of one core on the M4 Pro with base. The ThinkPad numbers are reported, not promised, and include the share of live pieces dropped over a 20 minute recording (live reading competes for the CPU with the recording, and the 0.3.8 A5 Stop-to-ready time on the ThinkPad was over an hour).
-- Agent: `get_live_transcript { recording_id, since? }` and `capturemann ai transcript live <id> [--since]`.
+- Agent: `get_live_transcript { recording_id, since? }` and `capturemann ai transcript <ID> --live [--since <s>]`: a flag on the command of `get_transcript`, as `--words` is (a read goes under its area's command and variants are flags; a `live` subcommand would clash with the recording id). The CLI and MCP reference pages and VOC-3's agent-interface line name it.
 - Not part of this item: a finished transcript within 30 s after Stop (still not met on any system; the live text is the 0.4.0 answer for audio, the number is reported again).
 
 ### N2. Record one app's audio (C2)
@@ -114,7 +114,6 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - The E8 rule: the local speaker not worse (the Dec 3 decision for 0.3.9), or a loss under 2 points.
 - N3 on macOS 13 to 14.1, where the system does not say which app uses the microphone: no notice there, or a notice that names no app.
 - Preview: N1 and N3 only, or N2 and N4 as well.
-- The CLI name of the live transcript: `capturemann ai transcript live`, or one that matches `get_live_transcript`.
 - Consent for real recordings in QA (live transcript, one-app audio, meeting notice with a real call) and for the call played through speakers (E8).
 - A target date for the Vietnamese model (N6), so the slot is planned or moved.
 - Listening to Clear voice and the limiter, and the by-eye checks above.
