@@ -1,0 +1,115 @@
+# Release 0.4.0: meetings and live transcripts (plan)
+
+Status: **draft for review, Dec 5, 2026.** Written after 0.3.9 was released and checked (tag `v0.3.9`, cask and APT updated, install-over-0.3.8 tests stored for Windows and Linux x86_64). Sources: `specs/plans/audio-roadmap-0.3.8-0.4.0.md` section 5, the Known limits and Not run lists of `docs/development/release-0.3.9-github-text.md`, and the findings of the 0.3.9 release days. Board `release-0.4.0-status.md` is written at kick-off. Release text draft: `docs/development/release-0.4.0-github-text.md`, written as the work lands.
+
+The release text is written from this plan in the order **New, Changed (enhancements), Fixed, Known limits**, so the plan uses the same headings.
+
+**Test machines.** An Apple M4 Pro MacBook, one Intel ThinkPad (UHD 620; Windows 11 and Ubuntu 24.04) and the aarch64 VM. No NVIDIA or AMD machine, no Intel Mac.
+
+**Ship rule (as in 0.3.9).** A feature that changes what the transcript or the recording contains ships only when its measured numbers are better than the 0.3.9 baseline on the audio gate (`cm-regress --tier audio`); otherwise it is held back and named in the release text with the number. A spike ends in a written go or no-go with numbers, and only a "go" turns into work.
+
+**Wording rule.** Never write "verified" without a stored report in `verification/`.
+
+**Scope rule.** 0.4.0 is the meetings release: what happens during and around a call. Every new feature is off by default, and the live transcript and the meeting notice are marked **Preview** through the feature registry. Items that need hardware we do not have (NVIDIA, AMD, Intel Mac) stay out.
+
+## New
+
+### N1. Live transcript while recording (VOC-3, Preview)
+- An expandable panel on the audio HUD shows the last few lines while recording; a click on a line adds a marker there; a "Live" pill shows that it is on.
+- Live text uses a small model (base or small). The final transcript after Stop uses the model the user chose and replaces the live text.
+- The panel never blocks or degrades the recording: when the machine is behind, live pieces are dropped, not queued.
+- Off by default. On a laptop on battery the panel says so and offers to wait until Stop.
+- Measured targets (from VOC-3): text within 3 s of speech; under 30 % of one core on the M4 Pro with base. The ThinkPad numbers are reported, not promised.
+- Agent: `get_live_transcript { recording_id, since? }` and `capturemann ai transcript live <id> [--since]`.
+- Not part of this item: a finished transcript within 30 s after Stop (still not met on any system; the live text is the 0.4.0 answer for audio, the number is reported again).
+
+### N2. Record one app's audio (C2)
+- In the Record sheet, under System audio: **All sounds** or a chosen app (the list of apps playing sound now).
+- Windows: process loopback in include mode (the code has exclude mode today). macOS: ScreenCaptureKit application filter. Linux: PipeWire output node of the application.
+- Agent: `start_recording { system_audio: { app } }` and `--system-audio-app` on the CLI; the VOC-1 scope note that excludes this is changed.
+- A system where the app cannot be filtered says so in the sheet and records all sounds only when the user chooses it.
+
+### N3. Notice when a meeting starts (C3, Preview)
+- One quiet notification, "Meeting detected in Zoom. Record audio?", with **Record** and **Not now**, and a per-app **Never ask**. The detected app is preselected as the audio source of N2.
+- Notices: the microphone becomes active in Zoom, Teams, Meet in a browser, Slack huddles or Webex. macOS: microphone-in-use APIs. Windows: the audio session list. Linux: PipeWire stream events.
+- Never records without a click. Off by default; the consent line of VOC-1 is shown as before. No telemetry and no network.
+- Needs N2 to be useful; if N2 slips on a system, N3 is held on that system.
+
+### N4. Remembered voices (C4)
+- After renaming "Speaker 2" to "Lan", the app offers "Remember Lan's voice". Later recordings label a matching speaker "Lan?" for the user to confirm.
+- Voice prints are biometric data: opt-in per person; stored only on this computer, in the library database; listed and deletable in Settings; never exported, uploaded or given to agents (tools return names, not prints).
+- A wrong name is worse than "Speaker 2": the match threshold is set on the audio gate speaker sets, and the rule is to keep "Speaker 2" when unsure. A threshold tuned on one recording is not accepted; one set stays unseen until the final measurement.
+
+### N5. Ask your recordings (C5)
+- Questions across the library, answered by the built-in text model with links to the moments: "What did we decide about pricing last month?"
+- Retrieval over transcript chunks (the existing transcript search, LIB-1, plus a small local embedding model whose licence is checked first). Every answer carries citations that are checked against the transcript the same way AI-9 checks report citations; "Not found in your recordings" when nothing matches.
+- Agent: `ask_library { question, kinds?, since? }` and `capturemann ai ask`. Needs the text model downloaded; says so when it is not.
+
+### N6. A slot for the CraftMann Vietnamese meeting model (C6)
+- When the fine-tuned model is published: a catalogue entry with checksum and licence, a per-recording choice of model, and Vietnamese code-switching (language detection limited to `vi` and `en`, glossary prompt kept for English terms).
+- It becomes the default for Vietnamese only when the audio gate shows a lower word error than Turbo on the far-field set and on the maintainer's private reference.
+- If the model is not published by the first candidate, N6 moves to 0.4.x and nothing else waits for it.
+
+### N7. GPU transcription on Windows and Linux (spike)
+- Moved from 0.3.9: a Vulkan path for whisper.cpp. We have no NVIDIA or AMD machine, and the Intel UHD 620 could not reach the goal.
+- Spike only, time-boxed, ending in a written go or no-go: does the Vulkan build run and give the same words on the Intel graphics and on the aarch64 VM's software path, and is any machine available to measure a real GPU? If no machine, it is a no-go and stays a Known limit. No feature without a measurement.
+
+## Changed (enhancements)
+
+- **E1. Clear voice never overwrites a plain export.** An export with Clear voice on gets its own file name, so a plain export of the same recording in the same folder is kept.
+- **E2. Chapters dropped are said.** When chapters cannot be written because the FFmpeg in use has no `ffmetadata` demuxer, the Export audio sheet and the CLI/MCP answer say so instead of exporting without them.
+- **E3. Linux upgrade replaces the running daemon.** The `.deb` upgrade (and `install.sh` over an old install) stops a running `cm-daemon` or says in its last line that one is still running the old version. Found on Dec 5 in the 0.3.9 install test: after the upgrade the 0.3.8 daemon kept answering as 0.3.8, and after `purge` it kept running from the deleted folder.
+- **E4. The avatar has a tooltip** with the account name, in every language.
+- **E5. Windows packaging.** The header of `packaging/windows/build-windows.sh` ("NOT RUN ON WINDOWS YET") is corrected; the file's real status is written.
+- **E6. Audio-gate speed margins** measured again on a quiet machine (nothing else running) and narrowed; the report names the machine.
+- **E7. Music beds.** Measure the level-only rule against the Silero model on the audio set and record whether music beds still leak invented Vietnamese text (1,702 words per hour on the 0.3.9 probe). A fix ships only if it wins on the gate for English and Vietnamese; otherwise the number stays in Known limits.
+- **E8. Echo from speakers.** The 0.3.9 spike removed 97 % of repeated words but cost the local speaker 8 points in double talk. Try once more with the double-talk guard as the first test; ships only if the loss is under 2 points, otherwise stays a Known limit.
+
+## Fixed
+
+- **F1. Windows `rec.screen_cursor` after boot.** The first recording after a boot ran at 15.4 fps; the rerun passed. Find the cause (first-use encoder start-up or the machine) with a repeat on a freshly booted laptop; fix it if it is ours, or write the cause in the regression doc.
+- Fixes from the 0.4.0 QA passes (findings `Q-1`... of `release-0.4.0-qa-plan.md`) are added here as they are found; the Fixed section of the release text is written from them.
+- Anything the maintainer finds by hand on the first candidate is fixed or answered before the final tree.
+
+## Known limits carried over (stay in the release text unless an item above removes them)
+
+- Speaker finding can merge two voices or split one; no model or clustering change beat the current engine in 0.3.9.
+- No "Faster" transcript model (quantised Turbo is worse on Vietnamese).
+- Clear voice changes what a speech recogniser hears; it is for listening.
+- Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards (plus N1 and N3).
+- Windows files are not code-signed (SmartScreen will warn).
+- Winget has no accepted package yet.
+
+## Checks that 0.3.9 did not run (done in this release)
+
+- Whole-app QA by area and the soak (passes 5 and 7 of the 0.3.9 QA plan), including the 20 minute recording and `kill -9`.
+- By ear or by eye: chapters in a podcast app; Clear voice and the limiter on a very quiet recording; `.ics` in Reminders and Outlook; the to-do file in Thunderbird.
+- Replace-over-0.3.8 install on macOS (the DMG over the app), the Windows wizard and the app window after an upgrade on Windows and Linux (needs the desktop session, not ssh).
+- Windows 10, a second monitor, mixed DPI, Wayland (one pass on the ThinkPad), a 16 GB Mac for long recordings.
+
+## Release items
+
+- Version 0.4.0 in `Cargo.toml`, the README, the plugin file and the compare pages; CHANGELOG date at the end.
+- Spec rows for each new item (`specs/features/15-voice.md`, `specs/features/07-ai.md`, `specs/02-agent-interface.md` for the new tools), acceptance criteria with ids, tests with fakes, a manual script in `tests/manual/` where automation cannot decide, and strings in `locales/vi.po` as drafts listed for the native reader. The MCP tool count and the CLI and MCP reference pages in `docs/reference/` are regenerated.
+- **QA passes** in `release-0.4.0-qa-plan.md` (written at kick-off): features first on a candidate, whole-app and soak on the release candidate.
+- **Regression:** `cm-regress` on the final files of each system (Windows CI package, Linux x86_64 and aarch64, macOS DMGs), audio tier included, and the DMG's own app on macOS (screen, recording, desktop cases). An install-over-0.3.9 test on Windows and Linux with the public files, stored.
+- **Gate once** (fmt, clippy, tests, `cargo deny`, Trivy) on the final tree.
+- Files and process as 0.3.9 (`docs/development/release-day-0.3.9.md` pattern): 25 assets, `scripts/check-release-assets.sh`, minisign for Linux, DMGs built and notarized by the maintainer, Windows from the GitHub "Windows package" workflow, then Homebrew, APT and winget.
+
+## Needs from the maintainer
+
+- Scope: confirm N1 to N7 and E1 to E8, or strike items. N4 (voice prints) needs a clear yes because it stores biometric data.
+- Consent for real recordings in QA (live transcript, one-app audio, meeting notice with a real call) and for the call played through speakers (E8).
+- A target date for the Vietnamese model (N6), so the slot is planned or moved.
+- Listening to Clear voice and the limiter, and the by-eye checks above.
+- The Vietnamese native review of the new drafts before the build.
+
+## Order of work
+
+1. Small items with code and tests only: E1 to E5.
+2. Measurements that need free machines: E6, E7, F1, then the spikes N7 and E8 (each ends in a stored result or go or no-go).
+3. N2 (app audio), then N3 (needs it); N1 (live transcript) in parallel on the audio side.
+4. N4 and N5 once the speaker and search measurements are in; N6 when the model exists.
+5. First candidate: QA features pass; findings triaged and fixed.
+6. The maintainer tries the build by hand; every comment is fixed or answered.
+7. Final tree: gate once, release candidate, whole-app QA and soak, `cm-regress` on the final files, release text, tag, draft for the maintainer's review.
