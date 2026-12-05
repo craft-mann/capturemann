@@ -104,6 +104,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - Version 0.4.0 in `Cargo.toml`, the README, the plugin file and the compare pages; CHANGELOG date at the end.
 - Spec rows for each new item (`specs/features/15-voice.md`, `specs/features/07-ai.md`, `specs/02-agent-interface.md` for the new tools), acceptance criteria with ids, tests with fakes, a manual script in `tests/manual/` where automation cannot decide, and strings in `locales/vi.po` as drafts listed for the native reader. The MCP tool count and the CLI and MCP reference pages in `docs/reference/` are regenerated.
 - **QA passes** in `release-0.4.0-qa-plan.md` (written at kick-off): features first on a candidate, whole-app and soak on the release candidate.
+- **Real recordings in QA** (maintainer consent, Dec 5): the live transcript, one-app audio and the meeting notice are tested with real microphone and system-audio recordings, including a real call, and E8 with a call played through speakers. Runs are kept short and one at a time, and the recordings are deleted after the numbers are stored; nothing private goes into `verification/`.
 - **Regression:** `cm-regress` on the final files of each system (Windows CI package, Linux x86_64 and aarch64, macOS DMGs), audio tier included, and the DMG's own app on macOS (screen, recording, desktop cases). An install-over-0.3.9 test on Windows and Linux with the public files, stored.
 - **Gate once** (fmt, clippy, tests, `cargo deny`, Trivy) on the final tree.
 - Files and process as 0.3.9 (`docs/development/release-day-0.3.9.md` pattern): 25 assets, `scripts/check-release-assets.sh`, minisign for Linux, DMGs built and notarized by the maintainer, Windows from the GitHub "Windows package" workflow, then Homebrew, APT and winget.
@@ -114,7 +115,6 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - The cut line: which items move to 0.4.x if time runs short (proposed: N1 to N3 ship, N4 and N5 move).
 - The E8 rule: the local speaker not worse (the Dec 3 decision for 0.3.9), or a loss under 2 points.
 - N3 on macOS 13 to 14.1, where the system does not say which app uses the microphone: no notice there, or a notice that names no app.
-- Consent for real recordings in QA (live transcript, one-app audio, meeting notice with a real call) and for the call played through speakers (E8).
 - A target date for the Vietnamese model (N6), so the slot is planned or moved.
 - Listening to Clear voice and the limiter, and the by-eye checks above.
 - The Vietnamese native review of the new drafts before the build.
