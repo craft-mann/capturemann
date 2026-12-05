@@ -10,7 +10,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 
 **Wording rule.** Never write "verified" without a stored report in `verification/`.
 
-**Scope rule.** 0.4.0 is the meetings release: what happens during and around a call. Every new feature is off by default, and the live transcript and the meeting notice are marked **Preview** through the feature registry. Items that need hardware we do not have (NVIDIA, AMD, Intel Mac) stay out.
+**Scope rule.** 0.4.0 is the meetings release: what happens during and around a call. Every new feature is off by default, and the live transcript (N1), the meeting notice (N3) and remembered voices (N4) are marked **Preview** through the feature registry (a label and a Send feedback button); one-app audio (N2) is not. Items that need hardware we do not have (NVIDIA, AMD, Intel Mac) stay out.
 
 ## New
 
@@ -40,7 +40,8 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - A meeting in a browser is seen as the browser using the microphone: the notice names the browser ("Microphone in use in Chrome"), never "Meet", because any tab can be the one using it. Named in Known limits.
 - No notice for CaptureMann's own microphone use or while a recording is running.
 
-### N4. Remembered voices (C4)
+### N4. Remembered voices (C4, Preview)
+- Marked Preview: a wrong name is worse than "Speaker 2" and the threshold rests on a few sets, so the label tells the user to check names, with a Send feedback button.
 - After renaming "Speaker 2" to "Lan", the app offers "Remember Lan's voice". Later recordings label a matching speaker "Lan?" for the user to confirm.
 - Voice prints are biometric data: opt-in per person; stored only on this computer, in the library database; listed and deletable in Settings; never exported, uploaded or given to agents (tools return names, not prints).
 - Voice prints are the one library item kept only in the database, on purpose: a bundle never carries them, so no export, copy or Drive upload of a recording does. A library re-index or rebuild keeps them.
@@ -87,7 +88,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - Loudness: a very quiet recording is lifted by 30 dB at most, so it can land below the target.
 - Action items: due dates are exported only when the report holds them as `YYYY-MM-DD`.
 - New with N2 and N3: a browser is one app (every tab is recorded; a meeting in a browser is noticed as the browser).
-- Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards (plus N1 and N3).
+- Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards (plus N1, N3 and N4).
 - Windows files are not code-signed (SmartScreen will warn).
 - Winget has no accepted package yet.
 
@@ -113,7 +114,6 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - The cut line: which items move to 0.4.x if time runs short (proposed: N1 to N3 ship, N4 and N5 move).
 - The E8 rule: the local speaker not worse (the Dec 3 decision for 0.3.9), or a loss under 2 points.
 - N3 on macOS 13 to 14.1, where the system does not say which app uses the microphone: no notice there, or a notice that names no app.
-- Preview: N1 and N3 only, or N2 and N4 as well.
 - Consent for real recordings in QA (live transcript, one-app audio, meeting notice with a real call) and for the call played through speakers (E8).
 - A target date for the Vietnamese model (N6), so the slot is planned or moved.
 - Listening to Clear voice and the limiter, and the by-eye checks above.
