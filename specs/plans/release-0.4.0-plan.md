@@ -15,11 +15,12 @@ The release text is written from this plan in the order **New, Changed (enhancem
 ## New
 
 ### N1. Live transcript while recording (VOC-3, Preview)
+- Built to `specs/features/15-voice.md` VOC-3, AC1 to AC10; this item names only what the release adds. Audio recordings only: a screen recording with a microphone gets no live transcript in this Preview (VOC-3 out of scope).
 - An expandable panel on the audio HUD shows the last few lines while recording; a click on a line adds a marker there; a "Live" pill shows that it is on.
 - Live text uses a small model (base or small). The final transcript after Stop uses the model the user chose and replaces the live text.
 - The panel never blocks or degrades the recording: when the machine is behind, live pieces are dropped, not queued.
 - Off by default. On a laptop on battery the panel says so and offers to wait until Stop.
-- Measured targets (from VOC-3): text within 3 s of speech; under 30 % of one core on the M4 Pro with base. The ThinkPad numbers are reported, not promised.
+- Measured targets (from VOC-3): text within 3 s of speech; under 30 % of one core on the M4 Pro with base. The ThinkPad numbers are reported, not promised, and include the share of live pieces dropped over a 20 minute recording (live reading competes for the CPU with the recording, and the 0.3.8 A5 Stop-to-ready time on the ThinkPad was over an hour).
 - Agent: `get_live_transcript { recording_id, since? }` and `capturemann ai transcript live <id> [--since]`.
 - Not part of this item: a finished transcript within 30 s after Stop (still not met on any system; the live text is the 0.4.0 answer for audio, the number is reported again).
 
@@ -28,21 +29,28 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - Windows: process loopback in include mode (the code has exclude mode today). macOS: ScreenCaptureKit application filter. Linux: PipeWire output node of the application.
 - Agent: `start_recording { system_audio: { app } }` and `--system-audio-app` on the CLI; the VOC-1 scope note that excludes this is changed.
 - A system where the app cannot be filtered says so in the sheet and records all sounds only when the user chooses it.
+- Windows process loopback needs Windows 10 build 19041 or later; an older build offers All sounds only.
+- A browser is one app: choosing Chrome or Edge records every tab of it, not only the call. Named in Known limits.
 
 ### N3. Notice when a meeting starts (C3, Preview)
 - One quiet notification, "Meeting detected in Zoom. Record audio?", with **Record** and **Not now**, and a per-app **Never ask**. The detected app is preselected as the audio source of N2.
 - Notices: the microphone becomes active in Zoom, Teams, Meet in a browser, Slack huddles or Webex. macOS: microphone-in-use APIs. Windows: the audio session list. Linux: PipeWire stream events.
 - Never records without a click. Off by default; the consent line of VOC-1 is shown as before. No telemetry and no network.
 - Needs N2 to be useful; if N2 slips on a system, N3 is held on that system.
+- A meeting in a browser is seen as the browser using the microphone: the notice names the browser ("Microphone in use in Chrome"), never "Meet", because any tab can be the one using it. Named in Known limits.
+- No notice for CaptureMann's own microphone use or while a recording is running.
 
 ### N4. Remembered voices (C4)
 - After renaming "Speaker 2" to "Lan", the app offers "Remember Lan's voice". Later recordings label a matching speaker "Lan?" for the user to confirm.
 - Voice prints are biometric data: opt-in per person; stored only on this computer, in the library database; listed and deletable in Settings; never exported, uploaded or given to agents (tools return names, not prints).
-- A wrong name is worse than "Speaker 2": the match threshold is set on the audio gate speaker sets, and the rule is to keep "Speaker 2" when unsure. A threshold tuned on one recording is not accepted; one set stays unseen until the final measurement.
+- Voice prints are the one library item kept only in the database, on purpose: a bundle never carries them, so no export, copy or Drive upload of a recording does. A library re-index or rebuild keeps them.
+- Agent and CLI, as for every user action: `remember_voice { recording_id, speaker }`, `list_voices`, `forget_voice { name }` and the matching `capturemann voices` commands. They take and return names only; `forget_voice` is Confirm, as delete.
+- A wrong name is worse than "Speaker 2": the match threshold is set on the audio gate speaker sets, and the rule is to keep "Speaker 2" when unsure. A threshold tuned on one recording is not accepted; one set stays unseen until the final measurement. The threshold set needs the same people across several meetings: the AMI IS1009 series (a to d).
 
 ### N5. Ask your recordings (C5)
 - Questions across the library, answered by the built-in text model with links to the moments: "What did we decide about pricing last month?"
-- Retrieval over transcript chunks (the existing transcript search, LIB-1, plus a small local embedding model whose licence is checked first). Every answer carries citations that are checked against the transcript the same way AI-9 checks report citations; "Not found in your recordings" when nothing matches.
+- Retrieval over transcript chunks (the existing transcript search, LIB-1, plus a small local embedding model whose licence is checked first). Embeddings are computed by the built-in engine's `llama-server` (AI-7), so no new runtime is added.
+- Tested on all three systems with a downloaded text model; 0.3.9 did not run its text-model features (action items) on Windows and Linux. Every answer carries citations that are checked against the transcript the same way AI-9 checks report citations; "Not found in your recordings" when nothing matches.
 - Agent: `ask_library { question, kinds?, since? }` and `capturemann ai ask`. Needs the text model downloaded; says so when it is not.
 
 ### N6. A slot for the CraftMann Vietnamese meeting model (C6)
@@ -62,12 +70,12 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - **E4. The avatar has a tooltip** with the account name, in every language.
 - **E5. Windows packaging.** The header of `packaging/windows/build-windows.sh` ("NOT RUN ON WINDOWS YET") is corrected; the file's real status is written.
 - **E6. Audio-gate speed margins** measured again on a quiet machine (nothing else running) and narrowed; the report names the machine.
-- **E7. Music beds.** Measure the level-only rule against the Silero model on the audio set and record whether music beds still leak invented Vietnamese text (1,702 words per hour on the 0.3.9 probe). A fix ships only if it wins on the gate for English and Vietnamese; otherwise the number stays in Known limits.
-- **E8. Echo from speakers.** The 0.3.9 spike removed 97 % of repeated words but cost the local speaker 8 points in double talk. Try once more with the double-talk guard as the first test; ships only if the loss is under 2 points, otherwise stays a Known limit.
+- **E7. Music beds.** The Silero check on top of the level rule was measured in 0.3.9 (`verification/benchmarks/music-beds-silero-0.3.9-2026-12-01.md`): it removed every invented word on the music and room probes (Vietnamese music 1,702 per hour) but also 0.5 to 1.4 % of real words. This release tries the next step named there: the Silero check combined with the recogniser's word confidence, so a line is dropped only when both doubt it. It ships only if it wins on the gate for English and Vietnamese; otherwise the number stays in Known limits.
+- **E8. Echo from speakers.** The 0.3.9 spike (`verification/L1-0.3.9-echo-spike-aec3-2026-12-01-claude.md`) removed 97 % of repeated words but cost the local speaker 8 points in double talk. Try once more with the double-talk guard as the first test; ships only if it meets the rule (see Needs from the maintainer), otherwise stays a Known limit. Build cost to include: on Windows x64 it builds only with four patches, and a vendored crate is needed on every system because meson downloads abseil at build time.
 
 ## Fixed
 
-- **F1. Windows `rec.screen_cursor` after boot.** The first recording after a boot ran at 15.4 fps; the rerun passed. Find the cause (first-use encoder start-up or the machine) with a repeat on a freshly booted laptop; fix it if it is ours, or write the cause in the regression doc.
+- **F1. Windows `rec.screen_cursor` after boot.** The first recording after a boot ran at 15.4 fps; the rerun passed. That first run also used an out-of-date test program (it failed `mcp.tools_list` too), so the cause is open: the test program, first-use encoder start-up or the machine. Repeat with the current test program on a freshly booted laptop; fix it if it is ours, or write the cause in the regression doc.
 - Fixes from the 0.4.0 QA passes (findings `Q-1`... of `release-0.4.0-qa-plan.md`) are added here as they are found; the Fixed section of the release text is written from them.
 - Anything the maintainer finds by hand on the first candidate is fixed or answered before the final tree.
 
@@ -76,6 +84,9 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - Speaker finding can merge two voices or split one; no model or clustering change beat the current engine in 0.3.9.
 - No "Faster" transcript model (quantised Turbo is worse on Vietnamese).
 - Clear voice changes what a speech recogniser hears; it is for listening.
+- Loudness: a very quiet recording is lifted by 30 dB at most, so it can land below the target.
+- Action items: due dates are exported only when the report holds them as `YYYY-MM-DD`.
+- New with N2 and N3: a browser is one app (every tab is recorded; a meeting in a browser is noticed as the browser).
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards (plus N1 and N3).
 - Windows files are not code-signed (SmartScreen will warn).
 - Winget has no accepted package yet.
@@ -98,7 +109,12 @@ The release text is written from this plan in the order **New, Changed (enhancem
 
 ## Needs from the maintainer
 
-- Scope: confirm N1 to N7 and E1 to E8, or strike items. N4 (voice prints) needs a clear yes because it stores biometric data.
+- Scope: confirm N1 to N7 and E1 to E8, or strike items. N4 (voice prints) needs a clear yes because it stores biometric data, and whether its dialog says that the person whose voice it is should agree.
+- The cut line: which items move to 0.4.x if time runs short (proposed: N1 to N3 ship, N4 and N5 move).
+- The E8 rule: the local speaker not worse (the Dec 3 decision for 0.3.9), or a loss under 2 points.
+- N3 on macOS 13 to 14.1, where the system does not say which app uses the microphone: no notice there, or a notice that names no app.
+- Preview: N1 and N3 only, or N2 and N4 as well.
+- The CLI name of the live transcript: `capturemann ai transcript live`, or one that matches `get_live_transcript`.
 - Consent for real recordings in QA (live transcript, one-app audio, meeting notice with a real call) and for the call played through speakers (E8).
 - A target date for the Vietnamese model (N6), so the slot is planned or moved.
 - Listening to Clear voice and the limiter, and the by-eye checks above.
