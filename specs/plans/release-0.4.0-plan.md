@@ -4,6 +4,8 @@ Status: **draft for review, Dec 5, 2026.** Written after 0.3.9 was released and 
 
 The release text is written from this plan in the order **New, Changed (enhancements), Fixed, Known limits**, so the plan uses the same headings.
 
+**No cut for time.** 0.4.0 is a major release and waits for its items (maintainer, Dec 5): no item is moved to 0.4.x to make a date. An item leaves the release only by its own rule: a measurement that does not beat the baseline (ship rule), a spike that ends in no-go (N7), or the model not being published (N6).
+
 **Test machines.** An Apple M4 Pro MacBook, one Intel ThinkPad (UHD 620; Windows 11 and Ubuntu 24.04) and the aarch64 VM. No NVIDIA or AMD machine, no Intel Mac.
 
 **Ship rule (as in 0.3.9).** A feature that changes what the transcript or the recording contains ships only when its measured numbers are better than the 0.3.9 baseline on the audio gate (`cm-regress --tier audio`); otherwise it is held back and named in the release text with the number. A spike ends in a written go or no-go with numbers, and only a "go" turns into work.
@@ -72,7 +74,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - **E5. Windows packaging.** The header of `packaging/windows/build-windows.sh` ("NOT RUN ON WINDOWS YET") is corrected; the file's real status is written.
 - **E6. Audio-gate speed margins** measured again on a quiet machine (nothing else running) and narrowed; the report names the machine.
 - **E7. Music beds.** The Silero check on top of the level rule was measured in 0.3.9 (`verification/benchmarks/music-beds-silero-0.3.9-2026-12-01.md`): it removed every invented word on the music and room probes (Vietnamese music 1,702 per hour) but also 0.5 to 1.4 % of real words. This release tries the next step named there: the Silero check combined with the recogniser's word confidence, so a line is dropped only when both doubt it. It ships only if it wins on the gate for English and Vietnamese; otherwise the number stays in Known limits.
-- **E8. Echo from speakers.** The 0.3.9 spike (`verification/L1-0.3.9-echo-spike-aec3-2026-12-01-claude.md`) removed 97 % of repeated words but cost the local speaker 8 points in double talk. Try once more with the double-talk guard as the first test; ships only if it meets the rule (see Needs from the maintainer), otherwise stays a Known limit. Build cost to include: on Windows x64 it builds only with four patches, and a vendored crate is needed on every system because meson downloads abseil at build time.
+- **E8. Echo from speakers.** The 0.3.9 spike (`verification/L1-0.3.9-echo-spike-aec3-2026-12-01-claude.md`) removed 97 % of repeated words but cost the local speaker 8 points in double talk. Try once more with the double-talk guard as the first test; ships only if it removes at least 80 % of the far-end words **and the local speaker's words kept are not worse** than without it, in double talk too (the 0.3.9 rule, kept by the maintainer on Dec 3 and Dec 5; no margin); otherwise it stays a Known limit. Build cost to include: on Windows x64 it builds only with four patches, and a vendored crate is needed on every system because meson downloads abseil at build time.
 
 ## Fixed
 
@@ -112,8 +114,6 @@ The release text is written from this plan in the order **New, Changed (enhancem
 ## Needs from the maintainer
 
 - Scope: confirm N1 to N7 and E1 to E8, or strike items. N4 (voice prints) needs a clear yes because it stores biometric data, and whether its dialog says that the person whose voice it is should agree.
-- The cut line: which items move to 0.4.x if time runs short (proposed: N1 to N3 ship, N4 and N5 move).
-- The E8 rule: the local speaker not worse (the Dec 3 decision for 0.3.9), or a loss under 2 points.
 - N3 on macOS 13 to 14.1, where the system does not say which app uses the microphone: no notice there, or a notice that names no app.
 - A target date for the Vietnamese model (N6), so the slot is planned or moved.
 - Listening to Clear voice and the limiter, and the by-eye checks above.
