@@ -41,6 +41,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - Needs N2 to be useful; if N2 slips on a system, N3 is held on that system.
 - A meeting in a browser is seen as the browser using the microphone: the notice names the browser ("Microphone in use in Chrome"), never "Meet", because any tab can be the one using it. Named in Known limits.
 - No notice for CaptureMann's own microphone use or while a recording is running.
+- macOS before 14, where the system does not say which app uses the microphone: no meeting notice. The Settings switch is unavailable with "Needs macOS 14 or later"; recording, one-app audio (N2) and the live transcript work as before. The exact first version (14.0 or 14.2, Core Audio process objects) is confirmed on a real machine during the work, and the text names it. Named in Known limits.
 
 ### N4. Remembered voices (C4, Preview)
 - Marked Preview: a wrong name is worse than "Speaker 2" and the threshold rests on a few sets, so the label tells the user to check names, with a Send feedback button.
@@ -90,6 +91,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - Loudness: a very quiet recording is lifted by 30 dB at most, so it can land below the target.
 - Action items: due dates are exported only when the report holds them as `YYYY-MM-DD`.
 - New with N2 and N3: a browser is one app (every tab is recorded; a meeting in a browser is noticed as the browser).
+- The meeting notice (N3) needs macOS 14 or later.
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards (plus N1, N3 and N4).
 - Windows files are not code-signed (SmartScreen will warn).
 - Winget has no accepted package yet.
@@ -114,7 +116,6 @@ The release text is written from this plan in the order **New, Changed (enhancem
 ## Needs from the maintainer
 
 - Scope: confirm N1 to N7 and E1 to E8, or strike items. N4 (voice prints) needs a clear yes because it stores biometric data, and whether its dialog says that the person whose voice it is should agree.
-- N3 on macOS 13 to 14.1, where the system does not say which app uses the microphone: no notice there, or a notice that names no app.
 - A target date for the Vietnamese model (N6), so the slot is planned or moved.
 - Listening to Clear voice and the limiter, and the by-eye checks above.
 - The Vietnamese native review of the new drafts before the build.
