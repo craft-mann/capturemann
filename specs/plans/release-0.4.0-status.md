@@ -1,0 +1,23 @@
+# Release 0.4.0: status board (Dec 5, 2026)
+
+Plan: `release-0.4.0-plan.md` (scope confirmed Dec 5). QA: `release-0.4.0-qa-plan.md`. Updated as work lands; "done" means committed with tests or a stored report, not "verified" unless a report in `verification/` says so.
+
+| Item | Part | State | Where |
+| --- | --- | --- | --- |
+| CI: Windows flake in `cg_a_stalled_text_reader_does_not_stop_the_steps` | Others | Fixed Dec 5: the wait for 12 steps was 2 s; a loaded runner had 8; now a 20 s bound | `8e027b46` |
+| E1 Clear voice keeps a plain export | Changed | Not started | |
+| E2 Chapters dropped are said | Changed | Not started | |
+| E3 Linux upgrade and the running daemon | Changed | Not started | |
+| E4 Avatar tooltip | Changed | Not started | |
+| E5 `build-windows.sh` header | Changed | Not started | |
+| E6 Audio-gate speed margins on a quiet machine | Changed | Not started (needs a free machine) | |
+| E7 Music beds: Silero with word confidence | Changed | Not started | |
+| E8 Echo from speakers (not-worse rule) | Changed | Not started | |
+| F1 Windows `rec.screen_cursor` after boot | Fixed | Not started (needs the ThinkPad in Windows) | |
+| N1 Live transcript (VOC-3, Preview) | New | Not started | |
+| N2 One app's audio | New | Not started | |
+| N3 Meeting notice (Preview) | New | Not started | |
+| N4 Remembered voices (Preview) | New | Not started | |
+| N5 Ask your recordings | New | Not started | |
+| N6 Vietnamese meeting model | New | **Moved out of 0.4.0** (maintainer, Dec 5) | |
+| N7 GPU transcription spike | New | Not started | |
