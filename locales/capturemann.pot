@@ -125,6 +125,9 @@ msgstr ""
 msgid "A playlist ID (it starts with PL) or the address of one of your playlists. The video is added to it after the upload; if YouTube refuses, the video is still published."
 msgstr ""
 
+msgid "A question when a meeting app or a browser starts using the microphone."
+msgstr ""
+
 msgid "A recording is already running"
 msgstr ""
 
@@ -541,6 +544,9 @@ msgid "Apps that never appear in recordings"
 msgstr ""
 
 msgid "Arrangement"
+msgstr ""
+
+msgid "Ask to record when a meeting starts"
 msgstr ""
 
 msgid "Attendees"
@@ -2836,6 +2842,9 @@ msgstr ""
 msgid "It never records what you type."
 msgstr ""
 
+msgid "It only asks; your recordings are normal recordings."
+msgstr ""
+
 msgid "It reached the size limit of 50 megapixels. Everything up to there is kept."
 msgstr ""
 
@@ -3263,7 +3272,13 @@ msgstr ""
 msgid "Measuring the background…"
 msgstr ""
 
+msgid "Meeting detected in {app}"
+msgstr ""
+
 msgid "Meeting minutes"
+msgstr ""
+
+msgid "Meeting settings"
 msgstr ""
 
 msgid "Megabytes"
@@ -3309,6 +3324,9 @@ msgid "Microphone and system audio"
 msgstr ""
 
 msgid "Microphone and system audio together"
+msgstr ""
+
+msgid "Microphone in use in {app}"
 msgstr ""
 
 msgid "Microphone is off"
@@ -3493,6 +3511,9 @@ msgstr ""
 msgid "Needs about {memory} of memory"
 msgstr ""
 
+msgid "Needs macOS 14 or later."
+msgstr ""
+
 msgid "Needs the speaker model (AI page)"
 msgstr ""
 
@@ -3500,6 +3521,12 @@ msgid "Needs your microphone in the export."
 msgstr ""
 
 msgid "Network"
+msgstr ""
+
+msgid "Never ask for {app}"
+msgstr ""
+
+msgid "Never asked about."
 msgstr ""
 
 msgid "Never larger than the original unless you allow it"
@@ -3836,6 +3863,9 @@ msgid "Not granted"
 msgstr ""
 
 msgid "Not installed"
+msgstr ""
+
+msgid "Not now"
 msgstr ""
 
 msgid "Not recording"
@@ -4653,6 +4683,9 @@ msgid "Record audio"
 msgstr ""
 
 msgid "Record audio, shortcut {chord}"
+msgstr ""
+
+msgid "Record audio?"
 msgstr ""
 
 msgid "Record region"
@@ -7231,6 +7264,9 @@ msgstr ""
 msgid "What’s new"
 msgstr ""
 
+msgid "When a meeting app or a browser starts using the microphone, a notice asks whether to record. Nothing is recorded without your click."
+msgstr ""
+
 #. FACT: owner review required (privacy)
 msgid "When something goes wrong, copy this and paste it into a bug report. It has the version, {your_computer}, permissions, models, a few settings and the last warnings. It has no audio, no transcripts and no file names. Nothing is sent: check it, then paste it yourself."
 msgstr ""
@@ -9326,6 +9362,10 @@ msgid "Reconnect…"
 msgstr ""
 
 msgctxt "button"
+msgid "Record"
+msgstr ""
+
+msgctxt "button"
 msgid "Refresh"
 msgstr ""
 
@@ -9979,6 +10019,10 @@ msgstr ""
 
 msgctxt "feature name"
 msgid "Boards"
+msgstr ""
+
+msgctxt "feature name"
+msgid "Meeting notice"
 msgstr ""
 
 msgctxt "feature name"
@@ -11651,6 +11695,10 @@ msgstr ""
 
 msgctxt "settings group"
 msgid "Countdown"
+msgstr ""
+
+msgctxt "settings group"
+msgid "Meetings"
 msgstr ""
 
 msgctxt "settings group"

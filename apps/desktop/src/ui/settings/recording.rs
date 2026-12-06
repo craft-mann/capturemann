@@ -8,7 +8,9 @@ use gpui::{div, prelude::*, px, AnyElement, Context, Div};
 use serde_json::{json, Value};
 
 use super::rows::{card_group, choice_row, plain_row, seconds_row, tile, toggle_row};
-use super::widgets::{caption, group_header, group_with_card, segment_with_icon, segmented};
+use super::widgets::{
+    caption, group_header, group_with_card, segment_with_icon, segmented, small_button_with_icon,
+};
 use super::SettingsView;
 use crate::recording::geometry::{BubbleShape, BubbleSize};
 use crate::recording::start::{
@@ -17,8 +19,9 @@ use crate::recording::start::{
 };
 use crate::theme::Theme;
 use crate::ui::app;
-use crate::ui::components::{icon, label_fill};
+use crate::ui::components::{icon, label_fill, switch};
 use crate::ui::paint::rgba_of;
+use crate::ui::preview_label::{self, PreviewFeature};
 
 /// The options of a choice row with their labels in the current language (the value is the
 /// stored setting and never changes). `label` is `size_label`, `codec_label` or `quality_label`
@@ -56,6 +59,81 @@ impl SettingsView {
 
     fn write(&self, key: &'static str, value: Value, cx: &mut gpui::App) {
         app::set_setting(&self.app, key, value, cx);
+    }
+
+    /// The notice when a meeting starts (VOC-5): the switch and the apps never asked about.
+    fn meetings_group(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
+        let settings = self.app.read(cx).backend.settings.snapshot();
+        let (supported, why) = cm_audio::meeting_notice_support();
+        let on = supported && crate::meeting::enabled(&settings);
+        let never = crate::meeting::never_ask(&settings);
+        let title = tr!("Ask to record when a meeting starts");
+        let hint = if supported {
+            tr!("When a meeting app or a browser starts using the microphone, a notice asks whether to record. Nothing is recorded without your click.")
+        } else if crate::permissions::Os::current() == crate::permissions::Os::Mac {
+            tr!("Needs macOS 14 or later.")
+        } else {
+            why.unwrap_or_default()
+        };
+        let app = self.app.clone();
+        let mut control = switch(t, "meeting-notice", title.clone(), on, supported);
+        if supported {
+            control = control.on_click(move |_, _, cx| {
+                app::set_setting(&app, crate::meeting::KEY_NOTICE, json!(!on), cx)
+            });
+        }
+        let mut card =
+            card_group(t, "meeting-settings", &tr!("Meeting settings")).child(plain_row(
+                t,
+                tile::MEETING,
+                &title,
+                &hint,
+                Some(control.into_any_element()),
+                never.is_empty(),
+            ));
+        for (i, name) in never.iter().enumerate() {
+            let (app, name2, list) = (self.app.clone(), name.clone(), never.clone());
+            let remove = small_button_with_icon(
+                t,
+                gpui::SharedString::from(format!("meeting-never-{i}")),
+                &tr_ctx!("button", "Remove"),
+                None,
+            )
+            .on_click(move |_, _, cx| {
+                let rest: Vec<&String> = list.iter().filter(|n| **n != name2).collect();
+                app::set_setting(&app, crate::meeting::KEY_NEVER_ASK, json!(rest), cx)
+            });
+            card = card.child(plain_row(
+                t,
+                tile::MEETING,
+                name,
+                &tr!("Never asked about."),
+                Some(remove.into_any_element()),
+                i + 1 == never.len(),
+            ));
+        }
+        let heading = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(group_header(
+                t,
+                &tr_ctx!("settings group", "Meetings"),
+                None,
+            ))
+            .child(preview_label::label(
+                t,
+                preview_label::Size::S,
+                PreviewFeature::MeetingNotice,
+                None,
+                Some(self.app.clone()),
+            ));
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .child(heading)
+            .child(card)
     }
 
     /// Capture & recording: what `start_recording` uses when a request does not say.
@@ -257,6 +335,7 @@ impl SettingsView {
                     ))
                     .child(delay_row),
             ))
+            .child(self.meetings_group(t, cx))
             .child(caption(
                 t,
                 tr!("These are the defaults for every recording, including ones an agent starts. A request can override them for one recording."),

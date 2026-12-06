@@ -35,14 +35,17 @@ pub enum PreviewFeature {
     Boards,
     /// The Quick Capture panel and its presets (QC-1).
     QuickCapture,
+    /// The notice when a meeting starts (VOC-5).
+    MeetingNotice,
 }
 
 impl PreviewFeature {
-    pub const ALL: [PreviewFeature; 4] = [
+    pub const ALL: [PreviewFeature; 5] = [
         PreviewFeature::LongShot,
         PreviewFeature::ClickGuide,
         PreviewFeature::Boards,
         PreviewFeature::QuickCapture,
+        PreviewFeature::MeetingNotice,
     ];
 
     /// The stable key: `ui.preview_intro.<key>` is its flag.
@@ -52,6 +55,7 @@ impl PreviewFeature {
             PreviewFeature::ClickGuide => "click_guide",
             PreviewFeature::Boards => "boards",
             PreviewFeature::QuickCapture => "quick_capture",
+            PreviewFeature::MeetingNotice => "meeting_notice",
         }
     }
 
@@ -62,6 +66,7 @@ impl PreviewFeature {
             PreviewFeature::ClickGuide => crate::nav::ExtraTile::ClickGuide.label(),
             PreviewFeature::Boards => tr_ctx!("feature name", "Boards"),
             PreviewFeature::QuickCapture => tr_ctx!("feature name", "Quick Capture"),
+            PreviewFeature::MeetingNotice => tr_ctx!("feature name", "Meeting notice"),
         }
     }
 
@@ -297,6 +302,7 @@ pub fn send_feedback(feature: PreviewFeature, cx: &mut App) {
         PreviewFeature::ClickGuide => "Click Guide",
         PreviewFeature::Boards => "Boards",
         PreviewFeature::QuickCapture => "Quick Capture",
+        PreviewFeature::MeetingNotice => "Meeting notice",
     };
     cx.open_url(&feedback_url(name, env!("CARGO_PKG_VERSION")));
 }
@@ -378,6 +384,9 @@ fn popover_lines(feature: PreviewFeature) -> [String; 3] {
             PreviewFeature::QuickCapture => {
                 tr!("Your captures are normal captures, and your presets are a plain file you can read and share.")
             }
+            PreviewFeature::MeetingNotice => {
+                tr!("It only asks; your recordings are normal recordings.")
+            }
         },
         tr!("Tell us what works and what doesn\u{2019}t."),
     ]
@@ -396,6 +405,9 @@ fn intro_line(feature: PreviewFeature) -> String {
         ),
         PreviewFeature::QuickCapture => tr!(
             "One small panel for the kind, the target and the options, with presets for the setups you repeat."
+        ),
+        PreviewFeature::MeetingNotice => tr!(
+            "A question when a meeting app or a browser starts using the microphone."
         ),
     }
 }

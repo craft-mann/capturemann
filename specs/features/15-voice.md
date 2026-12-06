@@ -164,7 +164,7 @@ VOC-1 and VOC-2 ship in release 0.2.0 (Oct 27, 2026: built and tested with fakes
 **Test notes** — Scripted audio source and scripted reader for the drop rule, AC3 and AC6; the 20-minute hardware gate `tests/manual/M2H-LIVE.md` on macOS (Apple Silicon), Windows and Linux (X11, Wayland) with stored reports (A5 of `specs/plans/release-0.3.8-plan.md`); the A2 hallucination probes for AC8.
 
 ### VOC-5 Notice when a meeting starts
-**Priority** P2 · **Status** In progress (planned for 0.4.0 as **Preview**) · **Crates** cm-audio, cm-core, apps/desktop · **Depends on** VOC-1, AUD-2
+**Priority** P2 · **Status** In progress (0.4.0, **Preview**: built and tested with scripted lists; not yet tried with a real call on any system) · **Crates** cm-audio, cm-core, apps/desktop · **Depends on** VOC-1, AUD-2
 
 **User story** — As someone who joins calls all day, I want to be asked to record when a call starts, so that I do not remember it halfway through.
 

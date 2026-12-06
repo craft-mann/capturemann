@@ -103,6 +103,16 @@ pub const FEATURES: &[Feature] = &[
         // `start_recording`.`preset` also names an older audio use case, so it is not marked.
         tool_params: &[("capture_screenshot", "preset")],
     },
+    // VOC-5: app-only (a notice and one switch), so no agent markers.
+    Feature {
+        id: "meeting_notice",
+        name: "Meeting notice",
+        stage: Stage::Preview,
+        tools: &[],
+        cli_commands: &[],
+        cli_args: &[],
+        tool_params: &[],
+    },
 ];
 
 /// The feature with this id.
@@ -142,7 +152,16 @@ mod tests {
             assert!(f.id.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'));
         }
         let ids: Vec<_> = previews().map(|f| f.id).collect();
-        assert_eq!(ids, ["long_shot", "click_guide", "boards", "quick_capture"]);
+        assert_eq!(
+            ids,
+            [
+                "long_shot",
+                "click_guide",
+                "boards",
+                "quick_capture",
+                "meeting_notice"
+            ]
+        );
     }
 
     #[test]

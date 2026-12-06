@@ -1915,6 +1915,15 @@ pub fn open_audio_sheet(app: &Entity<AppModel>, cx: &mut App) {
     );
 }
 
+/// The audio sheet with the system sound on and one app chosen (the meeting notice, VOC-5.AC7).
+/// Nothing records until Start is pressed there.
+pub fn open_audio_sheet_for_app(app: &Entity<AppModel>, system_app: String, cx: &mut App) {
+    open_audio_sheet(app, cx);
+    if let Some(h) = rec_of(app, cx).read(cx).sheet_win {
+        let _ = h.update(cx, |sheet, _, cx| sheet.choose_system_app(system_app, cx));
+    }
+}
+
 /// [`open_sheet_with`] in a given mode. A sheet that is already open is brought to the front
 /// and switched to `mode`.
 pub fn open_sheet_mode(

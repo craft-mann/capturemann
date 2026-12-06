@@ -142,6 +142,8 @@ pub const APP_ONLY_SETTINGS: &[&str] = &[
     "capture.save_folder_enabled",
     "capture.save_folder",
     "capture.save_pattern",
+    // VOC-5: whether the app watches who uses the microphone is the user's choice only.
+    "meetings.*",
 ];
 
 /// The settings families an agent may write (everything in [`APP_ONLY_SETTINGS`] stays refused

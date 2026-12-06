@@ -40,6 +40,54 @@ pub fn start_agent_watch(app: &Entity<AppModel>, cx: &mut App) {
     .detach();
 }
 
+/// How often the meeting notice looks at who uses the microphone.
+const MEETING_EVERY: Duration = Duration::from_secs(3);
+
+/// The notice when a meeting starts (VOC-5): while the switch is on, reads who uses the
+/// microphone and asks once per call. Off: the system is not asked at all (AC1).
+pub fn start_meeting_watch(app: &Entity<AppModel>, cx: &mut App) {
+    let app2 = app.clone();
+    cx.spawn(async move |cx| {
+        let mut watch = cm_audio::MeetingWatch::default();
+        let mut failing = false;
+        loop {
+            cx.background_executor().timer(MEETING_EVERY).await;
+            let on =
+                cx.update(|cx| crate::meeting::enabled(&app2.read(cx).backend.settings.snapshot()));
+            if !on {
+                watch.clear();
+                continue;
+            }
+            let users = cx
+                .background_executor()
+                .spawn(async { cm_audio::mic_users() })
+                .await;
+            let users = match users {
+                Ok(u) => {
+                    failing = false;
+                    u
+                }
+                Err(e) => {
+                    // Once per run of failures: it is read every few seconds.
+                    if !std::mem::replace(&mut failing, true) {
+                        log::warn!("meeting notice: cannot read who uses the microphone: {e}");
+                    }
+                    continue;
+                }
+            };
+            cx.update(|cx| {
+                let never = crate::meeting::never_ask(&app2.read(cx).backend.settings.snapshot());
+                let recording = crate::ui::recording::is_active(&app2, cx);
+                for found in watch.observe(Instant::now(), &users, recording, &never) {
+                    log::info!("meeting notice: {} uses the microphone", found.name);
+                    push_toast(&app2, crate::meeting::notice(&found), cx);
+                }
+            });
+        }
+    })
+    .detach();
+}
+
 /// Publishes the Studio window's CGWindowID twice a second (main thread), so recordings and
 /// screenshots include the library window while it is on screen and drop it as soon as it is
 /// closed or minimized (REC-6.AC8). The daemon's provider reads the published value from

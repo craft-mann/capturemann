@@ -35,6 +35,7 @@ mod layout_width_tests;
 pub mod library;
 pub mod library_move;
 pub mod login_item;
+pub mod meeting;
 pub mod nav;
 pub mod overlay;
 pub mod permissions;

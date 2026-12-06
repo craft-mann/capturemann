@@ -86,6 +86,12 @@ pub enum ToastAction {
     TryHandScroll,
     /// Undo of a Quick Capture screenshot (QC-3.AC5): removes that capture from the library.
     UndoQuick(String),
+    /// VOC-5: open the audio Record sheet with this app's sound chosen (nothing records yet).
+    MeetingRecord(String),
+    /// VOC-5: dismiss the meeting notice.
+    MeetingNotNow,
+    /// VOC-5: never ask about this app (by its name) again.
+    MeetingNeverAsk(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -155,6 +161,9 @@ impl ToastAction {
             ToastAction::GuidePickWindow => "app-window",
             ToastAction::GuideStopOpen(_) => "mouse-pointer-click",
             ToastAction::SuggestReport(_) => "file-text",
+            ToastAction::MeetingRecord(_) => "mic",
+            ToastAction::MeetingNotNow => "x",
+            ToastAction::MeetingNeverAsk(_) => "ban",
             ToastAction::StopLongShot | ToastAction::StopGuide => "cm-stop",
             ToastAction::TryHandScroll => "hand",
             ToastAction::UndoQuick(_) => "undo-2",
@@ -210,10 +219,12 @@ impl Toast {
         self.dismiss_after.is_none()
             && (self.kind == ToastKind::Error
                 || self.progress.is_some()
-                || self
-                    .buttons
-                    .iter()
-                    .any(|b| matches!(b.action, ToastAction::StopRecording(_))))
+                || self.buttons.iter().any(|b| {
+                    matches!(
+                        b.action,
+                        ToastAction::StopRecording(_) | ToastAction::MeetingNotNow
+                    )
+                }))
     }
 
     /// When the toast goes away by itself; `None` for a sticky toast. While it is hovered the

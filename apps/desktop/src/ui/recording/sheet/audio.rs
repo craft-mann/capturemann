@@ -66,6 +66,14 @@ impl Default for MeterState {
 }
 
 impl StartSheet {
+    /// System audio on, from the app `id` (VOC-5.AC7).
+    pub(crate) fn choose_system_app(&mut self, id: String, cx: &mut Context<Self>) {
+        self.audio.system_audio = true;
+        self.audio.system_app = Some(id);
+        self.load_devices(cx);
+        cx.notify();
+    }
+
     /// Switches the mode (the header switch, ⌥⇧V from the tray, the launcher). The window is
     /// re-fitted by the next render (the audio sheet is wider).
     pub fn set_mode(&mut self, mode: SheetMode, window: &mut Window, cx: &mut Context<Self>) {

@@ -653,6 +653,7 @@ fn main() {
             .detach();
         }
         app::start_agent_watch(&model, cx);
+        app::start_meeting_watch(&model, cx);
         // Linux only (CAP-2): Windows and macOS keep the 0.2.9 list of this run's captures.
         if cm_desktop::permissions::Os::current() == cm_desktop::permissions::Os::Linux {
             app::start_tray_recents_watch(&model, cx);

@@ -14,6 +14,7 @@ use crate::ui::components::switch;
 /// The icon tile of each row, by name from the icon registry (`paint::ASSETS`).
 pub mod tile {
     pub const LIBRARY: &str = "hard-drive";
+    pub const MEETING: &str = "mic";
     pub const THEME: &str = "moon";
     pub const LANGUAGE: &str = "globe";
     pub const CLIPBOARD: &str = "copy";

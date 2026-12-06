@@ -602,6 +602,21 @@ pub(crate) fn copy_text_of(app: &Entity<AppModel>, id: &str, cx: &mut App) {
 pub(super) fn toast_action(app: &Entity<AppModel>, action: ToastAction, cx: &mut App) {
     match action {
         ToastAction::OpenLibrary => navigate(app, Route::Library, cx),
+        ToastAction::MeetingRecord(id) => {
+            crate::ui::recording::open_audio_sheet_for_app(app, id, cx)
+        }
+        // The click already dismisses the notice.
+        ToastAction::MeetingNotNow => {}
+        ToastAction::MeetingNeverAsk(name) => {
+            let list = crate::meeting::never_ask(&app.read(cx).backend.settings.snapshot());
+            let list = crate::meeting::with_never_ask(list, &name);
+            set_setting(
+                app,
+                crate::meeting::KEY_NEVER_ASK,
+                serde_json::json!(list),
+                cx,
+            );
+        }
         ToastAction::SuggestReport(id) => crate::ui::ai::open_report_setup(app, &id, cx),
         ToastAction::OpenCapture(id) => navigate(app, open_route(&id), cx),
         ToastAction::CopyCapture(id) => {

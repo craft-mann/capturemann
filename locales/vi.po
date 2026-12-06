@@ -75,6 +75,10 @@ msgstr "Tài khoản Microsoft cá nhân có thể tạo liên kết “bất k�
 msgid "A playlist ID (it starts with PL) or the address of one of your playlists. The video is added to it after the upload; if YouTube refuses, the video is still published."
 msgstr "ID danh sách phát (bắt đầu bằng PL) hoặc địa chỉ của một danh sách phát của bạn. Video được thêm vào đó sau khi tải lên; nếu YouTube từ chối, video vẫn được đăng."
 
+#, fuzzy
+msgid "A question when a meeting app or a browser starts using the microphone."
+msgstr "Một câu hỏi khi ứng dụng họp hoặc trình duyệt bắt đầu dùng micrô."
+
 msgid "A recording is already running"
 msgstr "Đang quay"
 
@@ -1775,6 +1779,14 @@ msgstr "Cần một mô hình ở trên"
 msgid "Network"
 msgstr "Mạng"
 
+#, fuzzy
+msgid "Never ask for {app}"
+msgstr "Không hỏi lại cho {app}"
+
+#, fuzzy
+msgid "Never asked about."
+msgstr "Không bao giờ hỏi."
+
 msgid "New captures are saved to a folder on this computer until it is back."
 msgstr "Bản chụp mới được lưu vào một thư mục trên máy tính này cho đến khi kết nối trở lại."
 
@@ -1943,6 +1955,10 @@ msgstr "Chưa xoá trực tuyến: {items}."
 
 msgid "Not installed"
 msgstr "Chưa cài đặt"
+
+#, fuzzy
+msgid "Not now"
+msgstr "Để sau"
 
 msgid "Not recording"
 msgstr "Không đang quay"
@@ -4722,6 +4738,11 @@ msgctxt "button"
 msgid "Reconnect…"
 msgstr "Kết nối lại…"
 
+#, fuzzy
+msgctxt "button"
+msgid "Record"
+msgstr "Ghi"
+
 msgctxt "button"
 msgid "Remove"
 msgstr "Gỡ"
@@ -5642,6 +5663,11 @@ msgctxt "settings group"
 msgid "Countdown"
 msgstr "Đếm ngược"
 
+#, fuzzy
+msgctxt "settings group"
+msgid "Meetings"
+msgstr "Cuộc họp"
+
 msgctxt "settings group"
 msgid "Recording"
 msgstr "Quay"
@@ -6206,6 +6232,10 @@ msgstr "Chính xác nhất nhưng chậm. Tốt nhất cho giọng vùng miền 
 
 msgid "Needs about {memory} of memory"
 msgstr "Cần khoảng {memory} bộ nhớ"
+
+#, fuzzy
+msgid "Needs macOS 14 or later."
+msgstr "Cần macOS 14 trở lên."
 
 msgid "Include in exported video"
 msgstr "Đưa vào video đã xuất"
@@ -7467,6 +7497,10 @@ msgstr "Ghi âm cuộc họp, bài giảng hoặc ghi chú giọng nói, chúng 
 msgid "Record audio, shortcut {chord}"
 msgstr "Ghi âm, phím tắt {chord}"
 
+#, fuzzy
+msgid "Record audio?"
+msgstr "Ghi âm không?"
+
 msgid "Search titles and what was said"
 msgstr "Tìm theo tiêu đề và nội dung đã nói"
 
@@ -7630,6 +7664,10 @@ msgstr "Điểm đánh dấu {label} lúc {time}"
 
 msgid "Microphone and system audio together"
 msgstr "Micrô và âm thanh hệ thống cùng nhau"
+
+#, fuzzy
+msgid "Microphone in use in {app}"
+msgstr "Micrô đang được dùng trong {app}"
 
 msgid "No transcript yet. Transcribe the recording to read it here; it runs on {this_computer}."
 msgstr "Chưa có bản chép lời. Hãy chép lời bản ghi để đọc ở đây; việc này chạy ngay trên {this_computer}."
@@ -7928,6 +7966,10 @@ msgstr "Nhãn dấu mốc"
 
 msgid "Meeting minutes"
 msgstr "Biên bản cuộc họp"
+
+#, fuzzy
+msgid "Meeting settings"
+msgstr "Cài đặt cuộc họp"
 
 msgid "Microphone access is off for CaptureMann."
 msgstr "CaptureMann chưa được phép dùng micrô."
@@ -10180,6 +10222,10 @@ msgstr "Áp dụng Bản phác thảo"
 msgid "Arrangement"
 msgstr "Cách sắp xếp"
 
+#, fuzzy
+msgid "Ask to record when a meeting starts"
+msgstr "Hỏi ghi âm khi cuộc họp bắt đầu"
+
 msgid "Auto"
 msgstr "Tự động"
 
@@ -10467,6 +10513,10 @@ msgstr "Mở đầu"
 msgid "It never records what you type."
 msgstr "Không bao giờ ghi lại những gì bạn gõ."
 
+#, fuzzy
+msgid "It only asks; your recordings are normal recordings."
+msgstr "Tính năng này chỉ hỏi; các bản ghi của bạn vẫn là bản ghi bình thường."
+
 msgid "Keep size"
 msgstr "Giữ kích thước"
 
@@ -10518,6 +10568,10 @@ msgstr "Màu lấy mẫu"
 
 msgid "Measuring the background…"
 msgstr "Đang lấy mẫu màu nền…"
+
+#, fuzzy
+msgid "Meeting detected in {app}"
+msgstr "Phát hiện cuộc họp trong {app}"
 
 msgid "Move down"
 msgstr "Di chuyển xuống"
@@ -11630,6 +11684,11 @@ msgctxt "feature name"
 msgid "Boards"
 msgstr "Bảng ảnh"
 
+#, fuzzy
+msgctxt "feature name"
+msgid "Meeting notice"
+msgstr "Thông báo cuộc họp"
+
 msgid "{n} section may not be in the report language"
 msgid_plural "{n} sections may not be in the report language"
 msgstr[0] "{n} mục có thể không viết bằng ngôn ngữ của báo cáo"
@@ -12199,6 +12258,10 @@ msgstr "Phiên bản {version}, xem có gì mới"
 # Draft (0.3.8, Claude): owner review required
 msgid "What’s new"
 msgstr "Có gì mới"
+
+#, fuzzy
+msgid "When a meeting app or a browser starts using the microphone, a notice asks whether to record. Nothing is recorded without your click."
+msgstr "Khi ứng dụng họp hoặc trình duyệt bắt đầu dùng micrô, một thông báo sẽ hỏi bạn có muốn ghi âm không. Không có gì được ghi nếu bạn chưa bấm."
 
 # Draft (0.3.8, Claude): owner review required
 msgid "something needs attention"
