@@ -23,6 +23,7 @@ pub mod denoise;
 mod devices;
 mod fake;
 pub mod level;
+pub mod meeting;
 mod mic;
 pub mod mix;
 pub mod mute;
@@ -52,6 +53,7 @@ pub use devices::{
 };
 pub use fake::{FakeAudioSource, FakeConfig, FakeHandle, FakeSignal};
 pub use level::{to_dbfs, Level, LevelHandle, LevelMeter, FLOOR_DBFS};
+pub use meeting::{meeting_notice_support, mic_users, MeetingApp, MeetingWatch, MicUser};
 pub use mic::{
     cpal_mic_factory, default_mic_factory, MicConfig, MicMonitor, MicRecorder, MIC_DENOISED_FILE,
     MIC_RAW_FILE,

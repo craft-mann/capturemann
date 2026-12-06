@@ -48,6 +48,9 @@ pub struct Registry {
     pub nodes: Vec<PwNode>,
     /// Apps' output streams.
     pub streams: Vec<PwStream>,
+    /// Apps recording from a microphone now (VOC-5): input streams that run and capture
+    /// neither an output (system audio) nor a level meter.
+    pub mic_streams: Vec<PwStream>,
     /// `node.name` of `default.audio.source` in the `default` metadata.
     pub default_source: Option<String>,
     /// `node.name` of `default.audio.sink`.
@@ -89,6 +92,19 @@ pub fn parse_pw_dump(json: &str) -> Result<Registry, String> {
             if class == "Stream/Output/Audio" {
                 if let Some(s) = parse_stream(o, props) {
                     reg.streams.push(s);
+                }
+                continue;
+            }
+            if class == "Stream/Input/Audio" {
+                let flag = |k: &str| match props.get(k) {
+                    Some(Value::Bool(b)) => *b,
+                    Some(Value::String(s)) => s.trim() == "true",
+                    _ => false,
+                };
+                if let Some(s) = parse_stream(o, props) {
+                    if s.running && !flag("stream.capture.sink") && !flag("stream.monitor") {
+                        reg.mic_streams.push(s);
+                    }
                 }
                 continue;
             }
@@ -184,6 +200,15 @@ impl Registry {
             .collect()
     }
 
+    /// The apps using a microphone now (VOC-5), leaving out the process `own_pid`.
+    pub fn mic_users(&self, own_pid: u32) -> Vec<crate::meeting::MicUser> {
+        self.mic_streams
+            .iter()
+            .filter(|s| s.pid != Some(own_pid))
+            .map(|s| crate::meeting::MicUser::new(s.app_id.clone()))
+            .collect()
+    }
+
     /// The stream of app `id` to record: a running one first, then the newest (highest id).
     pub fn app_stream(&self, id: &str) -> Option<&PwStream> {
         self.streams
@@ -254,6 +279,32 @@ mod tests {
       {"id":82,"type":"PipeWire:Interface:Node","info":{"state":"idle","props":{"media.class":"Stream/Output/Audio","node.name":"zoom","object.serial":540,"application.name":"ZOOM VoiceEngine","application.process.binary":"zoom","application.process.id":5000}}},
       {"id":83,"type":"PipeWire:Interface:Node","info":{"state":"running","props":{"media.class":"Stream/Output/Audio","node.name":"chime","object.serial":541,"application.name":"pw-play","application.process.id":77}}}
     ]"#;
+
+    /// VOC-5: only a running recording of a microphone counts; a capture of the speakers, a
+    /// level meter, a waiting stream and our own process do not.
+    #[test]
+    fn voc_5_only_real_microphone_users_are_listed() {
+        let node = |id: u64, binary: &str, state: &str, extra: &str, pid: u32| {
+            format!(
+                r#"{{"id":{id},"type":"PipeWire:Interface:Node","info":{{"state":"{state}","props":{{
+                "media.class":"Stream/Input/Audio","application.process.binary":"{binary}",
+                "application.process.id":"{pid}"{extra}}}}}}}"#
+            )
+        };
+        let dump = format!(
+            "[{}]",
+            [
+                node(1, "zoom", "running", "", 10),
+                node(2, "obs", "running", r#","stream.capture.sink":"true""#, 11),
+                node(3, "pavucontrol", "running", r#","stream.monitor":true"#, 12),
+                node(4, "firefox", "suspended", "", 13),
+                node(5, "cm-daemon", "running", "", 77),
+            ]
+            .join(",")
+        );
+        let users = parse_pw_dump(&dump).unwrap().mic_users(77);
+        assert_eq!(users, vec![crate::meeting::MicUser::new("zoom")]);
+    }
 
     /// 0.4.0 N2: apps' output streams become the app list; a stream without a name is skipped;
     /// the stream to record is a running one of the app; our own process is left out.

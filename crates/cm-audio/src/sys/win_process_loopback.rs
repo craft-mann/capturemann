@@ -22,16 +22,16 @@ use cm_core::CmError;
 use windows::core::{implement, w, Interface, Ref, HRESULT};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::{
-    eConsole, eRender, ActivateAudioInterfaceAsync, AudioSessionStateActive,
+    eCapture, eConsole, eRender, ActivateAudioInterfaceAsync, AudioSessionStateActive,
     IActivateAudioInterfaceAsyncOperation, IActivateAudioInterfaceCompletionHandler,
     IActivateAudioInterfaceCompletionHandler_Impl, IAudioCaptureClient, IAudioClient,
-    IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, MMDeviceEnumerator,
-    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
-    AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_LOOPBACK,
-    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, AUDIOCLIENT_ACTIVATION_PARAMS,
-    AUDIOCLIENT_ACTIVATION_PARAMS_0, AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
-    AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS, PROCESS_LOOPBACK_MODE,
-    PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+    IAudioSessionControl2, IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator,
+    MMDeviceEnumerator, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED,
+    AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
+    AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+    AUDIOCLIENT_ACTIVATION_PARAMS, AUDIOCLIENT_ACTIVATION_PARAMS_0,
+    AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK, AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS,
+    DEVICE_STATE_ACTIVE, PROCESS_LOOPBACK_MODE, PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
     PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, WAVEFORMATEX,
 };
 use windows::Win32::System::Com::StructuredStorage::{
@@ -166,11 +166,12 @@ fn on_com_thread<T: Send + 'static>(
         .map_err(|_| CmError::internal("the audio session thread panicked"))?
 }
 
+fn e(what: &'static str) -> impl Fn(windows::core::Error) -> CmError {
+    move |x| err(what, x)
+}
+
 /// The audio sessions of the default output: `(process id, active)`. Needs COM on this thread.
 fn sessions() -> Result<Vec<(u32, bool)>, CmError> {
-    fn e(what: &'static str) -> impl Fn(windows::core::Error) -> CmError {
-        move |x| err(what, x)
-    }
     // SAFETY: COM calls on this thread's apartment with valid out values; every interface is
     // released when dropped.
     unsafe {
@@ -179,7 +180,42 @@ fn sessions() -> Result<Vec<(u32, bool)>, CmError> {
         let output = devices
             .GetDefaultAudioEndpoint(eRender, eConsole)
             .map_err(e("default output"))?;
-        let manager: IAudioSessionManager2 = output
+        sessions_of(&output)
+    }
+}
+
+/// The audio sessions of every active microphone: `(process id, active)`. Needs COM.
+fn capture_sessions() -> Result<Vec<(u32, bool)>, CmError> {
+    // SAFETY: as in `sessions`.
+    unsafe {
+        let devices: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(e("devices"))?;
+        let inputs = devices
+            .EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)
+            .map_err(e("microphones"))?;
+        let mut out = Vec::new();
+        for i in 0..inputs.GetCount().map_err(e("microphone count"))? {
+            // One device that cannot be read (just unplugged) does not hide the others.
+            if let Ok(found) = inputs
+                .Item(i)
+                .map_err(e("microphone"))
+                .and_then(|d| sessions_of(&d))
+            {
+                out.extend(found);
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The sessions of one endpoint.
+///
+/// # Safety
+/// COM must be initialised on this thread.
+unsafe fn sessions_of(device: &IMMDevice) -> Result<Vec<(u32, bool)>, CmError> {
+    // SAFETY: the caller initialised COM; interfaces are released when dropped.
+    unsafe {
+        let manager: IAudioSessionManager2 = device
             .Activate(CLSCTX_ALL, None)
             .map_err(e("session manager"))?;
         let list = manager.GetSessionEnumerator().map_err(e("sessions"))?;
@@ -238,6 +274,17 @@ fn processes() -> Vec<ProcInfo> {
 pub fn audio_apps() -> Result<Vec<AudioApp>, CmError> {
     let sessions = on_com_thread(sessions)?;
     Ok(crate::app_audio::apps_from_sessions(
+        &sessions,
+        &processes(),
+        std::process::id(),
+    ))
+}
+
+/// The programs capturing a microphone now, each with the programs that started it (VOC-5);
+/// CaptureMann and its children left out.
+pub fn mic_users() -> Result<Vec<crate::meeting::MicUser>, CmError> {
+    let sessions = on_com_thread(capture_sessions)?;
+    Ok(crate::meeting::users_from_sessions(
         &sessions,
         &processes(),
         std::process::id(),

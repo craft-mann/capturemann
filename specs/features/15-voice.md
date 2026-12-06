@@ -162,3 +162,35 @@ VOC-1 and VOC-2 ship in release 0.2.0 (Oct 27, 2026: built and tested with fakes
 **Out of scope** — Live translation (AI-5 follow-up), speaker names while recording (AI-8 runs after Stop), live captions burned into video, a live transcript for screen recordings in the first Preview.
 
 **Test notes** — Scripted audio source and scripted reader for the drop rule, AC3 and AC6; the 20-minute hardware gate `tests/manual/M2H-LIVE.md` on macOS (Apple Silicon), Windows and Linux (X11, Wayland) with stored reports (A5 of `specs/plans/release-0.3.8-plan.md`); the A2 hallucination probes for AC8.
+
+### VOC-5 Notice when a meeting starts
+**Priority** P2 · **Status** In progress (planned for 0.4.0 as **Preview**) · **Crates** cm-audio, cm-core, apps/desktop · **Depends on** VOC-1, AUD-2
+
+**User story** — As someone who joins calls all day, I want to be asked to record when a call starts, so that I do not remember it halfway through.
+
+**Description**
+- When another app starts using the microphone and it is a meeting app (Zoom, Microsoft Teams, Slack, Webex) or a web browser, the app shows one quiet notice in its toast stack (DESIGN §4), which stays until it is answered: "Meeting detected in Zoom. Record audio?" with **Record**, **Not now** and **Never ask for Zoom**. For a browser the notice says "Microphone in use in Chrome. Record audio?" and never names a web service, because any tab can be the one using the microphone.
+- **Record** opens the audio Record sheet with the system audio on and set to that app (AUD-2); nothing is recorded until Start is pressed there, and the consent line (VOC-1) is shown as before.
+- **Off by default**: one switch, Settings → Recording → "Ask to record when a meeting starts", marked Preview with a Send feedback button. The apps marked Never ask are listed under it and can be removed.
+- The app only asks the system which programs use the microphone. It reads no sound, stores no history of calls and sends nothing over the network. The check runs only while the switch is on and the app is running.
+- Systems: macOS 14 or later (Core Audio process objects), Windows (capture sessions), Linux (PipeWire input streams). Where the system cannot say who uses the microphone the switch is unavailable with the reason; on macOS before 14 it reads "Needs macOS 14 or later".
+
+**Acceptance criteria**
+- **AC1** Given the switch is off (the default), then the system is not asked who uses the microphone and no notice appears.
+- **AC2** Given the switch is on and a meeting app or a browser starts using the microphone, then one notice names it; a browser is named as the browser with the "Microphone in use" wording.
+- **AC3** Given a program that is neither (dictation, a voice memo app), then there is no notice.
+- **AC4** Given CaptureMann itself uses the microphone, or a recording is running, then there is no notice, and none appears for that call when the recording ends.
+- **AC5** Given a notice was answered or dismissed, then the same app is not asked about again until it has released the microphone for 60 s (muting or switching device does not ask again).
+- **AC6** Given **Never ask for <app>**, then that app is not asked about again, in this and later runs, until it is removed from the list in Settings.
+- **AC7** Given **Record**, then the audio Record sheet opens with System audio set to that app and nothing is being recorded.
+- **AC8** Given an app whose microphone is held by a helper or child process (a browser, a WebView), then the notice names the app.
+- **AC9** Given a system that cannot say who uses the microphone, then the switch is unavailable and says why.
+
+**Edge cases and errors** — Reading the list fails → no notice, a log line, the next check tries again. The app of the notice stops before Record → the sheet opens and the start says that the app is not playing sound (AUD-2). Several apps at once → one notice each, within the three-toast limit.
+
+**Agent interface** — None: the notice only asks the person at the computer, and the recording it leads to is `start_recording` with `system_audio: { app }`. The settings `meetings.*` are app-only, so an agent cannot turn the watching on.
+
+**Out of scope** — Recording without a click, calendar integration, naming the meeting, noticing a call that does not use the microphone (listen-only), a notice while the app is not running.
+
+**Test notes** — Scripted lists of microphone users for AC1 to AC6 and AC8; hardware script `tests/manual/VOC-5.md` with a real call on macOS, Windows and Linux.
+

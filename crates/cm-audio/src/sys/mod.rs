@@ -2,6 +2,8 @@
 //! comment.
 
 #[cfg(target_os = "macos")]
+pub mod mac_mic_users;
+#[cfg(target_os = "macos")]
 pub mod mac_permission;
 #[cfg(target_os = "macos")]
 pub mod mac_sck;
@@ -114,5 +116,45 @@ pub fn audio_apps() -> Result<Vec<AudioApp>, cm_core::CmError> {
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         linux_pipewire::audio_apps()
+    }
+}
+
+/// Whether this system says who uses the microphone (VOC-5), and why not.
+pub fn mic_users_support() -> (bool, Option<String>) {
+    #[cfg(target_os = "macos")]
+    {
+        let ok = mac_sck::macos_major_version() >= 14 && mac_mic_users::available();
+        (ok, (!ok).then(|| "Needs macOS 14 or later.".to_string()))
+    }
+    #[cfg(target_os = "windows")]
+    {
+        (true, None)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let ok = linux_pipewire::available();
+        (
+            ok,
+            (!ok).then(|| "Needs PipeWire (not running here).".to_string()),
+        )
+    }
+}
+
+/// The programs capturing a microphone now, CaptureMann left out (VOC-5).
+pub fn mic_users() -> Result<Vec<crate::meeting::MicUser>, cm_core::CmError> {
+    #[cfg(target_os = "macos")]
+    {
+        if !mic_users_support().0 {
+            return Ok(Vec::new());
+        }
+        mac_mic_users::mic_users()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        win_process_loopback::mic_users()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        linux_pipewire::mic_users()
     }
 }

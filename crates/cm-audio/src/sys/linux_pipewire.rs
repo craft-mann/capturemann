@@ -86,6 +86,16 @@ pub fn audio_apps() -> Result<Vec<crate::app_audio::AudioApp>, CmError> {
     Ok(reg.audio_apps(std::process::id()))
 }
 
+/// The apps using a microphone now (VOC-5).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn mic_users() -> Result<Vec<crate::meeting::MicUser>, CmError> {
+    if !available() {
+        return Ok(Vec::new());
+    }
+    let reg = super::pw_registry::query().map_err(CmError::internal)?;
+    Ok(reg.mic_users(std::process::id()))
+}
+
 /// The microphone factory the app uses by default: PipeWire when its daemon is reachable (Linux),
 /// else `fallback` (the cpal factory on macOS and Windows, and on a Linux without PipeWire).
 pub fn prefer_pipewire_mic(fallback: SourceFactory) -> SourceFactory {
@@ -615,6 +625,7 @@ mod tests {
         let reg = Registry {
             nodes: vec![node(1, "a", 2), node(2, "b", 0)],
             streams: Vec::new(),
+            mic_streams: Vec::new(),
             default_source: Some("b".into()),
             default_sink: None,
         };
