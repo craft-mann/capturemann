@@ -1498,7 +1498,10 @@ mod tests {
         // Two cameras: a chip row appears under the webcam toggle.
         assert!(m.heights().body > base + 30.0);
         let calm = m.heights().body;
-        m.set_devices(blocked_devices());
+        // Only the permissions change: losing system audio too would take the app picker away.
+        let mut denied = blocked_devices();
+        denied.system_audio_supported = true;
+        m.set_devices(denied);
         // A permission problem adds its text and an "Open System Settings" button, twice.
         assert!(m.heights().body > calm + 2.0 * 60.0);
         // Longer text wraps to more lines.
