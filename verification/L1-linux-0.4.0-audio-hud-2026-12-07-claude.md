@@ -25,6 +25,8 @@
 
 - The hint under the countdown ("Click, then Space skips · Esc cancels") is cut at both ends: the
   window is 176 px wide. Not from this change; the code is shared with macOS and Windows.
+  **Fixed** in `81de1851` (window 340 px, disc still centred): the full line was seen on the same
+  laptop under X11; not seen on Wayland, macOS or Windows.
 - "The microphone has delivered only silence" stayed on the bar after speech had been heard from the
   virtual microphone. Not investigated.
 - The live reader left phrases out (debug build, CPU). No latency or CPU numbers were taken.
