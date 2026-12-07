@@ -36,6 +36,7 @@ fn ai_methods_parse_to_themselves() {
             json!({"capture_id": "rec_1", "language": "auto"}),
         ),
         ("get_transcript", json!({"capture_id": "rec_1"})),
+        ("get_live_transcript", json!({"recording_id": "rec_1"})),
         ("get_captions", json!({"capture_id": "rec_1"})),
         (
             "set_captions",
@@ -113,7 +114,7 @@ fn ai_methods_parse_to_themselves() {
     ] {
         assert_eq!(parse_ok(m, p).op.method(), m);
     }
-    assert_eq!(AI_METHODS.len(), 33);
+    assert_eq!(AI_METHODS.len(), 34);
 }
 
 /// AU-7: the arguments of the two transcript edits are checked.

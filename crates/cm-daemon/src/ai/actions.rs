@@ -44,6 +44,12 @@ pub enum AiOp {
     GetTranscript {
         capture_id: String,
     },
+    /// The lines read so far while an audio recording runs (VOC-3.AC10).
+    GetLiveTranscript {
+        recording_id: String,
+        /// Only lines that start at this second of the recording or later.
+        since: Option<f64>,
+    },
     GetCaptions {
         capture_id: String,
         /// `None`: the original captions; a code: that translation (AI-5).
@@ -188,6 +194,7 @@ impl AiOp {
             AiOp::RemoveTextModel { .. } => "remove_text_model",
             AiOp::Transcribe { .. } => "transcribe",
             AiOp::GetTranscript { .. } => "get_transcript",
+            AiOp::GetLiveTranscript { .. } => "get_live_transcript",
             AiOp::GetCaptions { .. } => "get_captions",
             AiOp::SetCaptions { .. } => "set_captions",
             AiOp::ReplaceInCaptions { .. } => "replace_in_captions",
@@ -299,6 +306,15 @@ impl AiParams {
                 }
                 if let Some(b) = original_audio {
                     o.insert("original_audio".into(), json!(b));
+                }
+            }
+            AiOp::GetLiveTranscript {
+                recording_id,
+                since,
+            } => {
+                o.insert("recording_id".into(), json!(recording_id));
+                if let Some(s) = since {
+                    o.insert("since".into(), json!(s));
                 }
             }
             AiOp::GetTranscript { capture_id }
@@ -1107,6 +1123,19 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
                 language: language(f)?,
                 model,
                 original_audio: f.bool_opt("original_audio")?,
+            }
+        }
+        "get_live_transcript" => {
+            f.only(&["recording_id", "since"])?;
+            let since = match f.obj.get("since") {
+                None | Some(Value::Null) => None,
+                Some(v) => Some(v.as_f64().filter(|s| *s >= 0.0).ok_or_else(|| {
+                    CmError::invalid_field("since", "must be a number of seconds, 0 or more")
+                })?),
+            };
+            AiOp::GetLiveTranscript {
+                recording_id: f.str_req("recording_id")?,
+                since,
             }
         }
         "get_transcript" | "suggest_zooms" | "suggest_cuts" => {

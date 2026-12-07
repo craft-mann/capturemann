@@ -401,3 +401,91 @@ async fn m2i_exports_write_sounds_and_the_words_do_not_have_them() {
         .iter()
         .all(|l| !l.text.contains('[')));
 }
+
+async fn live_text(r: &Rig, id: &str) -> Value {
+    r.daemon
+        .execute_method(
+            Actor::User,
+            0,
+            "get_live_transcript",
+            &json!({"recording_id": id}),
+        )
+        .await
+        .unwrap()
+}
+
+/// VOC-3.AC6, AC10: nothing reads a recording unless `ai.live_text` is on; with it on the lines of
+/// the growing microphone file are served, and Stop ends it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn voc_3_the_live_transcript_of_a_running_recording() {
+    let Some(r) = rig().await else { return };
+    r.daemon.start_ai_auto_transcribe();
+    tokio::task::yield_now().await;
+    let start = |id: &str| {
+        let dir = start_bundle(&r, id);
+        let w = WavWriter::create(&dir.join("mic.wav"), 1, RATE as u32).unwrap();
+        r.daemon.event_bus().publish(
+            "recording.started",
+            json!({"capture_id": id, "mode": "audio", "tracks": ["mic"]}),
+        );
+        w
+    };
+    // A quiet room, two seconds of sound, a pause.
+    let level = |secs: usize, amp: f32| -> Vec<f32> {
+        (0..secs * RATE)
+            .map(|i| amp * (i as f32 * 0.3).sin())
+            .collect()
+    };
+    let phrase = [level(3, 0.001), level(2, 0.2), level(3, 0.001)].concat();
+
+    let mut off = start("rec_text_off");
+    off.write(&phrase).unwrap();
+    off.patch().unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(
+        live_text(&r, "rec_text_off").await,
+        json!({"enabled": false})
+    );
+
+    r.daemon
+        .execute_method(
+            Actor::User,
+            0,
+            "set_settings",
+            &json!({"values": {"ai.live_text": true}}),
+        )
+        .await
+        .unwrap();
+    let mut on = start("rec_text_on");
+    on.write(&phrase).unwrap();
+    on.patch().unwrap();
+    let mut got = Value::Null;
+    for _ in 0..500 {
+        got = live_text(&r, "rec_text_on").await;
+        if got["lines"].as_array().is_some_and(|l| !l.is_empty()) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(got["enabled"], json!(true), "{got}");
+    let line = &got["lines"][0];
+    assert!(
+        (line["start_s"].as_f64().unwrap() - 2.8).abs() < 0.3,
+        "{got}"
+    );
+    assert!(line["text"].as_str().unwrap().starts_with('w'), "{got}");
+    assert_eq!(got["dropped_pieces"], json!(0));
+
+    r.daemon.event_bus().publish(
+        "recording.stopped",
+        json!({"capture_id": "rec_text_on", "tracks": ["mic"], "reason": "stopped"}),
+    );
+    for _ in 0..500 {
+        got = live_text(&r, "rec_text_on").await;
+        if got == json!({"enabled": false}) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(got, json!({"enabled": false}));
+}

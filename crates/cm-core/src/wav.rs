@@ -324,6 +324,28 @@ fn parse_header(h: &[u8]) -> io::Result<(WavInfo, u64)> {
     }
 }
 
+/// The samples (interleaved) of a WAV that is still being written, from frame `from`, at most
+/// `max_frames` of them. What counts is what the file holds, not what its header says: the writer
+/// patches the sizes about once a second. A frame that is only partly there is left for next time.
+pub fn read_frames_from(
+    path: &Path,
+    from: u64,
+    max_frames: usize,
+) -> io::Result<(WavInfo, Vec<f32>)> {
+    let mut f = File::open(path)?;
+    let mut h = Vec::with_capacity(128);
+    (&mut f).take(128).read_to_end(&mut h)?;
+    let (info, data_at) = parse_header(&h)?;
+    let frame = u64::from(info.channels.max(1)) * u64::from(BYTES_PER_SAMPLE);
+    let there = f.metadata()?.len().saturating_sub(data_at) / frame;
+    let take = there.saturating_sub(from).min(max_frames as u64);
+    f.seek(SeekFrom::Start(data_at + from.min(there) * frame))?;
+    let mut bytes = vec![0u8; (take * frame) as usize];
+    f.read_exact(&mut bytes)?;
+    let (words, _) = bytes.as_chunks::<4>();
+    Ok((info, words.iter().map(|b| f32::from_le_bytes(*b)).collect()))
+}
+
 /// Repairs the size fields of a WAV left by a crash or truncation: the data chunk becomes
 /// everything after the header, rounded down to whole frames (RF64 if it is longer than a RIFF
 /// file can say). Returns the repaired info.
@@ -544,5 +566,32 @@ mod tests {
             w.write(&samples(100)).unwrap();
         }
         assert_eq!(hound::WavReader::open(&p).unwrap().duration(), 100);
+    }
+
+    /// VOC-3: the tail of a file in the middle of being written is read whole frames at a time,
+    /// beyond what the header says so far.
+    #[test]
+    fn a_growing_file_is_read_from_a_frame() {
+        let dir = std::env::temp_dir().join(format!("cm-wav-tail-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("tail.wav");
+        let mut w = WavWriter::create(&path, 2, 48_000).unwrap();
+        w.write(&[0.1, 0.2, 0.3, 0.4]).unwrap();
+        w.patch().unwrap();
+        // Two more samples and half a frame, appended without a new header.
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap();
+        for s in [0.5f32, 0.6, 0.7] {
+            io::Write::write_all(&mut f, &s.to_le_bytes()).unwrap();
+        }
+        let (info, got) = read_frames_from(&path, 1, 100).unwrap();
+        assert_eq!((info.channels, info.sample_rate), (2, 48_000));
+        assert_eq!(got, [0.3, 0.4, 0.5, 0.6]);
+        assert_eq!(read_frames_from(&path, 0, 1).unwrap().1, [0.1, 0.2]);
+        assert!(read_frames_from(&path, 9, 4).unwrap().1.is_empty());
+        drop(w);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

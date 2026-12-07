@@ -113,6 +113,16 @@ pub const FEATURES: &[Feature] = &[
         cli_args: &[],
         tool_params: &[],
     },
+    // VOC-3: the switch is app-only; agents read the lines.
+    Feature {
+        id: "live_transcript",
+        name: "Live transcript",
+        stage: Stage::Preview,
+        tools: &["get_live_transcript"],
+        cli_commands: &[],
+        cli_args: &[("ai transcript", "live"), ("ai transcript", "since")],
+        tool_params: &[],
+    },
 ];
 
 /// The feature with this id.
@@ -159,7 +169,8 @@ mod tests {
                 "click_guide",
                 "boards",
                 "quick_capture",
-                "meeting_notice"
+                "meeting_notice",
+                "live_transcript"
             ]
         );
     }

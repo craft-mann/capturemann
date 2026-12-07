@@ -1855,6 +1855,25 @@ fn ai_tools() -> Vec<ToolSpec> {
                 "original_audio": { "type": "boolean" } })),
         ),
         ai_tool(
+            "get_live_transcript",
+            Tier::Free,
+            false,
+            "VOC-3",
+            "Read what has been understood so far of an audio recording that is still running: short lines with their start and end in seconds of the recording, a draft made on this computer with a small speech model. Poll with `since` set to the `end_s` of the last line you have. `dropped_pieces` counts phrases left out because the computer was behind. Answers `{ enabled: false }` when nothing reads this recording live: the user has not turned the live transcript on (there is no tool that does), no `base` or `small` model is installed, it is a screen recording, or it has stopped. After Stop, run or wait for `transcribe` and use get_transcript, which replaces this draft.",
+            json!({
+                "recording_id": { "type": "string", "description": "The recording that is running (`get_recording_status`)." },
+                "since": { "type": "number", "minimum": 0, "description": "Only lines that start at this second or later." } }),
+            &["recording_id"],
+            json!({ "type": "object", "properties": {
+                "enabled": { "type": "boolean" },
+                "lines": { "type": "array", "items": { "type": "object", "properties": {
+                    "start_s": { "type": "number" }, "end_s": { "type": "number" },
+                    "text": { "type": "string" } },
+                    "required": ["start_s", "end_s", "text"] } },
+                "dropped_pieces": { "type": "integer" } },
+                "required": ["enabled"] }),
+        ),
+        ai_tool(
             "get_transcript",
             Tier::Free,
             false,

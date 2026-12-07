@@ -132,6 +132,13 @@ pub trait TranscribeService: Send + Sync {
     /// follower the caller keeps between calls (`None` the first time). Returns how many pieces it
     /// finished; `progress` returning `false` stops the piece in hand. A service that cannot follow
     /// a recording does nothing.
+    /// The speech model of the live transcript (VOC-3), loaded once for a recording and run
+    /// beside it on few threads.
+    fn open_live(&self, model: &str) -> Result<Arc<dyn cm_ai::transcribe::Transcriber>, CmError> {
+        let _ = model;
+        Err(CmError::not_implemented("no live transcript in this build"))
+    }
+
     fn live_step(
         &self,
         req: &LiveRequest,

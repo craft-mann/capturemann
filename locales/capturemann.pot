@@ -4610,6 +4610,9 @@ msgstr ""
 msgid "Read the diagnostics"
 msgstr ""
 
+msgid "Read the live transcript"
+msgstr ""
+
 msgid "Read the text in a screenshot"
 msgstr ""
 
@@ -6368,6 +6371,9 @@ msgstr ""
 msgid "The list is full. Remove a phrase to add another."
 msgstr ""
 
+msgid "The live text is a draft; the transcript after you stop replaces it."
+msgstr ""
+
 msgid "The mic is selected but silent. It may be muted with a hardware switch."
 msgstr ""
 
@@ -6640,6 +6646,9 @@ msgid "The word as it should read"
 msgstr ""
 
 msgid "The words for this part are still being made."
+msgstr ""
+
+msgid "The words of an audio recording appear while it runs."
 msgstr ""
 
 msgid "The {track} file ended early ({detail}); what was written is kept"
@@ -10019,6 +10028,10 @@ msgstr ""
 
 msgctxt "feature name"
 msgid "Boards"
+msgstr ""
+
+msgctxt "feature name"
+msgid "Live transcript"
 msgstr ""
 
 msgctxt "feature name"

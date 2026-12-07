@@ -127,7 +127,13 @@ pub(super) async fn ai(cx: &mut Ctx<'_>, cmd: AiCmd) -> Result<(), CliError> {
         }
         AiCmd::Report(a) => report(cx, a).await,
         AiCmd::Transcribe(a) => transcribe(cx, a).await,
-        AiCmd::Transcript { id, words } => transcript(cx, id, words).await,
+        AiCmd::Transcript {
+            id,
+            words,
+            live: false,
+            ..
+        } => transcript(cx, id, words).await,
+        AiCmd::Transcript { id, since, .. } => live_transcript(cx, id, since).await,
         AiCmd::Normalize(a) => normalize(cx, a).await,
         AiCmd::Normalized { id } => normalized(cx, id).await,
         AiCmd::Translate(a) => translate(cx, a).await,
@@ -1064,6 +1070,41 @@ async fn wait_job(
         }
         tokio::time::sleep(std::time::Duration::from_millis(250)).await;
     }
+}
+
+/// `ai transcript <id> --live` (`get_live_transcript`, VOC-3).
+async fn live_transcript(cx: &mut Ctx<'_>, id: String, since: Option<f64>) -> Result<(), CliError> {
+    let mut p = json!({ "recording_id": id });
+    if let Some(s) = since {
+        p["since"] = json!(s);
+    }
+    let mut c = cx.client().await?;
+    let r = c.call("get_live_transcript", p).await?;
+    cx.emit(&r, |r| {
+        if r["enabled"] != json!(true) {
+            return "No live transcript for this recording (it is off, no base or small model is \
+                    installed, or the recording has stopped)."
+                .to_string();
+        }
+        let mut s = String::new();
+        for l in r["lines"].as_array().into_iter().flatten() {
+            let _ = writeln!(
+                s,
+                "{} - {}  {}",
+                stamp(l["start_s"].as_f64().unwrap_or(0.0)),
+                stamp(l["end_s"].as_f64().unwrap_or(0.0)),
+                plain(&l["text"]),
+            );
+        }
+        if s.is_empty() {
+            s.push_str("No lines yet.\n");
+        }
+        if let Some(n) = r["dropped_pieces"].as_u64().filter(|n| *n > 0) {
+            let _ = writeln!(s, "{n} phrases left out because the computer was behind.");
+        }
+        s.trim_end().to_string()
+    });
+    Ok(())
 }
 
 async fn transcript(cx: &mut Ctx<'_>, id: String, words: bool) -> Result<(), CliError> {

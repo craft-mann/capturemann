@@ -121,6 +121,7 @@ pub const AI_METHODS: &[&str] = &[
     "remove_text_model",
     "transcribe",
     "get_transcript",
+    "get_live_transcript",
     "get_captions",
     "set_captions",
     "replace_in_captions",
@@ -216,6 +217,7 @@ mod captions;
 mod dispatch;
 mod jobs;
 mod live;
+pub(crate) mod live_text;
 mod models;
 mod normalize;
 mod reports;

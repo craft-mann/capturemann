@@ -76,7 +76,7 @@ pub(super) async fn finish(capture_id: &str) -> bool {
 
 /// The bundle folder of a recording in progress: the folder under the library root whose
 /// `recording.lock` carries this id.
-fn find_bundle(
+pub(super) fn find_bundle(
     library: &Arc<std::sync::Mutex<cm_library::Library>>,
     id: &str,
 ) -> Option<std::path::PathBuf> {

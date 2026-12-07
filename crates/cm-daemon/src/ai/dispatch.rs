@@ -98,8 +98,10 @@ impl Daemon {
                 if ev.name == events::RECORDING_STARTED
                     && ev.data.get("mode").and_then(Value::as_str) == Some("audio")
                 {
+                    let _ = inner.live_text_begin(&capture_id).await;
                     let _ = inner.live_begin(&capture_id).await;
                 } else if ev.name == events::RECORDING_DISCARDED {
+                    super::live_text::end(&capture_id);
                     inner.live_discard(&capture_id).await;
                 }
             }
@@ -114,6 +116,7 @@ impl Daemon {
                 };
                 let Some(inner) = weak.upgrade() else { break };
                 let capture_id = capture_id.to_owned();
+                super::live_text::end(&capture_id);
                 // The live run ends first: the job must not read its state while it is written.
                 super::live::finish(&capture_id).await;
                 let _ = inner
@@ -291,6 +294,10 @@ impl Inner {
     /// Runs one AI action.
     pub(crate) async fn ai_op(&self, actor: &Actor, p: AiParams) -> Result<Value, DaemonError> {
         match p.op {
+            AiOp::GetLiveTranscript {
+                recording_id,
+                since,
+            } => Ok(super::live_text::answer(&recording_id, since)),
             AiOp::ListModels => Ok(serde_json::to_value(self.model_list().await?)
                 .map_err(|e| DaemonError::Internal(e.to_string()))?),
             AiOp::DownloadModel { model } => self.download_model(actor, model).await,

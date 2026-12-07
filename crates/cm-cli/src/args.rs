@@ -199,6 +199,13 @@ pub enum AiCmd {
         /// Print the words with their times, not only the caption lines.
         #[arg(long)]
         words: bool,
+        /// The lines read so far of an audio recording that is still running
+        /// (`get_live_transcript`); the live transcript must be on in the app.
+        #[arg(long, conflicts_with = "words")]
+        live: bool,
+        /// With --live: only lines that start at this second of the recording or later.
+        #[arg(long, requires = "live", value_name = "SECONDS")]
+        since: Option<f64>,
     },
     /// Add punctuation, capital letters and paragraph breaks to a transcript with the local text
     /// model, without changing a word (`normalize_transcript`). Writes a separate file; the

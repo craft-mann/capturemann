@@ -54,7 +54,7 @@ pub struct LiveRun {
 
 /// The microphone of a recording in progress, from `recording.lock`: the file to read and the
 /// file time of its first sample. `None` while the recorder has not placed the track yet.
-fn mic_of_lock(bundle: &Path, original: bool) -> Option<(PathBuf, MediaTime)> {
+pub fn mic_of_lock(bundle: &Path, original: bool) -> Option<(PathBuf, MediaTime)> {
     let text = fs::read_to_string(bundle.join("recording.lock")).ok()?;
     let v: Value = serde_json::from_str(&text).ok()?;
     let gaps: Vec<PauseGap> = v

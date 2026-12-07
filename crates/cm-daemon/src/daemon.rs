@@ -1501,7 +1501,13 @@ impl Daemon {
                     .await
             }
             Action::GetRecordingStatus(p) => {
-                inner.engine()?.status(p.recording_id.as_deref()).await
+                let mut status = inner.engine()?.status(p.recording_id.as_deref()).await?;
+                // VOC-3.AC3: how many phrases the live transcript had to leave out.
+                let id = status.get("recording_id").and_then(Value::as_str);
+                if let Some(n) = id.and_then(crate::ai::live_text::dropped_pieces) {
+                    status["dropped_pieces"] = n.into();
+                }
+                Ok(status)
             }
             Action::ListDevices => match &inner.recording {
                 Some(e) => e.devices().await,

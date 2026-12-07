@@ -37,15 +37,18 @@ pub enum PreviewFeature {
     QuickCapture,
     /// The notice when a meeting starts (VOC-5).
     MeetingNotice,
+    /// The text of an audio recording while it runs (VOC-3).
+    LiveTranscript,
 }
 
 impl PreviewFeature {
-    pub const ALL: [PreviewFeature; 5] = [
+    pub const ALL: [PreviewFeature; 6] = [
         PreviewFeature::LongShot,
         PreviewFeature::ClickGuide,
         PreviewFeature::Boards,
         PreviewFeature::QuickCapture,
         PreviewFeature::MeetingNotice,
+        PreviewFeature::LiveTranscript,
     ];
 
     /// The stable key: `ui.preview_intro.<key>` is its flag.
@@ -56,6 +59,7 @@ impl PreviewFeature {
             PreviewFeature::Boards => "boards",
             PreviewFeature::QuickCapture => "quick_capture",
             PreviewFeature::MeetingNotice => "meeting_notice",
+            PreviewFeature::LiveTranscript => "live_transcript",
         }
     }
 
@@ -67,6 +71,7 @@ impl PreviewFeature {
             PreviewFeature::Boards => tr_ctx!("feature name", "Boards"),
             PreviewFeature::QuickCapture => tr_ctx!("feature name", "Quick Capture"),
             PreviewFeature::MeetingNotice => tr_ctx!("feature name", "Meeting notice"),
+            PreviewFeature::LiveTranscript => tr_ctx!("feature name", "Live transcript"),
         }
     }
 
@@ -303,6 +308,7 @@ pub fn send_feedback(feature: PreviewFeature, cx: &mut App) {
         PreviewFeature::Boards => "Boards",
         PreviewFeature::QuickCapture => "Quick Capture",
         PreviewFeature::MeetingNotice => "Meeting notice",
+        PreviewFeature::LiveTranscript => "Live transcript",
     };
     cx.open_url(&feedback_url(name, env!("CARGO_PKG_VERSION")));
 }
@@ -387,6 +393,9 @@ fn popover_lines(feature: PreviewFeature) -> [String; 3] {
             PreviewFeature::MeetingNotice => {
                 tr!("It only asks; your recordings are normal recordings.")
             }
+            PreviewFeature::LiveTranscript => {
+                tr!("The live text is a draft; the transcript after you stop replaces it.")
+            }
         },
         tr!("Tell us what works and what doesn\u{2019}t."),
     ]
@@ -409,6 +418,9 @@ fn intro_line(feature: PreviewFeature) -> String {
         PreviewFeature::MeetingNotice => tr!(
             "A question when a meeting app or a browser starts using the microphone."
         ),
+        PreviewFeature::LiveTranscript => {
+            tr!("The words of an audio recording appear while it runs.")
+        }
     }
 }
 

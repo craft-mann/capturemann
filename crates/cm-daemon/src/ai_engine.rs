@@ -295,6 +295,16 @@ impl TranscribeService for RealTranscribe {
         }
     }
 
+    fn open_live(&self, model: &str) -> Result<Arc<dyn Transcriber>, CmError> {
+        if let Some(e) = &self.engine {
+            return Ok(e.clone());
+        }
+        let (id, path) = store(&self.root).resolve(Some(model))?;
+        // Two threads: the recorder's audio path comes first.
+        let w = WhisperTranscriber::load(&path, &id, true)?.with_threads(2);
+        Ok(Arc::new(w.with_n_max_text_ctx(0)))
+    }
+
     fn live_step(
         &self,
         req: &crate::ai::LiveRequest,

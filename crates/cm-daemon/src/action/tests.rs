@@ -165,6 +165,7 @@ fn samples() -> Vec<(&'static str, Value)> {
             json!({"capture_id": "rec_1", "language": "en", "model": "small"}),
         ),
         ("get_transcript", json!({"capture_id": "rec_1"})),
+        ("get_live_transcript", json!({"recording_id": "rec_1"})),
         ("get_captions", json!({"capture_id": "rec_1"})),
         (
             "set_captions",

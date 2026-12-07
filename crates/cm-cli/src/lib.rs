@@ -104,6 +104,7 @@ pub const CLI_COMMANDS: &[(&str, Option<&str>)] = &[
     ("remove_text_model", Some("ai text-models rm")),
     ("transcribe", Some("ai transcribe")),
     ("get_transcript", Some("ai transcript")),
+    ("get_live_transcript", Some("ai transcript --live")),
     ("get_captions", Some("ai captions get")),
     ("set_captions", Some("ai captions set")),
     ("replace_in_captions", Some("ai captions replace")),

@@ -12767,3 +12767,20 @@ msgstr "Hiện không có ứng dụng nào đang phát âm thanh."
 #, fuzzy
 msgid "This computer can record all sounds only."
 msgstr "Máy này chỉ ghi được mọi âm thanh cùng lúc."
+
+#, fuzzy
+msgid "Read the live transcript"
+msgstr "Đọc bản chép lời trực tiếp"
+
+#, fuzzy
+msgctxt "feature name"
+msgid "Live transcript"
+msgstr "Bản chép lời trực tiếp"
+
+#, fuzzy
+msgid "The live text is a draft; the transcript after you stop replaces it."
+msgstr "Chữ trực tiếp chỉ là bản nháp; bản chép lời sau khi bạn dừng sẽ thay thế nó."
+
+#, fuzzy
+msgid "The words of an audio recording appear while it runs."
+msgstr "Lời trong bản ghi âm hiện ra ngay khi đang ghi."

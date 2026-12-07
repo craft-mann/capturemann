@@ -140,6 +140,7 @@ pub const ACTIONS: &[ActionSpec] = &[
     spec("remove_text_model", Tier::Confirm, true),
     spec("transcribe", Tier::Free, true),
     spec("get_transcript", Tier::Free, false),
+    spec("get_live_transcript", Tier::Free, false),
     spec("get_captions", Tier::Free, false),
     spec("set_captions", Tier::Free, true),
     // AI-6a: find and replace over the caption lines, one undo step. The transcript is untouched.

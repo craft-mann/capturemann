@@ -26,3 +26,7 @@ Strings new or changed since 0.3.9. Please correct the *Vietnamese* column; mark
 | 20 | Record | Ghi | fuzzy |
 | 21 | Meeting notice | Thông báo cuộc họp | fuzzy |
 | 22 | Meetings | Cuộc họp | fuzzy |
+| 23 | Read the live transcript | Đọc bản chép lời trực tiếp | fuzzy |
+| 24 | Live transcript | Bản chép lời trực tiếp | fuzzy |
+| 25 | The live text is a draft; the transcript after you stop replaces it. | Chữ trực tiếp chỉ là bản nháp; bản chép lời sau khi bạn dừng sẽ thay thế nó. | fuzzy |
+| 26 | The words of an audio recording appear while it runs. | Lời trong bản ghi âm hiện ra ngay khi đang ghi. | fuzzy |

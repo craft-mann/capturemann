@@ -405,6 +405,7 @@ pub(crate) fn tool_title(name: &str) -> String {
         "remove_text_model" => tr!("Delete a built-in text model"),
         "transcribe" => tr!("Transcribe a recording"),
         "get_transcript" => tr!("Read a transcript"),
+        "get_live_transcript" => tr!("Read the live transcript"),
         "get_captions" => tr!("Read caption lines"),
         "set_captions" => tr!("Edit captions"),
         "replace_in_captions" => tr!("Replace text in captions"),
