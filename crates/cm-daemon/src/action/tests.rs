@@ -166,6 +166,7 @@ fn samples() -> Vec<(&'static str, Value)> {
         ),
         ("get_transcript", json!({"capture_id": "rec_1"})),
         ("get_live_transcript", json!({"recording_id": "rec_1"})),
+        ("stop_live_transcript", json!({"recording_id": "rec_1"})),
         ("get_captions", json!({"capture_id": "rec_1"})),
         (
             "set_captions",
@@ -463,7 +464,7 @@ fn agt_1_ac4_internal_actions_are_explicit() {
     ] {
         assert!(!is_internal(public), "{public}");
     }
-    assert_eq!(INTERNAL_ACTIONS.len(), 11);
+    assert_eq!(INTERNAL_ACTIONS.len(), 12);
 }
 
 #[test]

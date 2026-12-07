@@ -1187,13 +1187,14 @@ pub fn all() -> Vec<ToolSpec> {
             mutating: true,
             destructive: false,
             spec: "VOC-1",
-            summary: "Add a marker (a moment worth coming back to, with an optional label) to the running recording at the current recorded time, or to a finished recording at `at`. Markers are stored in `manifest.markers` in recorded time (the timer: pauses do not count), so a marker set at 02:00 stays at 120 s after a pause. On a finished recording it is one revision and one undo step. Give nothing but `label` (and optionally `recording_id`) for the running recording; give `capture_id` and `at` (seconds) for a finished one.",
+            summary: "Add a marker (a moment worth coming back to, with an optional label) to the running recording at the current recorded time, or to a finished recording at `at`. Markers are stored in `manifest.markers` in recorded time (the timer: pauses do not count), so a marker set at 02:00 stays at 120 s after a pause. On a finished recording it is one revision and one undo step. Give nothing but `label` (and optionally `recording_id`) for the running recording; give `capture_id` and `at` (seconds) for a finished one. On the running recording `at` alone marks that earlier moment (for example the `start_s` of a get_live_transcript line), and `at` with `remove: true` takes back a marker you set there.",
             input: json!({ "type": "object", "properties": {
                 "recording_id": { "type": "string", "minLength": 1,
                                   "description": "From start_recording; optional while only one recording exists. Not with `capture_id`." },
                 "capture_id": { "type": "string", "minLength": 1, "description": "A finished recording; needs `at`." },
-                "at": { "type": "number", "minimum": 0, "description": "Seconds of recorded time (pauses removed). With `capture_id`: where to add the marker to a finished recording. Without it, and with `label`: the running recording's marker set at that time gets the label (nothing is added)." },
+                "at": { "type": "number", "minimum": 0, "description": "Seconds of recorded time (pauses removed). With `capture_id`: where to add the marker to a finished recording. Without it: an earlier moment of the running recording; with `label` too, the marker already set there gets the label (nothing is added)." },
                 "label": { "type": "string", "maxLength": 200, "description": "Optional short label." },
+                "remove": { "type": "boolean", "description": "Running recording only, with `at`: take back the marker you set there." },
                 "request_id": request_id() },
                 "additionalProperties": false }),
             output: json!({ "type": "object", "properties": {
@@ -1859,13 +1860,14 @@ fn ai_tools() -> Vec<ToolSpec> {
             Tier::Free,
             false,
             "VOC-3",
-            "Read what has been understood so far of an audio recording that is still running: short lines with their start and end in seconds of the recording, a draft made on this computer with a small speech model. Poll with `since` set to the `end_s` of the last line you have. `dropped_pieces` counts phrases left out because the computer was behind. Answers `{ enabled: false }` when nothing reads this recording live: the user has not turned the live transcript on (there is no tool that does), no `base` or `small` model is installed, it is a screen recording, or it has stopped. After Stop, run or wait for `transcribe` and use get_transcript, which replaces this draft.",
+            "Read what has been understood so far of an audio recording that is still running: short lines with their start and end in seconds of the recording, a draft made on this computer with a small speech model. Poll with `since` set to the `end_s` of the last line you have. `dropped_pieces` counts phrases left out because the computer was behind. Answers `{ enabled: false }` when nothing reads this recording live: the user has not turned the live transcript on (there is no tool that does), it is a screen recording or it has stopped; with `reason` `no_model` when no `base` or `small` model is installed, or `waiting` when the user chose to wait until Stop. After Stop, run or wait for `transcribe` and use get_transcript, which replaces this draft.",
             json!({
                 "recording_id": { "type": "string", "description": "The recording that is running (`get_recording_status`)." },
                 "since": { "type": "number", "minimum": 0, "description": "Only lines that start at this second or later." } }),
             &["recording_id"],
             json!({ "type": "object", "properties": {
                 "enabled": { "type": "boolean" },
+                "reason": { "type": "string", "enum": ["no_model", "waiting"] },
                 "lines": { "type": "array", "items": { "type": "object", "properties": {
                     "start_s": { "type": "number" }, "end_s": { "type": "number" },
                     "text": { "type": "string" } },

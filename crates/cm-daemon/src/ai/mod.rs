@@ -122,6 +122,7 @@ pub const AI_METHODS: &[&str] = &[
     "transcribe",
     "get_transcript",
     "get_live_transcript",
+    "stop_live_transcript",
     "get_captions",
     "set_captions",
     "replace_in_captions",

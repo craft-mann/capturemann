@@ -465,6 +465,9 @@ pub(super) async fn record_marker(cx: &mut Ctx<'_>, a: RecordMarkerArgs) -> Resu
     if let Some(at) = a.at {
         p.insert("at".into(), json!(at));
     }
+    if a.remove {
+        p.insert("remove".into(), json!(true));
+    }
     let params = cx.mutating(Value::Object(p), "");
     let mut c = cx.client().await?;
     let r = c.call("add_marker", params).await?;
@@ -473,6 +476,9 @@ pub(super) async fn record_marker(cx: &mut Ctx<'_>, a: RecordMarkerArgs) -> Resu
         let label = r["marker"]["label"]
             .as_str()
             .map_or_else(String::new, |l| format!(" \"{l}\""));
+        if r["removed"] == json!(true) {
+            return format!("Marker at {at} taken back");
+        }
         match r["capture_id"].as_str() {
             Some(id) => format!("Marker{label} added at {at} to {id}"),
             None => format!("Marker{label} added at {at}"),

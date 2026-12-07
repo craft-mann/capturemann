@@ -562,7 +562,7 @@ async fn voc1_ac4_markers_are_in_recorded_time_and_survive_pauses() {
     for bad in [
         json!({ "capture_id": id, "at": 500 }),
         json!({ "capture_id": id }),
-        json!({ "at": 5 }),
+        json!({ "capture_id": id, "at": 5, "remove": true }),
     ] {
         let e = user(&r.daemon, "add_marker", bad.clone())
             .await
@@ -574,7 +574,7 @@ async fn voc1_ac4_markers_are_in_recorded_time_and_survive_pauses() {
 /// Without a recording the running-recording form is `not_found`; during the countdown
 /// `invalid_input`.
 /// The HUD's "Add a label (optional)" after a marker: `at` with `label` names the marker set at
-/// that time and adds none; no marker there is `not_found`; `at` without a label is refused.
+/// that time and adds none; no marker there is `not_found`.
 #[tokio::test]
 async fn voc1_a_marker_can_be_labelled_after_it_was_set() {
     let r = rig();
@@ -597,15 +597,53 @@ async fn voc1_a_marker_can_be_labelled_after_it_was_set() {
         .await
         .unwrap_err();
     assert_eq!(code(&e), ErrorCode::NotFound);
-    let e = user(&r.daemon, "add_marker", json!({ "at": at }))
-        .await
-        .unwrap_err();
-    assert_eq!(code(&e), ErrorCode::InvalidInput);
     let stopped = user(&r.daemon, "stop_recording", json!({})).await.unwrap();
     let m = manifest(&r, &path_of(&stopped));
     let markers = m["markers"].as_array().unwrap();
     assert_eq!(markers.len(), 1);
     assert_eq!(markers[0]["label"], "Budget");
+}
+
+/// VOC-3.AC5: a marker at an earlier moment (a line of the live transcript), taken back by the
+/// one who set it and by nobody else; none past the timer.
+#[tokio::test]
+async fn voc3_ac5_a_marker_at_an_earlier_moment_and_its_undo() {
+    let r = rig();
+    user(&r.daemon, "start_recording", audio(json!({})))
+        .await
+        .unwrap();
+    r.host.advance_ns(60 * SEC);
+    let mine = user(&r.daemon, "add_marker", json!({ "at": 12.5 }))
+        .await
+        .unwrap();
+    assert!((mine["marker"]["at"].as_f64().unwrap() - 12.5).abs() < 0.01);
+    assert_eq!(mine["count"], 1);
+    let e = user(&r.daemon, "add_marker", json!({ "at": 90 }))
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+    let e = as_agent(
+        &r.daemon,
+        "add_marker",
+        json!({ "at": 12.5, "remove": true }),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::NotFound);
+    let gone = user(
+        &r.daemon,
+        "add_marker",
+        json!({ "at": 12.5, "remove": true }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        (gone["count"].clone(), gone["removed"].clone()),
+        (json!(0), json!(true))
+    );
+    let stopped = user(&r.daemon, "stop_recording", json!({})).await.unwrap();
+    let m = manifest(&r, &path_of(&stopped));
+    assert!(m["markers"].as_array().is_none_or(Vec::is_empty), "{m}");
 }
 
 #[tokio::test]

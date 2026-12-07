@@ -10,6 +10,7 @@ pub mod clock;
 pub mod dirs;
 pub mod memory;
 pub mod opener;
+pub mod power;
 pub mod priority;
 pub mod process;
 pub mod sleep;

@@ -298,6 +298,9 @@ impl Inner {
                 recording_id,
                 since,
             } => Ok(super::live_text::answer(&recording_id, since)),
+            AiOp::StopLiveTranscript { recording_id } => {
+                Ok(super::live_text::wait_until_stop(&recording_id))
+            }
             AiOp::ListModels => Ok(serde_json::to_value(self.model_list().await?)
                 .map_err(|e| DaemonError::Internal(e.to_string()))?),
             AiOp::DownloadModel { model } => self.download_model(actor, model).await,

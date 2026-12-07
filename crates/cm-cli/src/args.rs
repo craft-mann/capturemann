@@ -1474,9 +1474,13 @@ pub struct RecordMarkerArgs {
     /// A finished recording to mark (needs `--at`).
     #[arg(long, value_name = "CAPTURE_ID", requires = "at")]
     pub capture: Option<String>,
-    /// Seconds of recorded time for a finished recording (pauses removed).
-    #[arg(long, value_name = "SECONDS", requires = "capture")]
+    /// Seconds of recorded time (pauses removed): where to mark a finished recording, or an
+    /// earlier moment of the running one (with --label, name the marker already there).
+    #[arg(long, value_name = "SECONDS")]
     pub at: Option<f64>,
+    /// Take back the marker you set at --at on the running recording.
+    #[arg(long, requires = "at", conflicts_with_all = ["capture", "label"])]
+    pub remove: bool,
 }
 
 #[derive(Debug, Args)]

@@ -141,6 +141,7 @@ pub const ACTIONS: &[ActionSpec] = &[
     spec("transcribe", Tier::Free, true),
     spec("get_transcript", Tier::Free, false),
     spec("get_live_transcript", Tier::Free, false),
+    spec("stop_live_transcript", Tier::Free, true),
     spec("get_captions", Tier::Free, false),
     spec("set_captions", Tier::Free, true),
     // AI-6a: find and replace over the caption lines, one undo step. The transcript is untouched.
@@ -253,6 +254,7 @@ pub const INTERNAL_ACTIONS: &[&str] = &[
     "save_preset",
     "delete_preset",
     "reorder_presets",
+    "stop_live_transcript",
 ];
 
 /// Whether `name` is in [`INTERNAL_ACTIONS`].

@@ -726,7 +726,14 @@ impl HudState {
                 let at_ms = data.get("at_ms").and_then(Value::as_i64).unwrap_or(0);
                 let by_user = data.get("by").and_then(Value::as_str) == Some("user");
                 let labelled = data.get("label").is_some_and(|l| !l.is_null());
-                if labelled {
+                // A marker set or taken back at an earlier moment (a live line, VOC-3) asks for
+                // no label.
+                let flag = |k: &str| data.get(k).and_then(Value::as_bool) == Some(true);
+                if flag("removed") || (flag("earlier") && !labelled) {
+                    if flag("removed") && self.marker_prompt.is_some_and(|p| p.at_ms == at_ms) {
+                        self.marker_prompt = None;
+                    }
+                } else if labelled {
                     // The label arrived (typed in the prompt, or an agent named it).
                     if self.marker_prompt.is_some_and(|p| p.at_ms == at_ms) {
                         self.marker_prompt = None;

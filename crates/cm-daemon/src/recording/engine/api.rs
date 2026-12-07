@@ -588,8 +588,9 @@ impl RecordingEngine {
 
     /// Sets a marker on the running recording at the current recorded time (VOC-1.AC4): the HUD
     /// timer, so a pause does not move it. `{ recording_id, marker: { at, at_ms, label, by },
-    /// count }`. With `relabel_at` (the `at` of a marker set earlier) nothing is added: the marker
-    /// at that time gets `label` (`not_found` when there is none). Works while recording, paused
+    /// count }`. With `at` and `label` nothing is added: the marker set at that time gets the label
+    /// (`not_found` when there is none). With `at` alone a marker is added at that earlier
+    /// moment; with `at` and `remove` the caller's own marker there is taken back. Works while recording, paused
     /// or in the resume countdown; during the start
     /// countdown it is `invalid_input`, without a recording `not_found`.
     pub async fn add_marker(
@@ -597,7 +598,8 @@ impl RecordingEngine {
         actor: &Actor,
         id: Option<&str>,
         label: Option<&str>,
-        relabel_at: Option<cm_core::MediaTime>,
+        at: Option<cm_core::MediaTime>,
+        remove: bool,
     ) -> Result<Value, DaemonError> {
         let sh = self.active_for(id)?;
         let phase = lock(&sh.meta).phase;
@@ -612,8 +614,10 @@ impl RecordingEngine {
         let joined = tokio::task::spawn_blocking(move || {
             let mut g = lock(&sh2.session);
             match g.as_mut() {
-                Some(s) => match relabel_at {
-                    Some(at) => s.relabel_marker(at, label2.as_deref()),
+                Some(s) => match at {
+                    Some(at) if remove => s.remove_marker(at, &by),
+                    Some(at) if label2.is_some() => s.relabel_marker(at, label2.as_deref()),
+                    Some(at) => s.add_marker_at(at, &by),
                     None => s.add_marker(label2.as_deref(), &by),
                 }
                 .map(|m| (m, s.markers().len())),
@@ -629,9 +633,11 @@ impl RecordingEngine {
         self.inner.publish(
             &sh,
             events::RECORDING_MARKER,
-            json!({ "at_ms": at_ms, "label": marker.label, "by": marker.by, "count": count }),
+            json!({ "at_ms": at_ms, "label": marker.label, "by": marker.by, "count": count,
+                    // Set or taken back at an earlier moment: no "add a label" prompt.
+                    "earlier": at.is_some(), "removed": remove }),
         );
-        Ok(json!({
+        let mut out = json!({
             "recording_id": sh.id,
             "marker": {
                 "at": marker.at.as_secs_f64(),
@@ -640,7 +646,11 @@ impl RecordingEngine {
                 "by": marker.by,
             },
             "count": count,
-        }))
+        });
+        if remove {
+            out["removed"] = json!(true);
+        }
+        Ok(out)
     }
 
     /// Skips the running countdown (Space, REC-1.AC5).

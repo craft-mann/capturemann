@@ -27,11 +27,21 @@ pub struct AddMarkerParams {
     /// Recorded time, for a finished recording.
     pub at: Option<MediaTime>,
     pub label: Option<String>,
+    /// Running recording only: take back the caller's marker at `at`.
+    pub remove: bool,
     pub request_id: Option<String>,
 }
 
 pub(crate) fn parse(f: &Fields<'_>) -> Result<Action, CmError> {
-    f.only(&["recording_id", "capture_id", "at", "label", "request_id"])?;
+    f.only(&[
+        "recording_id",
+        "capture_id",
+        "at",
+        "label",
+        "remove",
+        "request_id",
+    ])?;
+    let remove = f.bool_or("remove", false)?;
     let capture_id = f.str_opt("capture_id")?;
     let recording_id = f.str_opt("recording_id")?;
     let at = match f.obj.get("at") {
@@ -51,17 +61,15 @@ pub(crate) fn parse(f: &Fields<'_>) -> Result<Action, CmError> {
                 "is required with `capture_id` (seconds of recorded time)",
             ))
         }
-        // The running form with `at` and a label gives the marker set at that time its label
-        // (the HUD's "Add a label" after a marker); without a label it makes no sense.
-        (None, Some(_), _) if f.str_opt("label")?.is_none() => {
-            return Err(CmError::invalid_field(
-                "at",
-                "needs `label` for a running recording (it names the marker set at that time); give `capture_id` too for a finished one",
-            ))
-        }
         _ => {}
     }
     let label = f.str_opt("label")?;
+    if remove && (capture_id.is_some() || at.is_none() || label.is_some()) {
+        return Err(CmError::invalid_field(
+            "remove",
+            "takes back a marker of the running recording: give `at` and nothing else (use `undo` on a finished one)",
+        ));
+    }
     // Validate the label now, so a bad one never reaches the engine.
     cm_library::rec_edit::normalize_marker_label(label.as_deref())?;
     Ok(Action::AddMarker(AddMarkerParams {
@@ -69,14 +77,21 @@ pub(crate) fn parse(f: &Fields<'_>) -> Result<Action, CmError> {
         capture_id,
         at,
         label,
+        remove,
         request_id: f.request_id()?,
     }))
 }
 
 pub(crate) fn summary(p: &AddMarkerParams) -> String {
+    if p.remove {
+        return "Take back a marker of the running recording".to_owned();
+    }
     match (&p.capture_id, p.at) {
         (Some(id), Some(at)) => format!("Add a marker at {:.1} s to {id}", at.as_secs_f64()),
-        (None, Some(at)) => format!("Label the marker at {:.1} s", at.as_secs_f64()),
+        (None, Some(at)) if p.label.is_some() => {
+            format!("Label the marker at {:.1} s", at.as_secs_f64())
+        }
+        (None, Some(at)) => format!("Add a marker at {:.1} s", at.as_secs_f64()),
         _ => "Add a marker to the running recording".to_owned(),
     }
 }
@@ -162,13 +177,18 @@ mod tests {
         };
         assert_eq!(m.at, Some(MediaTime::from_secs_f64(12.5).unwrap()));
         assert!(p(json!({})).is_ok());
+        // VOC-3.AC5: a marker at an earlier moment of the running recording, and taking it back.
+        assert!(p(json!({"at": 3})).is_ok());
+        assert!(p(json!({"at": 3, "remove": true})).is_ok());
     }
 
     #[test]
     fn rejects_mixed_missing_and_unknown_input() {
         for bad in [
             json!({"capture_id": "rec_1"}),
-            json!({"at": 3}),
+            json!({"remove": true}),
+            json!({"at": 3, "remove": true, "label": "x"}),
+            json!({"capture_id": "rec_1", "at": 3, "remove": true}),
             json!({"capture_id": "rec_1", "recording_id": "rec_x", "at": 1}),
             json!({"capture_id": "rec_1", "at": "soon"}),
             json!({"label": 5}),

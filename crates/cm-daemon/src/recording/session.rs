@@ -827,8 +827,54 @@ impl RecordingSession {
             label,
             by: Some(by.to_owned()),
         };
+        self.keep_marker(marker)
+    }
+
+    /// A marker at a moment already recorded (VOC-3.AC5: a click on a line of the live
+    /// transcript). `invalid_input` past the timer.
+    pub fn add_marker_at(&mut self, at: cm_core::MediaTime, by: &str) -> Result<Marker, CmError> {
+        if self.state == SessionState::Stopped {
+            return Err(CmError::invalid_input("The recording is already stopped"));
+        }
+        if at > self.status().recorded {
+            return Err(CmError::invalid_field(
+                "at",
+                "is later than what has been recorded",
+            ));
+        }
+        self.keep_marker(Marker {
+            at,
+            label: None,
+            by: Some(by.to_owned()),
+        })
+    }
+
+    /// Takes back the marker at `at` (within 1 ms) that `by` set. `not_found` when there is none:
+    /// nobody removes another's marker while the recording runs.
+    pub fn remove_marker(&mut self, at: cm_core::MediaTime, by: &str) -> Result<Marker, CmError> {
+        if self.state == SessionState::Stopped {
+            return Err(CmError::invalid_input("The recording is already stopped"));
+        }
+        let target = at.as_millis_floor();
+        let Some(i) = self.markers.iter().position(|m| {
+            (m.at.as_millis_floor() - target).abs() <= 1 && m.by.as_deref() == Some(by)
+        }) else {
+            return Err(CmError::not_found("You set no marker at that time"));
+        };
+        let marker = self.markers.remove(i);
+        self.save_markers()?;
+        Ok(marker)
+    }
+
+    fn keep_marker(&mut self, marker: Marker) -> Result<Marker, CmError> {
         self.markers.push(marker.clone());
         self.markers.sort_by_key(|m| m.at);
+        self.save_markers()?;
+        Ok(marker)
+    }
+
+    /// The markers go into the bundle's lock at once, so a crash does not lose them.
+    fn save_markers(&mut self) -> Result<(), CmError> {
         if let Some(b) = self.bundle.as_mut() {
             b.set_extra(
                 "markers",
@@ -836,7 +882,7 @@ impl RecordingSession {
                     .map_err(|e| CmError::internal(format!("markers: {e}")))?,
             )?;
         }
-        Ok(marker)
+        Ok(())
     }
 
     /// Gives the marker set at `at` (within 1 ms) its label: the HUD's "Add a label" after a
@@ -860,13 +906,7 @@ impl RecordingSession {
         };
         m.label = label;
         let marker = m.clone();
-        if let Some(b) = self.bundle.as_mut() {
-            b.set_extra(
-                "markers",
-                serde_json::to_value(&self.markers)
-                    .map_err(|e| CmError::internal(format!("markers: {e}")))?,
-            )?;
-        }
+        self.save_markers()?;
         Ok(marker)
     }
 

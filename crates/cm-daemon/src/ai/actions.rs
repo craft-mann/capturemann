@@ -44,6 +44,10 @@ pub enum AiOp {
     GetTranscript {
         capture_id: String,
     },
+    /// "Wait until Stop" on battery (VOC-3.AC7). App only.
+    StopLiveTranscript {
+        recording_id: String,
+    },
     /// The lines read so far while an audio recording runs (VOC-3.AC10).
     GetLiveTranscript {
         recording_id: String,
@@ -195,6 +199,7 @@ impl AiOp {
             AiOp::Transcribe { .. } => "transcribe",
             AiOp::GetTranscript { .. } => "get_transcript",
             AiOp::GetLiveTranscript { .. } => "get_live_transcript",
+            AiOp::StopLiveTranscript { .. } => "stop_live_transcript",
             AiOp::GetCaptions { .. } => "get_captions",
             AiOp::SetCaptions { .. } => "set_captions",
             AiOp::ReplaceInCaptions { .. } => "replace_in_captions",
@@ -307,6 +312,9 @@ impl AiParams {
                 if let Some(b) = original_audio {
                     o.insert("original_audio".into(), json!(b));
                 }
+            }
+            AiOp::StopLiveTranscript { recording_id } => {
+                o.insert("recording_id".into(), json!(recording_id));
             }
             AiOp::GetLiveTranscript {
                 recording_id,
@@ -1123,6 +1131,12 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
                 language: language(f)?,
                 model,
                 original_audio: f.bool_opt("original_audio")?,
+            }
+        }
+        "stop_live_transcript" => {
+            f.only(&["recording_id", "request_id"])?;
+            AiOp::StopLiveTranscript {
+                recording_id: f.str_req("recording_id")?,
             }
         }
         "get_live_transcript" => {

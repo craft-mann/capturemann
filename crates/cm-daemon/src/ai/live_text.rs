@@ -33,8 +33,20 @@ pub fn live_text_enabled(settings: &Map<String, Value>) -> bool {
     settings.get(SETTING_LIVE_TEXT).and_then(Value::as_bool) == Some(true)
 }
 
+/// What is happening to a recording whose user asked for the live transcript.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum State {
+    #[default]
+    Reading,
+    /// Neither `base` nor `small` is installed.
+    NoModel,
+    /// The user chose "Wait until Stop" for this recording (VOC-3.AC7).
+    Waiting,
+}
+
 #[derive(Default)]
 struct Text {
+    state: State,
     lines: Vec<LiveLine>,
     dropped: u32,
 }
@@ -67,9 +79,40 @@ pub(crate) fn answer(recording_id: &str, since: Option<f64>) -> Value {
         return json!({ "enabled": false });
     };
     let t = lock(&text);
+    match t.state {
+        State::Reading => {}
+        State::NoModel => return json!({ "enabled": false, "reason": "no_model" }),
+        State::Waiting => return json!({ "enabled": false, "reason": "waiting" }),
+    }
     let since = since.unwrap_or(0.0);
     let lines: Vec<&LiveLine> = t.lines.iter().filter(|l| l.start_s >= since).collect();
     json!({ "enabled": true, "lines": lines, "dropped_pieces": t.dropped })
+}
+
+/// "Wait until Stop": the reading of this recording ends and does not come back.
+pub(crate) fn wait_until_stop(recording_id: &str) -> Value {
+    if let Some(s) = lock(sessions()).get(recording_id) {
+        s.stop.store(true, Ordering::SeqCst);
+        let mut t = lock(&s.text);
+        t.state = State::Waiting;
+        t.lines.clear();
+    }
+    answer(recording_id, None)
+}
+
+/// Keeps a session that reads nothing, so that the panel can say why.
+fn no_model(recording_id: &str) {
+    let text = Text {
+        state: State::NoModel,
+        ..Text::default()
+    };
+    lock(sessions()).insert(
+        recording_id.to_owned(),
+        Session {
+            text: Arc::new(Mutex::new(text)),
+            stop: Arc::new(AtomicBool::new(true)),
+        },
+    );
 }
 
 /// The phrases dropped so far, for `get_recording_status`; `None` when nothing is read.
@@ -186,6 +229,7 @@ impl Inner {
             .iter()
             .find_map(|m| Self::pick_model(&list, Some(m)).ok())
         else {
+            no_model(capture_id);
             return Ok(());
         };
         let language = super::jobs::languages_setting(Some(&settings));
@@ -361,5 +405,14 @@ mod tests {
         assert!(live_text_enabled(&on));
         assert_eq!(answer("rec_nothing", None), json!({ "enabled": false }));
         assert_eq!(dropped_pieces("rec_nothing"), None);
+
+        no_model("rec_no_model");
+        let why = |r| json!({ "enabled": false, "reason": r });
+        assert_eq!(answer("rec_no_model", None), why("no_model"));
+        // VOC-3.AC7: waiting is for this recording only.
+        assert_eq!(wait_until_stop("rec_no_model"), why("waiting"));
+        assert_eq!(wait_until_stop("rec_nothing"), json!({ "enabled": false }));
+        end("rec_no_model");
+        assert_eq!(answer("rec_no_model", None), json!({ "enabled": false }));
     }
 }
