@@ -387,15 +387,7 @@ impl AudioSheetModel {
     /// The name on the system-audio picker: All sounds, or the chosen app (its id while the
     /// list does not have it).
     pub fn system_app_name(&self) -> String {
-        match &self.system_app {
-            None => tr!("All sounds"),
-            Some(id) => self
-                .devices
-                .audio_apps
-                .iter()
-                .find(|a| &a.id == id)
-                .map_or_else(|| id.clone(), |a| a.name.clone()),
-        }
+        self.devices.system_app_name(self.system_app.as_deref())
     }
 
     /// The app the recording takes, when one is chosen and this system can pick one.
@@ -407,12 +399,7 @@ impl AudioSheetModel {
 
     /// The line in the app list when this system cannot record one app (it records all sounds).
     pub fn app_filter_note(&self) -> Option<String> {
-        (self.devices.loaded && !self.devices.app_filter).then(|| {
-            self.devices
-                .app_filter_reason
-                .clone()
-                .unwrap_or_else(|| tr!("This computer can record all sounds only."))
-        })
+        self.devices.app_filter_note()
     }
 
     /// The name on the device picker: the chosen microphone, else the system default.

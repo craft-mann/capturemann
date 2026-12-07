@@ -92,6 +92,30 @@ pub struct Devices {
     pub loaded: bool,
 }
 
+impl Devices {
+    /// The name on the system-audio picker: All sounds, or the chosen app (its id while the list
+    /// does not have it).
+    pub fn system_app_name(&self, chosen: Option<&str>) -> String {
+        match chosen {
+            None => tr!("All sounds"),
+            Some(id) => self
+                .audio_apps
+                .iter()
+                .find(|a| a.id == id)
+                .map_or_else(|| id.to_owned(), |a| a.name.clone()),
+        }
+    }
+
+    /// The line in the app list when this system cannot record one app (it records all sounds).
+    pub fn app_filter_note(&self) -> Option<String> {
+        (self.loaded && !self.app_filter).then(|| {
+            self.app_filter_reason
+                .clone()
+                .unwrap_or_else(|| tr!("This computer can record all sounds only."))
+        })
+    }
+}
+
 /// An app of `list_devices` `system_audio.apps` (0.4.0 N2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AudioAppChoice {
@@ -286,6 +310,9 @@ pub struct SheetModel {
     pub mic: bool,
     pub mic_device: Option<String>,
     pub system_audio: bool,
+    /// One app's sound instead of all sounds (0.4.0 N2); `None` is All sounds.
+    pub system_app: Option<String>,
+    pub app_picker_open: bool,
     pub bubble: CameraChoice,
 }
 
@@ -304,6 +331,8 @@ impl SheetModel {
             mic: defaults.mic,
             mic_device: defaults.mic_device.clone(),
             system_audio: defaults.system_audio,
+            system_app: None,
+            app_picker_open: false,
             bubble: defaults.bubble.clone(),
         }
     }
@@ -630,6 +659,10 @@ impl SheetModel {
             mic: self.mic && !self.devices.mic_permission.blocked(),
             mic_device: self.mic_device.clone(),
             system_audio: self.system_audio && self.devices.system_audio_supported,
+            system_app: self
+                .system_app
+                .clone()
+                .filter(|_| self.devices.app_filter || !self.devices.loaded),
         })
     }
 }
@@ -799,7 +832,7 @@ impl SheetModel {
         }
         webcam += note(self.camera_note());
         let mic = ROW + hint_extra(&self.mic_hint()) + note(self.mic_note());
-        let system = ROW + hint_extra(&self.system_hint());
+        let system = ROW + hint_extra(&self.system_hint()) + self.app_picker_height();
         body += SECTION_GAP
             + CARD_BORDER
             + webcam
@@ -842,6 +875,10 @@ impl SheetModel {
         }
         body += note(self.camera_note());
         body += note(self.mic_note());
+        // The app picker sits under the chips while system audio is on.
+        if self.system_audio {
+            body += self.app_picker_height();
+        }
         if let Some(t) = self.system_audio_note() {
             body += NOTE_GAP + CAPTION_LINE * lines(&t);
         }
@@ -857,6 +894,25 @@ impl SheetModel {
             body,
             footer,
         }
+    }
+
+    /// The room of the app picker under the system audio row (0.4.0 N2): its button, and the
+    /// list while it is open.
+    pub fn app_picker_height(&self) -> f64 {
+        const BUTTON: f64 = 34.0;
+        const ROW: f64 = 32.0;
+        if self.system_audio_note().is_some() {
+            return 0.0;
+        }
+        if !self.app_picker_open {
+            return BUTTON;
+        }
+        let rows = 1 + if self.devices.app_filter_note().is_some() {
+            1
+        } else {
+            self.devices.audio_apps.len().max(1)
+        };
+        BUTTON + ROW * rows as f64 + 8.0
     }
 
     /// R20: the three sources as compact toggle chips (same state and rules as the switch rows of
@@ -1160,6 +1216,51 @@ mod tests {
         assert_eq!(m.camera_note(), Some(Note::Info("No camera found".into())));
     }
 
+    /// 0.4.0 N2: the screen sheet sends one app's sound only where this system can pick an app.
+    #[test]
+    fn aud_2_the_screen_sheet_records_one_app() {
+        let mut m = SheetModel::new(&SheetDefaults::from_settings(&serde_json::Map::new()));
+        m.devices.loaded = true;
+        m.devices.system_audio_supported = true;
+        m.devices.app_filter = true;
+        m.devices.audio_apps = vec![AudioAppChoice {
+            id: "us.zoom.xos".into(),
+            name: "Zoom".into(),
+            playing: Some(true),
+        }];
+        m.set_displays(vec![DisplayChoice {
+            id: 1,
+            name: "Built-in".into(),
+            size: [1920, 1080],
+            scale: 1.0,
+            primary: true,
+        }]);
+        m.system_audio = true;
+        assert_eq!(m.devices.system_app_name(None), "All sounds");
+        assert_eq!(
+            m.options().unwrap().to_params()["system_audio"],
+            json!(true)
+        );
+        m.system_app = Some("us.zoom.xos".into());
+        assert_eq!(m.devices.system_app_name(m.system_app.as_deref()), "Zoom");
+        assert_eq!(
+            m.options().unwrap().to_params()["system_audio"],
+            json!({ "app": "us.zoom.xos" })
+        );
+        m.system_audio = false;
+        assert_eq!(
+            m.options().unwrap().to_params()["system_audio"],
+            json!(false)
+        );
+        m.system_audio = true;
+        m.devices.app_filter = false;
+        assert_eq!(
+            m.options().unwrap().to_params()["system_audio"],
+            json!(true)
+        );
+        assert!(m.devices.app_filter_note().is_some());
+    }
+
     #[test]
     fn microphone_and_system_audio_notes() {
         let mut m = sheet();
@@ -1356,8 +1457,13 @@ mod tests {
             + f64::from(LIST_BLOCK_H)
             + row::SECTION_GAP
             + f64::from(INCLUDE_ROW_H);
-        let source_card =
-            row::SECTION_GAP + row::CARD_BORDER + 3.0 * row::ROW + 2.0 * row::ROW_DIVIDER;
+        // The system audio row of the card also holds the app picker.
+        assert!(!m.system_audio);
+        let source_card = row::SECTION_GAP
+            + row::CARD_BORDER
+            + 3.0 * row::ROW
+            + 2.0 * row::ROW_DIVIDER
+            + m.app_picker_height();
         let display_target = row::SECTION_GAP + row::CHIPS;
         assert_eq!(
             window.body - display.body,

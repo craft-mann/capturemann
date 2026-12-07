@@ -23,7 +23,7 @@ use crate::permissions::{self, Id as PermId};
 use crate::recording::audio_sheet::{
     self as model, AudioSheetModel, People, Preset, METER_SEGMENTS,
 };
-use crate::recording::sheet::{Note, Perm, TargetsLoad};
+use crate::recording::sheet::{Devices, Note, Perm, TargetsLoad};
 use crate::shortcuts::ShortcutAction;
 use crate::theme::{scale, type_scale, Theme};
 use crate::ui::app;
@@ -517,9 +517,62 @@ impl StartSheet {
     }
 
     /// The All sounds / one app picker beside "System audio" (0.4.0 N2).
-    fn app_picker_button(&self, t: &Theme, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
+    /// The chosen app, whether the list is open, and the devices of the mode shown.
+    fn app_choice(&self) -> (Option<String>, bool, &Devices) {
+        if self.mode == SheetMode::Audio {
+            (
+                self.audio.system_app.clone(),
+                self.audio.app_picker_open,
+                &self.audio.devices,
+            )
+        } else {
+            (
+                self.model.system_app.clone(),
+                self.model.app_picker_open,
+                &self.model.devices,
+            )
+        }
+    }
+
+    fn toggle_app_list(&mut self, cx: &mut Context<Self>) {
+        let open = !self.app_choice().1;
+        if self.mode == SheetMode::Audio {
+            self.audio.app_picker_open = open;
+            if open {
+                self.audio.picker_open = false;
+            }
+        } else {
+            self.model.app_picker_open = open;
+        }
+        if open {
+            // The apps playing sound change all the time: read them again.
+            self.load_devices(cx);
+        }
+        cx.notify();
+    }
+
+    /// Takes All sounds (`None`) or one app; choosing an app turns system audio on.
+    fn choose_app(&mut self, id: Option<String>, cx: &mut Context<Self>) {
+        if self.mode == SheetMode::Audio {
+            self.audio.system_audio |= id.is_some();
+            self.audio.system_app = id;
+            self.audio.app_picker_open = false;
+        } else {
+            self.model.system_audio |= id.is_some();
+            self.model.system_app = id;
+            self.model.app_picker_open = false;
+        }
+        cx.notify();
+    }
+
+    pub(super) fn app_picker_button(
+        &self,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
         let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
-        let name = self.audio.system_app_name();
+        let (chosen, _, devices) = self.app_choice();
+        let name = devices.system_app_name(chosen.as_deref());
         div()
             .id("system-app-picker")
             .role(Role::Button)
@@ -546,15 +599,7 @@ impl StartSheet {
             .focus_visible(move |s| s.border_color(focus))
             .child(ellipsis_text(name))
             .child(icon("chevron-down", 11., t.mist))
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.audio.app_picker_open = !this.audio.app_picker_open;
-                if this.audio.app_picker_open {
-                    this.audio.picker_open = false;
-                    // The apps playing sound change all the time: read them again.
-                    this.load_devices(cx);
-                }
-                cx.notify();
-            }))
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_app_list(cx)))
     }
 
     /// One option row of a picker list (the microphone list's look).
@@ -610,13 +655,17 @@ impl StartSheet {
             }))
     }
 
-    fn app_picker_list(&self, t: &Theme, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
-        let chosen = self.audio.system_app.clone();
-        let note = self.audio.app_filter_note();
+    pub(super) fn app_picker_list(
+        &self,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let (chosen, _, devices) = self.app_choice();
+        let note = devices.app_filter_note();
         let apps = if note.is_some() {
             Vec::new()
         } else {
-            self.audio.devices.audio_apps.clone()
+            devices.audio_apps.clone()
         };
         let empty = note.is_none() && apps.is_empty();
         div()
@@ -634,11 +683,7 @@ impl StartSheet {
                     None,
                     chosen.is_none(),
                 )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.audio.system_app = None;
-                    this.audio.app_picker_open = false;
-                    cx.notify();
-                })),
+                .on_click(cx.listener(|this, _, _, cx| this.choose_app(None, cx))),
             )
             .children(apps.into_iter().map(|a| {
                 let id = a.id.clone();
@@ -650,12 +695,7 @@ impl StartSheet {
                     tag,
                     chosen.as_deref() == Some(a.id.as_str()),
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.audio.system_app = Some(id.clone());
-                    this.audio.system_audio = true;
-                    this.audio.app_picker_open = false;
-                    cx.notify();
-                }))
+                .on_click(cx.listener(move |this, _, _, cx| this.choose_app(Some(id.clone()), cx)))
             }))
             .children(
                 note.or_else(|| empty.then(|| tr!("No app is playing sound now.")))

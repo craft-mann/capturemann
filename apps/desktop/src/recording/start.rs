@@ -164,6 +164,8 @@ pub struct StartOptions {
     pub mic: bool,
     pub mic_device: Option<String>,
     pub system_audio: bool,
+    /// With `system_audio`: only this app's sound (0.4.0 N2).
+    pub system_app: Option<String>,
 }
 
 impl StartOptions {
@@ -199,7 +201,13 @@ impl StartOptions {
                 json!(true)
             },
         );
-        p.insert("system_audio".into(), json!(self.system_audio));
+        p.insert(
+            "system_audio".into(),
+            match &self.system_app {
+                Some(app) if self.system_audio => json!({ "app": app }),
+                _ => json!(self.system_audio),
+            },
+        );
         Value::Object(p)
     }
 
@@ -327,6 +335,7 @@ impl SheetDefaults {
             mic: self.mic,
             mic_device: self.mic_device.clone(),
             system_audio: self.system_audio,
+            system_app: None,
         }
     }
 }
@@ -551,6 +560,7 @@ mod tests {
             mic: false,
             mic_device: None,
             system_audio: false,
+            system_app: None,
         }
     }
 
@@ -631,6 +641,7 @@ mod tests {
             mic: true,
             mic_device: Some("mic-9".into()),
             system_audio: true,
+            system_app: None,
         };
         let parsed = StartParams::parse(&map(full.to_params())).unwrap();
         let cam = parsed.camera.unwrap();
@@ -693,6 +704,7 @@ mod tests {
             mic: false,
             mic_device: None,
             system_audio: true,
+            system_app: None,
         };
         let mut stored = o.remembered();
         // The devices are never written by a start (Settings owns them).

@@ -2277,6 +2277,7 @@ fn demo_options(
         mic: plan.mic,
         mic_device: None,
         system_audio: false,
+        system_app: None,
     }
 }
 

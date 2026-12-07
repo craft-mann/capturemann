@@ -1029,6 +1029,26 @@ impl StartSheet {
                 cx.notify();
             }))
         });
+        // 0.4.0 N2: All sounds or one app, under the system audio row (and under the chips of the
+        // Window kind while system audio is on).
+        let app_picker: Vec<gpui::AnyElement> =
+            if sys_supported && (m.kind != TargetKind::Window || m.system_audio) {
+                let button = div()
+                    .flex()
+                    .child(self.app_picker_button(&t, cx))
+                    .into_any_element();
+                let list = m
+                    .app_picker_open
+                    .then(|| self.app_picker_list(&t, cx).into_any_element());
+                std::iter::once(button).chain(list).collect()
+            } else {
+                Vec::new()
+            };
+        let (row_picker, chips_picker) = if m.kind == TargetKind::Window {
+            (Vec::new(), app_picker)
+        } else {
+            (app_picker, Vec::new())
+        };
         // The three rows share one card (R9); the problem notes and the camera chips stay under
         // their row (M35 to M37).
         let [cam_icon, mic_icon, sys_icon] = SOURCE_ICONS;
@@ -1085,7 +1105,7 @@ impl StartSheet {
                 &tr!("System audio"),
                 m.system_hint(),
                 sys_switch,
-                Vec::new(),
+                row_picker,
                 true,
             ));
 
@@ -1143,6 +1163,7 @@ impl StartSheet {
                     .gap(px(10.))
                     .child(window_list::include_row(&t, m.include_chips(), cx))
                     .children(extras)
+                    .children(chips_picker)
                     .into_any_element(),
             ]
         } else {
