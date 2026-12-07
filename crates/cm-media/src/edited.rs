@@ -21,8 +21,10 @@ use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::mpsc::{sync_channel, Receiver};
-use std::time::Instant;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use cm_core::{
     BackgroundKind, CmError, EditContext, EditList, MediaTime, PauseGap, Timeline, TICKS_PER_SECOND,
@@ -320,9 +322,74 @@ fn spawn_pump(job: PumpJob) -> Receiver<PumpMsg> {
     rx
 }
 
+/// The longest a decoder may take to send the next picture (the first one includes its seek).
+const DECODER_ANSWERS_WITHIN: Duration = Duration::from_secs(120);
+/// After this long without a finished frame the export says where it is stuck.
+const STALL_REPORT_AFTER: Duration = Duration::from_secs(120);
+
 fn recv(rx: &Receiver<PumpMsg>, what: &str) -> Result<Vec<u8>, CmError> {
-    rx.recv()
-        .map_err(|_| CmError::internal(format!("the {what} decoder stopped early")))?
+    recv_within(rx, what, DECODER_ANSWERS_WITHIN)
+}
+
+/// Never waits for ever: a decoder that sends nothing fails the export.
+fn recv_within(rx: &Receiver<PumpMsg>, what: &str, limit: Duration) -> Result<Vec<u8>, CmError> {
+    rx.recv_timeout(limit).map_err(|e| {
+        CmError::internal(match e {
+            RecvTimeoutError::Timeout => {
+                format!(
+                    "the {what} decoder sent no picture for {} s",
+                    limit.as_secs()
+                )
+            }
+            RecvTimeoutError::Disconnected => format!("the {what} decoder stopped early"),
+        })
+    })?
+}
+
+/// Where the compositor loop is, for [`StallReport`].
+const STAGES: [&str; 3] = [
+    "waiting for a decoded picture",
+    "composing on the graphics device",
+    "writing the frame to the encoder",
+];
+
+/// Says on standard error where a loop that stopped advancing is stuck. It writes to the stream
+/// itself, so that the line is seen also from a test that is later killed.
+struct StallReport {
+    /// `frame * 4 + stage`.
+    at: Arc<AtomicU64>,
+    done: std::sync::mpsc::Sender<()>,
+}
+
+impl StallReport {
+    fn start() -> StallReport {
+        let at = Arc::new(AtomicU64::new(0));
+        let (done, ended) = std::sync::mpsc::channel::<()>();
+        let seen = at.clone();
+        std::thread::spawn(move || {
+            let mut last = u64::MAX;
+            while let Err(RecvTimeoutError::Timeout) = ended.recv_timeout(STALL_REPORT_AFTER) {
+                let now = seen.load(Ordering::Relaxed);
+                if now == last {
+                    let stage = STAGES.get((now % 4) as usize).copied().unwrap_or("?");
+                    let line = format!("export stalled at frame {}: {stage}\n", now / 4);
+                    let _ = std::io::stderr().write_all(line.as_bytes());
+                }
+                last = now;
+            }
+        });
+        StallReport { at, done }
+    }
+
+    fn set(&self, frame: u64, stage: u64) {
+        self.at.store(frame * 4 + stage, Ordering::Relaxed);
+    }
+}
+
+impl Drop for StallReport {
+    fn drop(&mut self) {
+        let _ = self.done.send(());
+    }
 }
 
 // ---- the compositor loop -----------------------------------------------------------------------
@@ -368,7 +435,9 @@ fn compose_loop(job: ComposeJob, mut stdin: std::process::ChildStdin) -> Result<
     let mut gpu = Compositor::new()?;
     // Session time of the last frame that had one, for a frame at the very end of the timeline.
     let mut session = MediaTime::ZERO;
+    let stall = StallReport::start();
     for k in 0..job.frames {
+        stall.set(k, 0);
         let screen = recv(&job.screen, "screen")?;
         let cam = match &job.camera {
             Some(c) => Some((recv(&c.rx, "camera")?, c.size)),
@@ -408,6 +477,7 @@ fn compose_loop(job: ComposeJob, mut stdin: std::process::ChildStdin) -> Result<
             });
             scene.layout = fl.layout;
         }
+        stall.set(k, 1);
         // CAM-3.AC3: part way through a smooth layout change the tiles are between the two layouts.
         let img = match (&cam, fl.from) {
             (Some(_), Some((from, f))) => {
@@ -416,6 +486,7 @@ fn compose_loop(job: ComposeJob, mut stdin: std::process::ChildStdin) -> Result<
             }
             _ => gpu.render(&scene)?,
         };
+        stall.set(k, 2);
         write_frame(&mut stdin, img.as_raw())?;
     }
     Ok(())
@@ -1761,5 +1832,16 @@ mod tests {
             !j.contains("-colorspace") && !j.contains("out_color_matrix"),
             "{j}"
         );
+    }
+
+    /// A decoder that sends nothing ends the export with a message, never a wait without end.
+    #[test]
+    fn exp4_a_silent_decoder_fails_the_export() {
+        let (tx, rx) = sync_channel::<PumpMsg>(1);
+        let e = recv_within(&rx, "screen", Duration::from_millis(20)).unwrap_err();
+        assert!(e.to_string().contains("sent no picture"), "{e}");
+        drop(tx);
+        let e = recv_within(&rx, "camera", Duration::from_millis(20)).unwrap_err();
+        assert!(e.to_string().contains("stopped early"), "{e}");
     }
 }

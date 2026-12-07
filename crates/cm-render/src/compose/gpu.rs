@@ -11,6 +11,9 @@ use super::plan::{plan, Plan, Tile};
 use super::{Background, ClickStyle, Frame, Layout, PixelFormat, Scene, MAX_CLICKS};
 use crate::text::Fonts;
 
+/// The longest one frame may take on the graphics device. Far above a slow software renderer.
+const GPU_ANSWERS_WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
+
 const OUT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 #[repr(C)]
@@ -411,11 +414,15 @@ impl Compositor {
         slice.map_async(wgpu::MapMode::Read, move |r| {
             let _ = tx.send(r);
         });
+        // Never wait for ever: a graphics driver that does not answer must fail the export.
         self.device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|e| gpu_err("poll failed", e))?;
-        rx.recv()
-            .map_err(|e| gpu_err("readback channel closed", e))?
+            .poll(wgpu::PollType::Wait {
+                submission_index: None,
+                timeout: Some(GPU_ANSWERS_WITHIN),
+            })
+            .map_err(|e| gpu_err("the graphics device did not finish a frame", e))?;
+        rx.recv_timeout(GPU_ANSWERS_WITHIN)
+            .map_err(|e| gpu_err("the graphics device did not return a frame", e))?
             .map_err(|e| gpu_err("readback failed", e))?;
         let mapped = slice.get_mapped_range();
         let mut pixels = Vec::with_capacity((row * u64::from(h)) as usize);
