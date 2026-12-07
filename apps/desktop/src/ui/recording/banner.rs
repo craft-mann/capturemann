@@ -35,9 +35,6 @@ pub struct RecordingBanner {
     _live: Task<()>,
 }
 
-/// The panel's width under the banner, in a narrow window less.
-const LIVE_W: f32 = 720.;
-
 impl LiveHost for RecordingBanner {
     fn live(&self) -> &LivePanel {
         &self.live
@@ -81,7 +78,7 @@ impl RecordingBanner {
 }
 
 impl Render for RecordingBanner {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The floating HUD owns the controls on the systems that can keep it out of the picture.
         if surface::surface() != surface::Surface::InWindow {
             return div().into_any_element();
@@ -91,37 +88,37 @@ impl Render for RecordingBanner {
             return div().into_any_element();
         };
         let t = cx.global::<ThemeGlobal>().0;
-        let live_button = self.live.has_button().then(|| {
-            let open = self.live.open;
-            let label = if open {
-                tr!("Hide live transcript")
-            } else {
-                tr!("Show live transcript")
-            };
-            button_with_icon(
-                &t,
-                "banner-live",
-                label,
-                ButtonKind::Secondary,
-                Some(live_view::live_icon()),
-            )
-            .aria_expanded(open)
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.live.open = !this.live.open;
-                cx.notify();
-            }))
-            .into_any_element()
+        // Under the controls, so that they keep their one row: a quiet line that opens the panel,
+        // or the panel (with Hide in its header).
+        let live = self.live.has_button().then(|| {
+            if self.live.open {
+                let look = live_view::Look {
+                    fill: t.surface,
+                    window: None,
+                };
+                let paused = self.rec.read(cx).hud.is_paused();
+                return live_view::panel(self, &t, look, paused, cx);
+            }
+            div()
+                .flex()
+                .child(
+                    button_with_icon(
+                        &t,
+                        "banner-live",
+                        tr!("Show live transcript"),
+                        ButtonKind::Ghost,
+                        Some(live_view::live_icon()),
+                    )
+                    .h(px(28.))
+                    .aria_expanded(false)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.live.open = true;
+                        cx.notify();
+                    })),
+                )
+                .into_any_element()
         });
-        let panel = (self.live.has_button() && self.live.open).then(|| {
-            let room = f32::from(window.viewport_size().width) - 320.;
-            let look = live_view::Look {
-                width: LIVE_W.min(room.max(360.)),
-                fill: t.surface,
-            };
-            let paused = self.rec.read(cx).hud.is_paused();
-            live_view::panel(self, &t, look, paused, cx)
-        });
-        view(&t, &b, &self.app, live_button, panel).into_any_element()
+        view(&t, &b, &self.app, live).into_any_element()
     }
 }
 
@@ -129,8 +126,7 @@ fn view(
     t: &Theme,
     b: &Banner,
     app: &Entity<AppModel>,
-    live_button: Option<AnyElement>,
-    live_panel: Option<AnyElement>,
+    live: Option<AnyElement>,
 ) -> impl IntoElement {
     let dot_color = if b.live { t.rec } else { t.mist };
     let timer = b.timer.clone().map(|text| {
@@ -197,7 +193,6 @@ fn view(
                 .into_any_element(),
         );
     }
-    actions.extend(live_button);
     if b.restart {
         let a = app.clone();
         actions.push(
@@ -301,5 +296,5 @@ fn view(
                 .child(icon("monitor", 13., t.mist))
                 .child(label_fill(b.hint.clone()))
         }))
-        .children(live_panel)
+        .children(live)
 }

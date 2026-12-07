@@ -1026,8 +1026,8 @@ impl Render for HudView {
                     .flex()
                     .flex_col();
                 let look = live_view::Look {
-                    width: self.bar_w(cx) as f32,
                     fill: FILL,
+                    window: Some(self.bar_w(cx) as f32),
                 };
                 let view = live_view::panel(self, &t, look, paused, cx);
                 if self.panel_above == Some(false) {

@@ -55,3 +55,4 @@ Strings new or changed since 0.3.9. Please correct the *Vietnamese* column; mark
 | 49 | Not reading | Không đọc | fuzzy |
 | 50 | On battery | Đang dùng pin | fuzzy |
 | 51 | Paused | Đã tạm dừng | fuzzy |
+| 52 | Hide | Ẩn | fuzzy |

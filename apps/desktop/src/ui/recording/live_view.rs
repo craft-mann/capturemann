@@ -36,11 +36,23 @@ pub(super) trait LiveHost: Sized + 'static {
     fn live_changed(&mut self, window: &mut Window, cx: &mut Context<Self>);
 }
 
-/// How wide the panel is and what it is filled with, which depends on where it sits.
+/// How the panel sits where it is.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Look {
-    pub width: f32,
     pub fill: Color,
+    /// In the HUD's own window: its width and a fixed height, so the window does not jump.
+    /// `None`: inside a page, as wide as there is and only as high as its lines.
+    pub window: Option<f32>,
+}
+
+impl Look {
+    fn row_height(self) -> f32 {
+        if self.window.is_some() {
+            44.
+        } else {
+            32.
+        }
+    }
 }
 
 pub(super) fn live_icon() -> &'static str {
@@ -195,9 +207,23 @@ pub(super) fn panel<H: LiveHost>(
             .on_click(|_, _, cx| {
                 cx.defer(|cx| preview_label::send_feedback(PreviewFeature::LiveTranscript, cx));
             }),
-        );
+        )
+        .children(look.window.is_none().then(|| {
+            panel_button(t, "hud-live-hide", tr!("Hide"), ButtonKind::Ghost).on_click(cx.listener(
+                |this: &mut H, _, window, cx| {
+                    this.live_mut().open = false;
+                    this.live_changed(window, cx);
+                },
+            ))
+        }));
 
-    let body = div().flex_1().min_h_0().flex().flex_col().gap(px(2.));
+    let fixed = look.window.is_some();
+    // A growing body would collapse inside a panel that is only as high as its content.
+    let body = div()
+        .flex()
+        .flex_col()
+        .gap(px(2.))
+        .when(fixed, |d| d.flex_1().min_h_0());
     let body = match host.live().body() {
             Body::Listening => body.child(note(
                 t,
@@ -254,7 +280,7 @@ pub(super) fn panel<H: LiveHost>(
                 let rows: Vec<AnyElement> = lines
                     .iter()
                     .enumerate()
-                    .map(|(i, l)| line_row(host, t, i, l, cx))
+                    .map(|(i, l)| line_row(host, t, look, i, l, cx))
                     .collect();
                 let (footer, color) = if dropped > 0 {
                     (
@@ -271,7 +297,7 @@ pub(super) fn panel<H: LiveHost>(
                         t.mist,
                     )
                 };
-                body.children(rows).child(div().flex_1()).child(
+                body.children(rows).when(fixed, |d| d.child(div().flex_1())).child(
                     div()
                         .px(px(8.))
                         .truncate()
@@ -286,8 +312,10 @@ pub(super) fn panel<H: LiveHost>(
         .id("hud-live-panel")
         .role(Role::Group)
         .aria_label(tr!("Live transcript"))
-        .w(px(look.width))
-        .h(px(live_panel::PANEL_H as f32))
+        .map(|d| match look.window {
+            Some(width) => d.w(px(width)).h(px(live_panel::PANEL_H as f32)),
+            None => d.w_full().max_w(px(900.)).pb(px(10.)),
+        })
         .flex_none()
         .p(px(hud_layout::PAD as f32))
         .flex()
@@ -308,6 +336,7 @@ pub(super) fn panel<H: LiveHost>(
 fn line_row<H: LiveHost>(
     host: &H,
     t: &Theme,
+    look: Look,
     i: usize,
     line: &Line,
     cx: &mut Context<H>,
@@ -323,7 +352,7 @@ fn line_row<H: LiveHost>(
     let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
     let row = div()
         .id(("hud-live-line", i))
-        .h(px(44.))
+        .h(px(look.row_height()))
         .flex_none()
         .px(px(8.))
         .flex()
@@ -401,7 +430,8 @@ fn centered_row() -> gpui::Div {
 /// A centred sentence, with a quieter second one.
 fn note(t: &Theme, main: String, more: Option<String>) -> gpui::Div {
     div()
-        .flex_1()
+        .flex_grow(1.)
+        .py(px(10.))
         .px(px(24.))
         .flex()
         .flex_col()

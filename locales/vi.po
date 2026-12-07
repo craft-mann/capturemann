@@ -12890,3 +12890,7 @@ msgstr "Đang dùng pin"
 msgctxt "recording hud"
 msgid "Paused"
 msgstr "Đã tạm dừng"
+
+#, fuzzy
+msgid "Hide"
+msgstr "Ẩn"
