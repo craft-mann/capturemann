@@ -16,7 +16,7 @@ use crate::recording::geometry::{self, resize_hud};
 use crate::recording::hud_layout;
 use crate::recording::live_panel::{self, Body, Line, Status};
 use crate::theme::{scale, type_scale, Theme};
-use crate::ui::components::{button, dot, icon, ButtonKind};
+use crate::ui::components::{button, dot, icon, shrink_text, ButtonKind};
 use crate::ui::paint::{rgba_of, TextExt};
 use crate::ui::preview_label::{self, PreviewFeature};
 use crate::ui::recording as rec;
@@ -220,7 +220,7 @@ impl HudView {
                     .border_color(rgba_of(t.line))
                     .text_size(px(type_scale::CAPTION))
                     .child(dot(pill_dot, 6.))
-                    .child(SharedString::from(pill_text)),
+                    .child(shrink_text(pill_text)),
             )
             .child(preview_label::label(
                 t,

@@ -295,6 +295,8 @@ async fn frame_target_errors_and_policy() {
             "discard_recording",
             "restart_recording",
             "skip_countdown",
+            // VOC-3.AC7: the HUD's "Wait until Stop".
+            "stop_live_transcript",
             // QC-4: the app's preset screens.
             "save_preset",
             "delete_preset",
