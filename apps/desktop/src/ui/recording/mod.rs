@@ -1541,6 +1541,47 @@ pub fn label_marker(app: &Entity<AppModel>, at_ms: i64, label: &str, cx: &mut Ap
     );
 }
 
+/// A line of the live transcript was clicked, or its marker taken back (VOC-3.AC5).
+pub fn mark_line(app: &Entity<AppModel>, at_ms: i64, remove: bool, cx: &mut App) {
+    let mut params = json!({ "at": at_ms as f64 / 1000.0 });
+    if remove {
+        params["remove"] = json!(true);
+    }
+    call(
+        app,
+        "add_marker",
+        params,
+        |app, e, cx| {
+            app::push_toast(
+                app,
+                crate::flows::error_toast_live(
+                    || tr!("Couldn\u{2019}t add the marker"),
+                    e.message.clone(),
+                ),
+                cx,
+            );
+        },
+        cx,
+    );
+}
+
+/// "Wait until Stop" on battery (VOC-3.AC7).
+pub fn wait_until_stop(app: &Entity<AppModel>, recording_id: String, cx: &mut App) {
+    call(
+        app,
+        "stop_live_transcript",
+        json!({ "recording_id": recording_id }),
+        |app, e, cx| error_toast(app, &e, cx),
+        cx,
+    );
+}
+
+/// "Open AI models" from the live transcript panel.
+pub fn open_ai_models(app: &Entity<AppModel>, cx: &mut App) {
+    app::open_studio(app, cx);
+    app::set_route(app, app::Route::Ai, cx);
+}
+
 /// Closes the HUD's label prompt (Enter after a label, Esc, a click elsewhere).
 pub fn close_marker_prompt(app: &Entity<AppModel>, cx: &mut App) {
     rec_of(app, cx).update(cx, |r, cx| {

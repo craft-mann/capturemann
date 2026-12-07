@@ -787,6 +787,12 @@ impl Render for AiPage {
             let app = self.app.clone();
             cx.listener(move |_, _, _, cx| ai::set_auto_suggest_cuts(&app, !cuts_on, cx))
         });
+        let live_on = self.app.read(cx).ai.live_text;
+        let live_switch = switch(&t, "ai-live-text", tr!("Live transcript"), live_on, true)
+            .on_click({
+                let app = self.app.clone();
+                cx.listener(move |_, _, _, cx| ai::set_live_text(&app, !live_on, cx))
+            });
         let drop_on = !self.app.read(cx).ai.drop_unsupported_off;
         let drop_switch = switch(
             &t,
@@ -937,6 +943,16 @@ impl Render for AiPage {
                                                 tr!("While recording: audio recordings are read piece by piece as you record, so the transcript is ready sooner after Stop; screen recordings are transcribed after they stop.")
                                             ))),
                                             Some(auto_choice.into_any_element()),
+                                            false,
+                                        ))
+                                        .child(settings_row(
+                                            &t,
+                                            Some("captions"),
+                                            tr!("Live transcript (preview)"),
+                                            Some(SharedString::from(tr!(
+                                                "The words of an audio recording appear while it runs. Microphone only. Uses the base or small model."
+                                            ))),
+                                            Some(live_switch.into_any_element()),
                                             false,
                                         ))
                                         .child(settings_row(

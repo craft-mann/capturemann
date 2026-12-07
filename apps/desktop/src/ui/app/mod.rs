@@ -312,6 +312,10 @@ impl AppModel {
                     .and_then(|v| v.as_bool())
                     .unwrap_or_else(crate::ui::ai::default_auto_transcribe),
                 auto_suggest_cuts_off: !crate::ai::suggest::auto_suggest_cuts_on(&settings),
+                live_text: settings
+                    .get(crate::ui::ai::KEY_LIVE_TEXT)
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
                 live_transcribe: settings
                     .get(crate::ui::ai::KEY_LIVE_TRANSCRIBE)
                     .and_then(|v| v.as_bool())

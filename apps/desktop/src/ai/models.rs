@@ -315,6 +315,8 @@ pub struct ModelsVm {
     pub auto_suggest_cuts_off: bool,
     /// `ai.transcribe_while_recording` (M2h): default on, and only in effect with `auto_transcribe`.
     pub live_transcribe: bool,
+    /// `ai.live_text` (VOC-3): the live transcript of audio recordings. Off unless turned on.
+    pub live_text: bool,
     /// `ai.transcribe_raw_mic` as the AI page shows it ("Transcribe from"): `None` while nothing
     /// is stored (the daemon's default, the original microphone, applies), `Some(true)` the
     /// original microphone, `Some(false)` the noise-reduced copy. Written only when the user

@@ -554,6 +554,18 @@ pub fn set_txt_timestamps(app: &Entity<AppModel>, on: bool, cx: &mut App) {
 /// runs. Default on; the daemon only follows a recording when `ai.auto_transcribe` is on as well.
 pub const KEY_LIVE_TRANSCRIBE: &str = "ai.transcribe_while_recording";
 
+/// `ai.live_text` (VOC-3): show the text of an audio recording while it runs.
+pub const KEY_LIVE_TEXT: &str = "ai.live_text";
+
+/// The "Live transcript" switch, on the AI page and in the audio Record sheet.
+pub fn set_live_text(app: &Entity<AppModel>, on: bool, cx: &mut App) {
+    app.update(cx, |m, cx| {
+        m.ai.live_text = on;
+        cx.notify();
+    });
+    app::set_setting(app, KEY_LIVE_TEXT, Value::Bool(on), cx);
+}
+
 /// The "Automatic transcription" choice: shown at once, saved as the two existing keys.
 pub fn set_auto_mode(app: &Entity<AppModel>, mode: crate::ai::models::AutoMode, cx: &mut App) {
     let (auto, live) = mode.to_flags();

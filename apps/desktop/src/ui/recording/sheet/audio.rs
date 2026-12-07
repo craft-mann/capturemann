@@ -962,6 +962,53 @@ impl StartSheet {
                     .map(|n| self.note_line(&t, &n, "Privacy_ScreenCapture")),
             );
 
+        // The live transcript (VOC-3, Preview): the same setting as on the AI page.
+        let live_on = self.app.read(cx).ai.live_text;
+        let live_switch = switch(
+            &t,
+            "toggle-live-text",
+            tr!("Show the live transcript"),
+            live_on,
+            true,
+        )
+        .on_click(cx.listener(move |this, _, _, cx| {
+            let app = this.app.clone();
+            cx.defer(move |cx| crate::ui::ai::set_live_text(&app, !live_on, cx));
+        }));
+        let live_content = div()
+            .flex_1()
+            .min_w(px(0.))
+            .flex()
+            .flex_col()
+            .gap(px(2.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .text_size(px(type_scale::UI))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(shrink_text(tr!("Show the live transcript"))),
+                    )
+                    .child(crate::ui::preview_label::label(
+                        &t,
+                        crate::ui::preview_label::Size::S,
+                        crate::ui::preview_label::PreviewFeature::LiveTranscript,
+                        None,
+                        None,
+                    )),
+            )
+            .child(
+                div()
+                    .text_size(px(type_scale::CAPTION))
+                    .text_color(rgba_of(t.mist))
+                    .child(tr!(
+                        "Microphone only: people heard in your headset are not shown."
+                    )),
+            );
+
         // How many people (optional).
         let people_content = div()
             .flex_1()
@@ -1005,6 +1052,13 @@ impl StartSheet {
                 "volume-2",
                 sys_content,
                 sys_switch,
+                false,
+            ))
+            .child(Self::source_row(
+                &t,
+                "captions",
+                live_content,
+                live_switch,
                 false,
             ))
             .children(m.people_visible().then(|| {

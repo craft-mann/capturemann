@@ -30,6 +30,7 @@ pub mod exports;
 pub mod files;
 pub mod geometry;
 pub mod hud_layout;
+pub mod live_panel;
 pub mod model;
 pub mod monitors;
 pub mod preview;

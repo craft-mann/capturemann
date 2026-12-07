@@ -15,6 +15,8 @@
 //! checks that it still sits wholly on a connected display and goes back to its place on one when
 //! a display was removed or rearranged (REC-5.AC17).
 
+mod live;
+
 use std::time::{Duration, Instant};
 
 use cm_i18n::{tr, tr_ctx};
@@ -26,6 +28,7 @@ use gpui::{
 use crate::recording::drag::DragState;
 use crate::recording::geometry::{self, hud_fully_visible, resize_hud, snap_hud};
 use crate::recording::hud_layout::{self, HudControl, HudItem};
+use crate::recording::live_panel::{self, LivePanel};
 use crate::recording::model::{mic_bars, Health, Phase};
 use crate::shortcuts::ShortcutAction;
 use crate::theme::{scale, type_scale, Color, Theme};
@@ -119,6 +122,10 @@ pub struct HudView {
     _subs: Vec<Subscription>,
     /// The once-a-second display check (REC-5.AC17).
     _watch: Task<()>,
+    /// The live transcript (VOC-3) and, while its panel is on screen, whether it is above the bar.
+    live: LivePanel,
+    panel_above: Option<bool>,
+    _live: Task<()>,
 }
 
 impl HudView {
@@ -185,6 +192,9 @@ impl HudView {
             collapsed,
             _subs: subs,
             _watch: watch,
+            live: LivePanel::default(),
+            panel_above: None,
+            _live: live::follow(window, cx),
         }
     }
 
@@ -229,14 +239,13 @@ impl HudView {
         let Some((x, y, w, h)) = crate::platform_window::frame(window) else {
             return;
         };
-        let now = geometry::Rect::new(x, y, w, h);
+        let now = self.bar_window(&geometry::Rect::new(x, y, w, h));
         let Some(display) = self.home_display(&now, cx) else {
             return;
         };
-        let (audio, agent) = self.bar_kind(cx);
-        let new_w = hud_layout::window_size_view(audio, collapsed, agent.as_deref()).0;
-        let to = resize_hud(&now, new_w, &rec::hud_bounds(&display));
-        Self::move_window(window, to, cx);
+        let to = resize_hud(&now, self.bar_w(cx), &rec::hud_bounds(&display));
+        // The panel goes with the short bar and comes back with the full one.
+        self.fit_window(window, cx);
         let app = self.app.clone();
         cx.defer(move |cx| rec::remember_hud(&app, &display, &to, cx));
     }
@@ -274,6 +283,9 @@ impl HudView {
             self.collapsed,
             cx,
         );
+        // Back to its place as a bar; the next poll gives it the Live button and panel again.
+        self.panel_above = None;
+        self.live.open = false;
         Self::move_window(window, to, cx);
     }
 
@@ -325,8 +337,10 @@ impl HudView {
         if (snapped.x - now.x).abs() > 0.5 || (snapped.y - now.y).abs() > 0.5 {
             Self::move_window(window, snapped, cx);
         }
+        // What is remembered is the place of the bar, not of the open panel.
+        let bar = self.bar_window(&snapped);
         let app = self.app.clone();
-        cx.defer(move |cx| rec::remember_hud(&app, &display, &snapped, cx));
+        cx.defer(move |cx| rec::remember_hud(&app, &display, &bar, cx));
     }
 
     fn set_hint(&mut self, hint: Option<(HudHint, Vec<String>)>, cx: &mut Context<Self>) {
@@ -812,32 +826,33 @@ impl Render for HudView {
             )
             .into_any_element()
         });
-        let slots = hud_layout::hud_items_view(audio, collapsed, agent.is_some())
-            .into_iter()
-            .filter_map(|item| match item {
-                HudItem::Divider => Some(divider(&t).into_any_element()),
-                HudItem::Control(c) => match c {
-                    HudControl::Stop => stop.take(),
-                    HudControl::Timer => timer.take(),
-                    HudControl::Pause => pause.take(),
-                    HudControl::Mic => mic.take(),
-                    HudControl::Camera => webcam.take(),
-                    HudControl::Draw => draw.take(),
-                    HudControl::Restart => restart.take(),
-                    HudControl::Discard => discard.take(),
-                    HudControl::AgentChip => chip.take(),
-                    HudControl::Meter => meter_slot.take(),
-                    HudControl::Marker => marker.take(),
-                    HudControl::Collapse => collapse.take(),
-                },
-            });
+        let mut live_slot = Some(self.live_button(&t, cx));
+        let slots =
+            hud_layout::hud_items_live(audio, collapsed, agent.is_some(), self.live.has_button())
+                .into_iter()
+                .filter_map(|item| match item {
+                    HudItem::Divider => Some(divider(&t).into_any_element()),
+                    HudItem::Control(c) => match c {
+                        HudControl::Stop => stop.take(),
+                        HudControl::Timer => timer.take(),
+                        HudControl::Pause => pause.take(),
+                        HudControl::Mic => mic.take(),
+                        HudControl::Camera => webcam.take(),
+                        HudControl::Draw => draw.take(),
+                        HudControl::Restart => restart.take(),
+                        HudControl::Discard => discard.take(),
+                        HudControl::AgentChip => chip.take(),
+                        HudControl::Meter => meter_slot.take(),
+                        HudControl::Marker => marker.take(),
+                        HudControl::Live => live_slot.take(),
+                        HudControl::Collapse => collapse.take(),
+                    },
+                });
         let bar = div()
             .id("rec-hud")
             .role(Role::Toolbar)
             .aria_label(tr!("Recording controls"))
-            .w(px(
-                hud_layout::bar_width_view(audio, collapsed, agent.as_deref()) as f32,
-            ))
+            .w(px(self.bar_w(cx) as f32))
             .h(px(HUD_BAR.1 as f32))
             .flex_none()
             .p(px(hud_layout::PAD as f32))
@@ -1001,8 +1016,26 @@ impl Render for HudView {
             .text_color(rgba_of(t.text))
             .text_size(px(type_scale::UI))
             .font_weight(FontWeight::NORMAL)
-            .child(strip)
-            .child(bar)
+            .map(|d| {
+                if !self.panel_wanted() {
+                    return d.child(strip).child(bar);
+                }
+                let panel = div()
+                    .flex_none()
+                    .h(px(live_panel::PANEL_ROOM as f32))
+                    .flex()
+                    .flex_col();
+                let view = self.live_panel_view(&t, paused, cx);
+                if self.panel_above == Some(false) {
+                    d.child(strip)
+                        .child(bar)
+                        .child(panel.justify_end().child(view))
+                } else {
+                    d.child(panel.justify_start().child(view))
+                        .child(strip)
+                        .child(bar)
+                }
+            })
             .into_any_element()
     }
 }

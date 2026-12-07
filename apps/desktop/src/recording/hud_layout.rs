@@ -34,6 +34,8 @@ pub enum HudControl {
     Meter,
     /// "Marker" with its key hint (audio HUD).
     Marker,
+    /// Opens and closes the live transcript (audio HUD, VOC-3), when the recording has one.
+    Live,
     /// Collapse or expand the bar (REC-5.AC16); always the last slot.
     Collapse,
 }
@@ -291,6 +293,7 @@ fn slot_width(item: HudItem, agent: Option<&str>) -> f64 {
             HudControl::Timer => TIMER_W,
             HudControl::Meter => METER_W,
             HudControl::Marker => MARKER_W,
+            HudControl::Live => crate::recording::live_panel::LIVE_BUTTON_W,
             HudControl::AgentChip => agent.map_or(0.0, agent_chip_width),
             _ => BUTTON,
         },
@@ -323,6 +326,31 @@ pub fn bar_width_view(audio: bool, collapsed: bool, agent: Option<&str>) -> f64 
 /// The bar without an agent chip: what `HUD_BAR` is.
 pub fn bar_size(agent: Option<&str>) -> (f64, f64) {
     (bar_width(agent), BAR_H)
+}
+
+/// The slots with the Live button after Marker when the recording has a live transcript. The
+/// short bar has no room for it.
+pub fn hud_items_live(audio: bool, collapsed: bool, agent: bool, live: bool) -> Vec<HudItem> {
+    let mut v = hud_items_view(audio, collapsed, agent);
+    let marker = HudItem::Control(HudControl::Marker);
+    if live {
+        if let Some(i) = v.iter().position(|s| *s == marker) {
+            v.insert(i + 1, HudItem::Control(HudControl::Live));
+        }
+    }
+    v
+}
+
+/// [`bar_width_view`] with the Live button when `live`.
+pub fn bar_width_live(audio: bool, collapsed: bool, agent: Option<&str>, live: bool) -> f64 {
+    let base = bar_width_view(audio, collapsed, agent);
+    let extra = hud_items_live(audio, collapsed, agent.is_some(), live).len()
+        > hud_items_view(audio, collapsed, agent.is_some()).len();
+    if extra {
+        base + GAP + crate::recording::live_panel::LIVE_BUTTON_W
+    } else {
+        base
+    }
 }
 
 /// The window: the bar under the strip.
@@ -554,5 +582,29 @@ mod tests {
         assert!(pseudo.contains("Claude Code"), "{pseudo}");
         assert_ne!(pseudo, "Started by Claude Code");
         assert_eq!(stop_label(), "Stop");
+    }
+
+    /// VOC-3: Live sits after Marker in the audio bar only, and the bar widens by its slot.
+    #[test]
+    fn voc_3_the_live_button_is_after_marker_in_the_audio_bar() {
+        let with = hud_items_live(true, false, false, true);
+        let at = with
+            .iter()
+            .position(|s| *s == HudItem::Control(HudControl::Live))
+            .expect("a Live slot");
+        assert_eq!(with[at - 1], HudItem::Control(HudControl::Marker));
+        assert_eq!(
+            bar_width_live(true, false, None, true),
+            bar_width_for(true, None) + GAP + crate::recording::live_panel::LIVE_BUTTON_W
+        );
+        assert_eq!(
+            hud_items_live(true, false, false, false),
+            hud_items_audio(false)
+        );
+        assert_eq!(hud_items_live(false, false, false, true), hud_items(false));
+        assert_eq!(
+            bar_width_live(true, true, None, true),
+            bar_width_view(true, true, None)
+        );
     }
 }

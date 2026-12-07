@@ -97,6 +97,9 @@ msgstr ""
 msgid "A countdown pill, Esc cancels"
 msgstr ""
 
+msgid "A draft. The transcript made after you stop replaces it."
+msgstr ""
+
 msgid "A file this needs could not be found. It may have been moved or deleted. Try again."
 msgstr ""
 
@@ -255,6 +258,9 @@ msgid "Add a marker"
 msgstr ""
 
 msgid "Add a marker at the playhead"
+msgstr ""
+
+msgid "Add a marker at {time}"
 msgstr ""
 
 #. FACT: owner review required (nothing is downloaded unless the user presses Download)
@@ -2638,6 +2644,9 @@ msgstr ""
 msgid "Helps tell the voices apart for speaker labels."
 msgstr ""
 
+msgid "Hide live transcript"
+msgstr ""
+
 msgid "Hide the bubble"
 msgstr ""
 
@@ -2884,6 +2893,9 @@ msgstr ""
 msgid "Keep it"
 msgstr ""
 
+msgid "Keep reading"
+msgstr ""
+
 msgid "Keep scrolling"
 msgstr ""
 
@@ -3085,6 +3097,9 @@ msgstr ""
 msgid "Listening"
 msgstr ""
 
+msgid "Listening. Lines appear after each pause."
+msgstr ""
+
 msgid "Live camera"
 msgstr ""
 
@@ -3092,6 +3107,12 @@ msgid "Live on {platform}"
 msgstr ""
 
 msgid "Live preview on screen. Drag it anywhere; it stays out of the recording."
+msgstr ""
+
+msgid "Live transcript"
+msgstr ""
+
+msgid "Live transcript (preview)"
 msgstr ""
 
 msgid "Loading library…"
@@ -3236,6 +3257,9 @@ msgstr ""
 msgid "Marker (M)"
 msgstr ""
 
+msgid "Marker added at {time}"
+msgstr ""
+
 msgid "Marker at"
 msgstr ""
 
@@ -3339,6 +3363,12 @@ msgid "Microphone level"
 msgstr ""
 
 msgid "Microphone level, {level}"
+msgstr ""
+
+msgid "Microphone only"
+msgstr ""
+
+msgid "Microphone only: people heard in your headset are not shown."
 msgstr ""
 
 msgid "Microphone {requested} is not available; using {using}"
@@ -4049,6 +4079,9 @@ msgstr ""
 msgid "Open AI"
 msgstr ""
 
+msgid "Open AI models"
+msgstr ""
+
 msgid "Open AI page"
 msgstr ""
 
@@ -4635,6 +4668,9 @@ msgid "Reading the sound"
 msgstr ""
 
 msgid "Reading the transcript…"
+msgstr ""
+
+msgid "Reading while you record uses more power. The recording is not affected either way."
 msgstr ""
 
 msgid "Reading…"
@@ -5517,6 +5553,9 @@ msgstr ""
 msgid "Show in preview"
 msgstr ""
 
+msgid "Show live transcript"
+msgstr ""
+
 msgid "Show or hide captions"
 msgstr ""
 
@@ -5524,6 +5563,9 @@ msgid "Show or hide the image strip"
 msgstr ""
 
 msgid "Show original"
+msgstr ""
+
+msgid "Show the live transcript"
 msgstr ""
 
 msgid "Show the permissions setup screen again"
@@ -6374,6 +6416,9 @@ msgstr ""
 msgid "The live text is a draft; the transcript after you stop replaces it."
 msgstr ""
 
+msgid "The live transcript needs the base or small speech model. This recording is not affected."
+msgstr ""
+
 msgid "The mic is selected but silent. It may be muted with a hardware switch."
 msgstr ""
 
@@ -6573,6 +6618,9 @@ msgstr ""
 msgid "The transcript is being written on {this_computer}. The first part is below and the rest follows by itself. Speaker labels follow when it is complete."
 msgstr ""
 
+msgid "The transcript will be made after you stop."
+msgstr ""
+
 msgid "The upload couldn’t start"
 msgstr ""
 
@@ -6649,6 +6697,9 @@ msgid "The words for this part are still being made."
 msgstr ""
 
 msgid "The words of an audio recording appear while it runs."
+msgstr ""
+
+msgid "The words of an audio recording appear while it runs. Microphone only. Uses the base or small model."
 msgstr ""
 
 msgid "The {track} file ended early ({detail}); what was written is kept"
@@ -7176,6 +7227,9 @@ msgstr ""
 msgid "Voices stay in memory"
 msgstr ""
 
+msgid "Wait until Stop"
+msgstr ""
+
 msgid "Waiting"
 msgstr ""
 
@@ -7363,6 +7417,9 @@ msgid "Windows keeps these under your control. Nothing is requested until you pr
 msgstr ""
 
 msgid "With 5 s delay"
+msgstr ""
+
+msgid "With a headset, the other people on a call are not heard by the microphone and are not shown."
 msgstr ""
 
 msgid "Without audio"
@@ -8356,6 +8413,11 @@ msgstr[1] ""
 
 msgid "{n} percent"
 msgstr ""
+
+msgid "{n} phrase left out to protect the recording. The transcript after Stop has it."
+msgid_plural "{n} phrases left out to protect the recording. The transcript after Stop has them."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "{n} pictures"
 msgstr ""
@@ -11307,11 +11369,31 @@ msgid "Auto"
 msgstr ""
 
 msgctxt "recording hud"
+msgid "Behind"
+msgstr ""
+
+msgctxt "recording hud"
+msgid "Live"
+msgstr ""
+
+msgctxt "recording hud"
 msgid "Marker"
 msgstr ""
 
 msgctxt "recording hud"
+msgid "Not reading"
+msgstr ""
+
+msgctxt "recording hud"
+msgid "On battery"
+msgstr ""
+
+msgctxt "recording hud"
 msgid "Pause"
+msgstr ""
+
+msgctxt "recording hud"
+msgid "Paused"
 msgstr ""
 
 msgctxt "recording hud"

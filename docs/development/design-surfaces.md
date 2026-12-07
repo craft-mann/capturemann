@@ -92,6 +92,8 @@ Follows kit `Recording` for the selected-area treatment; the kit has no picker s
 
 ### 5.2 Recording HUD (floating, excluded from capture)
 
+Live transcript (0.4.0, VOC-3, Preview; boards L1 to L3 of "0.4.0 Live meetings"): the audio bar gets a **Live** button after Marker when the recording has a live transcript. Its panel is as wide as the bar and 214 px high, opens above the bar (below when there is no room), and holds a status pill, the Preview tag, "Microphone only", Send feedback and the last three lines; a click on a line adds a marker, with Undo on that line. It opens by itself only to ask about running on battery.
+
 Follows kit `Recording`, the control bar.
 
 - Floating bar, radius 16, padding 6, gap 6, 1 px `line`, fill `rgba(17,17,19,0.96)`; 44×44 icon buttons with radius 11; draggable by its background or the timer, snaps to screen edges, remembers position per display, and comes back onto a connected display when one is unplugged (REC-5.AC4, AC17).

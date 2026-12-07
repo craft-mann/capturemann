@@ -192,6 +192,8 @@ impl StartSheet {
         let thumbs = cx.new(|_| crate::window_picker::thumbs::Thumbs::new(backend_for_thumbs));
         let mut subs = subs;
         subs.push(cx.observe(&thumbs, |_, _, cx| cx.notify()));
+        // The live transcript switch shows a setting held by the app.
+        subs.push(cx.observe(&app, |_, _, cx| cx.notify()));
         let mut this = StartSheet {
             app,
             _rec: rec,

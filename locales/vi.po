@@ -12784,3 +12784,109 @@ msgstr "Chữ trực tiếp chỉ là bản nháp; bản chép lời sau khi b�
 #, fuzzy
 msgid "The words of an audio recording appear while it runs."
 msgstr "Lời trong bản ghi âm hiện ra ngay khi đang ghi."
+
+#, fuzzy
+msgid "A draft. The transcript made after you stop replaces it."
+msgstr "Bản nháp. Bản chép lời sau khi bạn dừng sẽ thay thế."
+
+#, fuzzy
+msgid "Add a marker at {time}"
+msgstr "Thêm dấu mốc tại {time}"
+
+#, fuzzy
+msgid "Hide live transcript"
+msgstr "Ẩn bản chép lời trực tiếp"
+
+#, fuzzy
+msgid "Keep reading"
+msgstr "Tiếp tục đọc"
+
+#, fuzzy
+msgid "Listening. Lines appear after each pause."
+msgstr "Đang nghe. Dòng chữ hiện ra sau mỗi quãng ngắt."
+
+#, fuzzy
+msgid "Live transcript"
+msgstr "Bản chép lời trực tiếp"
+
+#, fuzzy
+msgid "Live transcript (preview)"
+msgstr "Bản chép lời trực tiếp (xem trước)"
+
+#, fuzzy
+msgid "Marker added at {time}"
+msgstr "Đã thêm dấu mốc tại {time}"
+
+#, fuzzy
+msgid "Microphone only"
+msgstr "Chỉ micrô"
+
+#, fuzzy
+msgid "Microphone only: people heard in your headset are not shown."
+msgstr "Chỉ micrô: người bạn nghe qua tai nghe sẽ không hiện."
+
+#, fuzzy
+msgid "Open AI models"
+msgstr "Mở mô hình AI"
+
+#, fuzzy
+msgid "Reading while you record uses more power. The recording is not affected either way."
+msgstr "Đọc trong khi ghi tốn thêm pin. Bản ghi không bị ảnh hưởng dù bạn chọn gì."
+
+#, fuzzy
+msgid "Show live transcript"
+msgstr "Hiện bản chép lời trực tiếp"
+
+#, fuzzy
+msgid "Show the live transcript"
+msgstr "Hiện bản chép lời trực tiếp"
+
+#, fuzzy
+msgid "The live transcript needs the base or small speech model. This recording is not affected."
+msgstr "Bản chép lời trực tiếp cần mô hình giọng nói base hoặc small. Bản ghi này không bị ảnh hưởng."
+
+#, fuzzy
+msgid "The transcript will be made after you stop."
+msgstr "Bản chép lời sẽ được tạo sau khi bạn dừng."
+
+#, fuzzy
+msgid "The words of an audio recording appear while it runs. Microphone only. Uses the base or small model."
+msgstr "Lời trong bản ghi âm hiện ra ngay khi đang ghi. Chỉ micrô. Dùng mô hình base hoặc small."
+
+#, fuzzy
+msgid "Wait until Stop"
+msgstr "Đợi đến khi Dừng"
+
+#, fuzzy
+msgid "With a headset, the other people on a call are not heard by the microphone and are not shown."
+msgstr "Khi dùng tai nghe, micrô không nghe được những người khác trong cuộc gọi nên lời của họ không hiện."
+
+#, fuzzy
+msgid "{n} phrase left out to protect the recording. The transcript after Stop has it."
+msgid_plural "{n} phrases left out to protect the recording. The transcript after Stop has them."
+msgstr[0] "Đã bỏ qua {n} câu để bảo vệ bản ghi. Bản chép lời sau khi Dừng sẽ có đủ."
+
+#, fuzzy
+msgctxt "recording hud"
+msgid "Behind"
+msgstr "Đang chậm"
+
+#, fuzzy
+msgctxt "recording hud"
+msgid "Live"
+msgstr "Trực tiếp"
+
+#, fuzzy
+msgctxt "recording hud"
+msgid "Not reading"
+msgstr "Không đọc"
+
+#, fuzzy
+msgctxt "recording hud"
+msgid "On battery"
+msgstr "Đang dùng pin"
+
+#, fuzzy
+msgctxt "recording hud"
+msgid "Paused"
+msgstr "Đã tạm dừng"
