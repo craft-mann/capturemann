@@ -12,7 +12,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 
 **Wording rule.** Never write "verified" without a stored report in `verification/`.
 
-**Scope rule.** 0.4.0 is the meetings release: what happens during and around a call. Every new feature is off by default, and the live transcript (N1), the meeting notice (N3) and remembered voices (N4) are marked **Preview** through the feature registry (a label and a Send feedback button); one-app audio (N2) is not. Items that need hardware we do not have (NVIDIA, AMD, Intel Mac) stay out.
+**Scope rule.** 0.4.0 is the meetings release: what happens during and around a call. Every new feature is off by default, and the live transcript (N1) and the meeting notice (N3) are marked **Preview** through the feature registry (a label and a Send feedback button); one-app audio (N2) is not. Items that need hardware we do not have (NVIDIA, AMD, Intel Mac) stay out.
 
 ## New
 
@@ -44,21 +44,10 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - No notice for CaptureMann's own microphone use or while a recording is running.
 - macOS before 14, where the system does not say which app uses the microphone: no meeting notice. The Settings switch is unavailable with "Needs macOS 14 or later"; recording, one-app audio (N2) and the live transcript work as before. The exact first version (14.0 or 14.2, Core Audio process objects) is confirmed on a real machine during the work, and the text names it. Named in Known limits.
 
-### N4. Remembered voices (C4, Preview)
-- Marked Preview: a wrong name is worse than "Speaker 2" and the threshold rests on a few sets, so the label tells the user to check names, with a Send feedback button.
-- After renaming "Speaker 2" to "Lan", the app offers "Remember Lan's voice". Later recordings label a matching speaker "Lan?" for the user to confirm.
-- Confirmed by the maintainer (Dec 5). The offer says plainly that a voice print is stored and that the person whose voice it is should agree; nothing is remembered without that click.
-- Voice prints are biometric data: opt-in per person; stored only on this computer, in the library database; listed and deletable in Settings; never exported, uploaded or given to agents (tools return names, not prints).
-- Voice prints are the one library item kept only in the database, on purpose: a bundle never carries them, so no export, copy or Drive upload of a recording does. A library re-index or rebuild keeps them.
-- Agent and CLI, as for every user action: `remember_voice { recording_id, speaker }`, `list_voices`, `forget_voice { name }` and matching CLI commands named by the current convention (fixed in the spec). They take and return names only; `forget_voice` is Confirm, as delete.
-- A wrong name is worse than "Speaker 2": the match threshold is set on the audio gate speaker sets, and the rule is to keep "Speaker 2" when unsure. A threshold tuned on one recording is not accepted; one set stays unseen until the final measurement. The threshold set needs the same people across several meetings: the AMI IS1009 series (a to d).
-- Design: the offer, the "Lan?" confirmation and the voices list in Settings follow `design/CLAUDE.md`; when a surface needs a new layout, it is drawn first as a canvas design in Claude Design and built from it.
-
-### N5. Ask your recordings (C5)
-- Questions across the library, answered by the built-in text model with links to the moments: "What did we decide about pricing last month?"
-- Retrieval over transcript chunks (the existing transcript search, LIB-1, plus a small local embedding model whose licence is checked first). Embeddings are computed by the built-in engine's `llama-server` (AI-7), so no new runtime is added. Every answer carries citations that are checked against the transcript the same way AI-9 checks report citations; "Not found in your recordings" when nothing matches.
-- Tested on all three systems with a downloaded text model; 0.3.9 did not run its text-model features (action items) on Windows and Linux.
-- Agent: `ask_library { question, kinds?, since? }` and `capturemann ai ask`. Needs the text model downloaded; says so when it is not.
+### N4 and N5. Moved out of 0.4.0
+- **N4, remembered voices (C4):** to the backlog, no release planned (maintainer, Dec 7). The requirements are kept in `docs/project/plan.md`, Backlog.
+- **N5, ask your recordings (C5):** to 0.4.1 (maintainer, Dec 7): `release-0.4.1-plan.md`.
+- The ids N4 and N5 are kept so the other items keep their numbers.
 
 ### N6. Moved out of 0.4.0
 - The slot for the CraftMann Vietnamese meeting model (roadmap C6) is not in this release (maintainer, Dec 5). It is planned in a later release when the model is published; the id N6 is kept so the other items keep their numbers.
@@ -93,7 +82,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - Action items: due dates are exported only when the report holds them as `YYYY-MM-DD`.
 - New with N2 and N3: a browser is one app (every tab is recorded; a meeting in a browser is noticed as the browser).
 - The meeting notice (N3) needs macOS 14 or later.
-- Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards (plus N1, N3 and N4).
+- Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards (plus N1 and N3).
 - Windows files are not code-signed (SmartScreen will warn).
 - Winget has no accepted package yet.
 
@@ -124,7 +113,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 1. Small items with code and tests only: E1 to E5.
 2. Measurements that need free machines: E6, E7, F1, then the spikes N7 and E8 (each ends in a stored result or go or no-go).
 3. N2 (app audio), then N3 (needs it); N1 (live transcript) in parallel on the audio side.
-4. N4 and N5 once the speaker and search measurements are in.
+4. Withdrawn: N4 and N5 left 0.4.0 (Dec 7).
 5. First candidate: QA features pass; findings triaged and fixed.
 6. The maintainer tries the build by hand; every comment is fixed or answered.
 7. Final tree: gate once, release candidate, whole-app QA and soak, `cm-regress` on the final files, release text, tag, draft for the maintainer's review.

@@ -39,6 +39,8 @@ here is built or measured. Any number given as a target still needs a stored rep
 | **0.3.9** | Faster and cleaner audio | GPU Whisper on Windows and Linux (B1), echo removal from the mic (B2), compact masters (B3), speaker clean-up on words and better clustering (B4), voice clean-up on export (B5) |
 | **0.4.0** | Meetings, live | Live transcript as Preview (C1), one-app audio capture (C2), meeting start detection (C3), remembered voices (C4), ask your recordings (C5), a slot for the CraftMann Vietnamese model (C6) |
 
+**Changed Dec 7, 2026 (maintainer):** C4 moved to the backlog and C5 to 0.4.1.
+
 One theme per release keeps each regression run small. Everything in 0.3.8 is a precondition: without flat memory
 and a quality gate, the 0.3.9 and 0.4.0 changes can't be judged safely.
 

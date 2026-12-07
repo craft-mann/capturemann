@@ -142,6 +142,19 @@ A five-reviewer review produced the fix wave (R1-n to R5-n), then a follow-up wa
 
 - **AI-7, user-chosen local server (later; maintainer decision Oct 27, 2026).** A text model from a server the user runs, through an OpenAI-compatible URL: Ollama, LM Studio (presets, detection, a model picker). Release 0.2.0 ships the built-in engine as the only text-model provider; the settings, tools and CLI for a server were removed. A provider with the user's own key is in the same backlog item.
 
+### Remembered voices (C4, was 0.4.0 item N4)
+
+Moved to the backlog by the maintainer on Dec 7, 2026; nothing is built. Design drawn but not approved: boards V1 and V2 (offer and confirm; the list in Settings). Requirements as they stood:
+
+- Marked Preview: a wrong name is worse than "Speaker 2" and the threshold rests on a few sets, so the label tells the user to check names, with a Send feedback button.
+- After renaming "Speaker 2" to "Lan", the app offers "Remember Lan's voice". Later recordings label a matching speaker "Lan?" for the user to confirm.
+- Confirmed by the maintainer (Dec 5). The offer says plainly that a voice print is stored and that the person whose voice it is should agree; nothing is remembered without that click.
+- Voice prints are biometric data: opt-in per person; stored only on this computer, in the library database; listed and deletable in Settings; never exported, uploaded or given to agents (tools return names, not prints).
+- Voice prints are the one library item kept only in the database, on purpose: a bundle never carries them, so no export, copy or Drive upload of a recording does. A library re-index or rebuild keeps them.
+- Agent and CLI, as for every user action: `remember_voice { recording_id, speaker }`, `list_voices`, `forget_voice { name }` and matching CLI commands named by the current convention (fixed in the spec). They take and return names only; `forget_voice` is Confirm, as delete.
+- A wrong name is worse than "Speaker 2": the match threshold is set on the audio gate speaker sets, and the rule is to keep "Speaker 2" when unsure. A threshold tuned on one recording is not accepted; one set stays unseen until the final measurement. The threshold set needs the same people across several meetings: the AMI IS1009 series (a to d).
+- Design: the offer, the "Lan?" confirmation and the voices list in Settings follow `design/CLAUDE.md`; when a surface needs a new layout, it is drawn first as a canvas design in Claude Design and built from it.
+
 ## Decisions
 
 Decided Oct 23, 2026 (maintainer): the app keeps all its secrets in one keychain item (`cm_auth::VaultStore`) so macOS asks for the login password once, not once per secret; old per-secret items migrate on first read (tested with fakes; verified on hardware (as reported, Oct 23, 2026): the migration asked for the password twice on the Destinations page, then only the `vault` item remained, and after quitting and reopening there was no prompt and Google Drive and YouTube stayed connected; whether "Always Allow" survives a rebuild and a release update is not yet observed).
