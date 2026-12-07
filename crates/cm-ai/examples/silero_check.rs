@@ -9,6 +9,9 @@
 //! For each clip with a words dump: the word count, and for each speech-share threshold the number
 //! of words whose span has a Silero speech share below it (`removed_<t>`). On a clip with
 //! `kind: nonspeech` every word counts as invented; on a speech clip every removed word is a loss.
+//!
+//! 0.4.0 E7: `removed_<t>_c<c>` is the combined rule, a line removed only when its speech share is
+//! below `t` **and** the mean confidence of its words is below `c` (a dump with confidences).
 
 #![allow(clippy::unwrap_used)]
 
@@ -47,15 +50,18 @@ fn main() {
         let mut row = json!({"clip": id, "set": c["set"], "language": c["language"], "kind": c["kind"],
             "audio_secs": samples.len() as f64 / 16000.0, "words": words.len()});
         // Lines as the guard sees them: words joined until a pause of 0.8 s or 7 s of speech.
-        let mut lines: Vec<(f64, f64, usize)> = Vec::new();
+        // (start, end, words, sum of confidences)
+        let mut lines: Vec<(f64, f64, usize, f64)> = Vec::new();
         for w in &words {
             let (a, b) = (w["start"].as_f64().unwrap(), w["end"].as_f64().unwrap());
+            let confidence = w["confidence"].as_f64();
             match lines.last_mut() {
                 Some(l) if a - l.1 <= 0.8 && b - l.0 <= 7.0 => {
                     l.1 = b;
                     l.2 += 1;
+                    l.3 += confidence.unwrap_or(1.0);
                 }
-                _ => lines.push((a, b, 1)),
+                _ => lines.push((a, b, 1, confidence.unwrap_or(1.0))),
             }
         }
         for t in [0.05, 0.1, 0.2, 0.3, 0.5] {
@@ -65,6 +71,18 @@ fn main() {
                 .map(|l| l.2)
                 .sum();
             row[format!("removed_{t}")] = json!(removed);
+            if words.iter().all(|w| w["confidence"].is_number()) {
+                for c in [0.3, 0.4, 0.5, 0.6, 0.7, 0.8] {
+                    let removed: usize = lines
+                        .iter()
+                        .filter(|l| {
+                            l.3 / (l.2 as f64) < c && speech_share(&probs, l.0, l.1, 0.5) < t
+                        })
+                        .map(|l| l.2)
+                        .sum();
+                    row[format!("removed_{t}_c{c}")] = json!(removed);
+                }
+            }
         }
         println!("{row}");
     }

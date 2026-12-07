@@ -152,7 +152,7 @@ fn run_asr(
             let words: Vec<Value> = tr
                 .words
                 .iter()
-                .map(|w| json!({"text": w.text, "start": w.start.as_secs_f64(), "end": w.end.as_secs_f64()}))
+                .map(|w| json!({"text": w.text, "start": w.start.as_secs_f64(), "end": w.end.as_secs_f64(), "confidence": w.confidence}))
                 .collect();
             std::fs::create_dir_all(&d).unwrap();
             std::fs::write(
