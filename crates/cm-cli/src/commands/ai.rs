@@ -1100,7 +1100,8 @@ async fn live_transcript(cx: &mut Ctx<'_>, id: String, since: Option<f64>) -> Re
             s.push_str("No lines yet.\n");
         }
         if let Some(n) = r["dropped_pieces"].as_u64().filter(|n| *n > 0) {
-            let _ = writeln!(s, "{n} phrases left out because the computer was behind.");
+            let phrases = if n == 1 { "phrase" } else { "phrases" };
+            let _ = writeln!(s, "{n} {phrases} left out because the computer was behind.");
         }
         s.trim_end().to_string()
     });
