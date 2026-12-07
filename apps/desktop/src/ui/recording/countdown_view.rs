@@ -174,6 +174,7 @@ impl Render for CountdownView {
                                 .bg(rgba_of(t.surface))
                                 .text_size(px(type_scale::CAPTION))
                                 .text_color(rgba_of(t.text_3))
+                                .whitespace_nowrap()
                                 .child(hint),
                         )
                     }),

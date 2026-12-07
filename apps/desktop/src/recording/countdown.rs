@@ -21,16 +21,18 @@ pub const STEP: Duration = Duration::from_secs(1);
 
 /// Height of the row under the disc that says what the keys do.
 pub const HINT_ROW: f64 = 30.0;
+/// Width of the window: the hint is longer than the disc is wide, in every language.
+pub const WINDOW_W: f64 = 340.0;
 
-/// The countdown's window: the disc (`DISC + 2 PAD` square) centered on the recorded area, with
-/// the key hint row under it, kept on `display`.
+/// The countdown's window: the disc (in its `DISC + 2 PAD` square) centered on the recorded area,
+/// with the key hint row under it, kept on `display`. The window is [`WINDOW_W`] wide.
 pub fn window_rect(area: &Rect, display: &Rect) -> Rect {
     let side = DISC + 2.0 * PAD;
     let h = side + HINT_ROW;
     let (cx, cy) = area.center();
-    let x = (cx - side / 2.0).clamp(display.x, (display.right() - side).max(display.x));
+    let x = (cx - WINDOW_W / 2.0).clamp(display.x, (display.right() - WINDOW_W).max(display.x));
     let y = (cy - side / 2.0).clamp(display.y, (display.bottom() - h).max(display.y));
-    Rect::new(x, y, side, h)
+    Rect::new(x, y, WINDOW_W, h)
 }
 
 /// Whether the countdown must ask the engine where the recording is before it opens: a start
@@ -97,9 +99,9 @@ mod tests {
         let display = Rect::new(0.0, 0.0, 1440.0, 900.0);
         let w = window_rect(&Rect::new(160.0, 110.0, 960.0, 540.0), &display);
         // The disc (the top square of the window) is centered on the area.
-        assert_eq!((w.x + w.w / 2.0, w.y + w.w / 2.0), (640.0, 380.0));
-        assert_eq!(w.w, DISC + 2.0 * PAD);
-        assert_eq!(w.h, w.w + HINT_ROW);
+        let side = DISC + 2.0 * PAD;
+        assert_eq!((w.x + w.w / 2.0, w.y + side / 2.0), (640.0, 380.0));
+        assert_eq!((w.w, w.h), (WINDOW_W, side + HINT_ROW));
         // An area at the corner pushes the window back on the display.
         let w = window_rect(&Rect::new(-100.0, -100.0, 100.0, 100.0), &display);
         assert_eq!((w.x, w.y), (0.0, 0.0));

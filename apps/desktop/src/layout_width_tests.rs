@@ -1160,6 +1160,20 @@ fn cases() -> Vec<Case> {
             cancel + 10. + start
         }),
     );
+    // Countdown: the key hint under the disc, a pill with 10 px sides and a 1 px border.
+    v.push(
+        Case::new(
+            "Countdown key hint",
+            "window - 2 x 10 padding - 2 border",
+            crate::recording::countdown::WINDOW_W as f32 - 22.,
+            cap,
+            400,
+            one,
+        )
+        .text("countdown hint", || {
+            crate::recording::countdown::hint(false)
+        }),
+    );
     v.push(
         Case::new(
             "Record sheet footer left column",
