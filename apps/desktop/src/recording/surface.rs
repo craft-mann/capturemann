@@ -4,11 +4,12 @@
 //! On macOS and Windows the HUD, the countdown disc and the area brackets are separate windows
 //! that the system keeps out of the recording (`sharingType`, `WDA_EXCLUDEFROMCAPTURE`). Linux has
 //! neither: the screen is recorded through the desktop's portal, which hands over every pixel, so
-//! a floating HUD would be in `screen.mp4`; and on Wayland a client cannot ask for always-on-top
-//! or for a place on the screen. So on Linux the controls are a banner in the Studio window
-//! ([`Banner`]), next to the tray icon (recording state, Stop and Pause in its menu) and the
-//! desktop's own screen-share indicator. X11 can opt back into the floating HUD with
-//! `CM_LINUX_FLOATING_HUD=1` (it will then be visible in a recording of that screen).
+//! a floating HUD would be in `screen.mp4`. So for a screen recording on Linux the controls are a
+//! banner in the Studio window ([`Banner`]), next to the tray icon (recording state, Stop and
+//! Pause in its menu) and the desktop's own screen-share indicator. An audio recording records no
+//! screen, so it has the floating HUD on Linux too. On Wayland the compositor chooses where that
+//! window goes and whether it stays on top. X11 can also float the HUD over a screen recording
+//! with `CM_LINUX_FLOATING_HUD=1` (it will then be visible in the video).
 //!
 //! Display-free: `ui::recording::banner` draws what [`banner`] decides.
 
@@ -31,15 +32,15 @@ pub enum Surface {
 }
 
 /// The decision, from the facts.
-pub fn surface_for(os: Os, wayland: bool, floating_opt_in: bool) -> Surface {
+pub fn surface_for(os: Os, audio: bool, wayland: bool, floating_opt_in: bool) -> Surface {
     match os {
-        Os::Linux if wayland || !floating_opt_in => Surface::InWindow,
+        Os::Linux if !audio && (wayland || !floating_opt_in) => Surface::InWindow,
         _ => Surface::Floating,
     }
 }
 
-/// The surface for this process.
-pub fn surface() -> Surface {
+/// The surface for this process and this kind of recording.
+pub fn surface(audio: bool) -> Surface {
     let env = |k: &str| std::env::var(k).ok();
     let wayland = crate::platform_window::is_wayland_session(
         env("XDG_SESSION_TYPE").as_deref(),
@@ -47,7 +48,7 @@ pub fn surface() -> Surface {
         env("DISPLAY").as_deref(),
     );
     let opt_in = env(FLOATING_ENV).is_some_and(|v| v.trim() == "1");
-    surface_for(Os::current(), wayland, opt_in)
+    surface_for(Os::current(), audio, wayland, opt_in)
 }
 
 /// Whether the full-display indicator (the dimmed scrim, the corner brackets and the `rec`
@@ -176,24 +177,43 @@ mod tests {
         h
     }
 
-    /// Linux never floats the HUD over the recorded screen, except an X11 session that asks.
+    /// Linux never floats the HUD over a recorded screen, except an X11 session that asks.
     #[test]
-    fn linux_uses_the_banner_unless_x11_opts_in() {
+    fn linux_screen_recordings_use_the_banner_unless_x11_opts_in() {
         use Surface::*;
-        assert_eq!(surface_for(Os::Mac, false, false), Floating);
-        assert_eq!(surface_for(Os::Windows, false, true), Floating);
+        assert_eq!(surface_for(Os::Mac, false, false, false), Floating);
+        assert_eq!(surface_for(Os::Windows, false, false, true), Floating);
         assert_eq!(
-            surface_for(Os::Linux, false, false),
+            surface_for(Os::Linux, false, false, false),
             InWindow,
             "X11 default"
         );
-        assert_eq!(surface_for(Os::Linux, true, false), InWindow, "Wayland");
-        assert_eq!(surface_for(Os::Linux, false, true), Floating, "X11 opt-in");
         assert_eq!(
-            surface_for(Os::Linux, true, true),
+            surface_for(Os::Linux, false, true, false),
+            InWindow,
+            "Wayland"
+        );
+        assert_eq!(
+            surface_for(Os::Linux, false, false, true),
+            Floating,
+            "X11 opt-in"
+        );
+        assert_eq!(
+            surface_for(Os::Linux, false, true, true),
             InWindow,
             "Wayland cannot"
         );
+    }
+
+    /// An audio recording records no screen, so nothing of ours can end up in it.
+    #[test]
+    fn linux_audio_recordings_float_the_hud() {
+        for (wayland, opt_in) in [(false, false), (true, false), (false, true), (true, true)] {
+            assert_eq!(
+                surface_for(Os::Linux, true, wayland, opt_in),
+                Surface::Floating
+            );
+        }
     }
 
     #[test]

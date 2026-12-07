@@ -2644,9 +2644,6 @@ msgstr ""
 msgid "Helps tell the voices apart for speaker labels."
 msgstr ""
 
-msgid "Hide"
-msgstr ""
-
 msgid "Hide live transcript"
 msgstr ""
 

@@ -925,7 +925,8 @@ pub fn remember_hud(app: &Entity<AppModel>, display: &Rect, hud: &Rect, cx: &mut
 /// are the banner in the Studio window (`recording::surface`). Makes sure that window exists, so
 /// a recording started from the tray, a hotkey, the CLI or an agent still has its indicator.
 fn banner_instead_of_windows(app: &Entity<AppModel>, cx: &mut App) -> bool {
-    if crate::recording::surface::surface() != crate::recording::surface::Surface::InWindow {
+    let audio = rec_of(app, cx).read(cx).hud.is_audio();
+    if crate::recording::surface::surface(audio) != crate::recording::surface::Surface::InWindow {
         return false;
     }
     if !app.read(cx).studio_open {

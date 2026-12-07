@@ -65,10 +65,10 @@ impl HudView {
     /// Gives the window the width of the bar and the room of the panel. The bar stays where it
     /// is: the panel grows above it, or below when it is near the top.
     pub(super) fn fit_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((x, y, w, h)) = crate::platform_window::frame(window) else {
+        let Some(now) = Self::window_frame(window) else {
+            self.fit_size(window, cx);
             return;
         };
-        let now = geometry::Rect::new(x, y, w, h);
         let closed = self.bar_window(&now);
         let Some(display) = self.home_display(&closed, cx) else {
             return;
@@ -93,6 +93,31 @@ impl HudView {
             || (to.h - now.h).abs() > 0.5
         {
             Self::move_window(window, to, cx);
+        }
+    }
+
+    /// Wayland: an app cannot ask where its window is or move it, so only the size changes and
+    /// the panel always grows below the bar.
+    fn fit_size(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let size = window.bounds().size;
+        let (w, h) = (
+            f64::from(f32::from(size.width)),
+            f64::from(f32::from(size.height)),
+        );
+        let closed_h = match self.panel_above {
+            Some(_) => h - live_panel::PANEL_ROOM,
+            None => h,
+        };
+        let wanted = self.panel_wanted();
+        let to_w = self.bar_w(cx);
+        let to_h = if wanted {
+            closed_h + live_panel::PANEL_ROOM
+        } else {
+            closed_h
+        };
+        self.panel_above = wanted.then_some(false);
+        if (to_w - w).abs() > 0.5 || (to_h - h).abs() > 0.5 {
+            Self::move_window(window, geometry::Rect::new(0., 0., to_w, to_h), cx);
         }
     }
 

@@ -12,17 +12,15 @@ use std::time::Instant;
 
 use cm_i18n::tr;
 use gpui::{
-    div, prelude::*, px, AnyElement, Context, Entity, FontWeight, Render, Role, SharedString,
-    Subscription, Task, Window,
+    div, prelude::*, px, Context, Entity, FontWeight, Render, Role, SharedString, Subscription,
+    Window,
 };
 
-use crate::recording::live_panel::LivePanel;
 use crate::recording::surface::{self, Banner};
 use crate::theme::{type_scale, Theme};
 use crate::ui::app::AppModel;
 use crate::ui::components::{button, button_with_icon, dot, icon, label_fill, ButtonKind};
 use crate::ui::paint::{rgba_of, ui_features, TextExt, UI_FONT};
-use crate::ui::recording::live_view::{self, LiveHost};
 use crate::ui::recording::{self as rec, RecState};
 use crate::ui::studio::ThemeGlobal;
 
@@ -30,49 +28,16 @@ pub struct RecordingBanner {
     app: Entity<AppModel>,
     rec: Entity<RecState>,
     _sub: Subscription,
-    /// The live transcript of an audio recording (VOC-3): the floating HUD's panel, here.
-    live: LivePanel,
-    _live: Task<()>,
-}
-
-impl LiveHost for RecordingBanner {
-    fn live(&self) -> &LivePanel {
-        &self.live
-    }
-
-    fn live_mut(&mut self) -> &mut LivePanel {
-        &mut self.live
-    }
-
-    fn app(&self) -> Entity<AppModel> {
-        self.app.clone()
-    }
-
-    fn rec(&self) -> Entity<RecState> {
-        self.rec.clone()
-    }
-
-    fn live_changed(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        cx.notify();
-    }
 }
 
 impl RecordingBanner {
-    pub fn new(app: Entity<AppModel>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(app: Entity<AppModel>, cx: &mut Context<Self>) -> Self {
         let rec = app.read(cx).rec.clone();
         let sub = cx.observe(&rec, |_, _, cx| cx.notify());
-        // Only where the banner is the recording surface; elsewhere the HUD asks.
-        let follow = if surface::surface() == surface::Surface::InWindow {
-            live_view::follow(window, cx)
-        } else {
-            Task::ready(())
-        };
         RecordingBanner {
             app,
             rec,
             _sub: sub,
-            live: LivePanel::default(),
-            _live: follow,
         }
     }
 }
@@ -80,7 +45,8 @@ impl RecordingBanner {
 impl Render for RecordingBanner {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The floating HUD owns the controls on the systems that can keep it out of the picture.
-        if surface::surface() != surface::Surface::InWindow {
+        let audio = self.rec.read(cx).hud.is_audio();
+        if surface::surface(audio) != surface::Surface::InWindow {
             return div().into_any_element();
         }
         let now = Instant::now();
@@ -88,46 +54,11 @@ impl Render for RecordingBanner {
             return div().into_any_element();
         };
         let t = cx.global::<ThemeGlobal>().0;
-        // Under the controls, so that they keep their one row: a quiet line that opens the panel,
-        // or the panel (with Hide in its header).
-        let live = self.live.has_button().then(|| {
-            if self.live.open {
-                let look = live_view::Look {
-                    fill: t.surface,
-                    window: None,
-                };
-                let paused = self.rec.read(cx).hud.is_paused();
-                return live_view::panel(self, &t, look, paused, cx);
-            }
-            div()
-                .flex()
-                .child(
-                    button_with_icon(
-                        &t,
-                        "banner-live",
-                        tr!("Show live transcript"),
-                        ButtonKind::Ghost,
-                        Some(live_view::live_icon()),
-                    )
-                    .h(px(28.))
-                    .aria_expanded(false)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.live.open = true;
-                        cx.notify();
-                    })),
-                )
-                .into_any_element()
-        });
-        view(&t, &b, &self.app, live).into_any_element()
+        view(&t, &b, &self.app).into_any_element()
     }
 }
 
-fn view(
-    t: &Theme,
-    b: &Banner,
-    app: &Entity<AppModel>,
-    live: Option<AnyElement>,
-) -> impl IntoElement {
+fn view(t: &Theme, b: &Banner, app: &Entity<AppModel>) -> impl IntoElement {
     let dot_color = if b.live { t.rec } else { t.mist };
     let timer = b.timer.clone().map(|text| {
         div()
@@ -296,5 +227,4 @@ fn view(
                 .child(icon("monitor", 13., t.mist))
                 .child(label_fill(b.hint.clone()))
         }))
-        .children(live)
 }

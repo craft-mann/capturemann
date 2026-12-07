@@ -411,6 +411,20 @@ pub fn x11_window_origin(window: &Window) -> Option<(i32, i32)> {
     }
 }
 
+/// X11 only: the window's frame in global points, from the X server (`frame` answers on macOS and
+/// Windows only). `None` elsewhere.
+pub fn x11_frame(window: &Window) -> Option<(f64, f64, f64, f64)> {
+    let (x, y) = x11_window_origin(window)?;
+    let scale = f64::from(window.scale_factor()).max(0.1);
+    let size = window.bounds().size;
+    Some((
+        f64::from(x) / scale,
+        f64::from(y) / scale,
+        f64::from(f32::from(size.width)),
+        f64::from(f32::from(size.height)),
+    ))
+}
+
 /// X11 only: moves the window so its top-left corner is at `(x, y)` in root-window pixels. The
 /// Quick Capture bar is an override-redirect window, so the window manager never moves it: the app
 /// moves it itself, with the X server (Linux QA N-3). Elsewhere: nothing.

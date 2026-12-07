@@ -125,6 +125,8 @@ pub struct HudView {
     /// The live transcript (VOC-3) and, while its panel is on screen, whether it is above the bar.
     live: LivePanel,
     panel_above: Option<bool>,
+    /// X11 drag in progress: the pointer and the window corner where it began (root pixels).
+    x11_drag: Option<(f64, f64, i32, i32)>,
     _live: Task<()>,
 }
 
@@ -194,6 +196,7 @@ impl HudView {
             _watch: watch,
             live: LivePanel::default(),
             panel_above: None,
+            x11_drag: None,
             _live: live_view::follow(window, cx),
         }
     }
@@ -217,13 +220,32 @@ impl HudView {
         )
     }
 
+    /// Where the window is, where the system says (not on Wayland).
+    pub(super) fn window_frame(window: &Window) -> Option<geometry::Rect> {
+        crate::platform_window::frame(window)
+            .or_else(|| crate::platform_window::x11_frame(window))
+            .map(|(x, y, w, h)| geometry::Rect::new(x, y, w, h))
+    }
+
     /// Moves the window to `to` from a task: moving sends WM_WINDOWPOSCHANGED to GPUI
-    /// synchronously on Windows, so not inside this window update (see `NativeWindow`).
-    fn move_window(window: &Window, to: geometry::Rect, cx: &mut Context<Self>) {
+    /// synchronously on Windows, so not inside this window update (see `NativeWindow`). Linux has
+    /// no such handle: X11 moves the window through the server, and the size changes in place (on
+    /// Wayland the size is all an app can set).
+    fn move_window(window: &mut Window, to: geometry::Rect, cx: &mut Context<Self>) {
         if let Some(n) = crate::platform_window::NativeWindow::for_frame(window) {
             cx.spawn(async move |_, _| n.set_frame(to.x, to.y, to.w, to.h))
                 .detach();
+            return;
         }
+        let scale = f64::from(window.scale_factor()).max(0.1);
+        crate::platform_window::x11_move_to(
+            window,
+            (to.x * scale).round() as i32,
+            (to.y * scale).round() as i32,
+        );
+        cx.defer_in(window, move |_, window, _| {
+            window.resize(gpui::size(px(to.w as f32), px(to.h as f32)));
+        });
     }
 
     /// REC-5.AC16: collapse or expand the bar. The window takes the new width keeping the edge it
@@ -236,10 +258,11 @@ impl HudView {
         // The hint under the pointer named the old action.
         self.hint = None;
         cx.notify();
-        let Some((x, y, w, h)) = crate::platform_window::frame(window) else {
+        let Some(now) = Self::window_frame(window) else {
+            self.fit_window(window, cx);
             return;
         };
-        let now = self.bar_window(&geometry::Rect::new(x, y, w, h));
+        let now = self.bar_window(&now);
         let Some(display) = self.home_display(&now, cx) else {
             return;
         };
@@ -260,10 +283,9 @@ impl HudView {
         {
             return;
         }
-        let Some((x, y, w, h)) = crate::platform_window::frame(window) else {
+        let Some(now) = Self::window_frame(window) else {
             return;
         };
-        let now = geometry::Rect::new(x, y, w, h);
         let all: Vec<geometry::Rect> = rec::displays(cx).into_iter().map(|d| d.1).collect();
         if all.is_empty() || hud_fully_visible(&now, &all) {
             return;
@@ -326,10 +348,9 @@ impl HudView {
     /// The drag ended: keep the HUD on its display, snap it to an edge, remember it.
     fn settled(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.drag.clear();
-        let Some((x, y, w, h)) = crate::platform_window::frame(window) else {
+        let Some(now) = Self::window_frame(window) else {
             return;
         };
-        let now = geometry::Rect::new(x, y, w, h);
         let Some(display) = self.home_display(&now, cx) else {
             return;
         };
@@ -871,13 +892,45 @@ impl Render for HudView {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _, window, _| {
+                    // X11: the bar is an override-redirect window, so the window manager never
+                    // moves it; the app follows the pointer itself, as for Quick Capture.
+                    if let (Some((x, y, _, _)), Some((ox, oy))) = (
+                        crate::platform_window::x11_pointer(),
+                        crate::platform_window::x11_window_origin(window),
+                    ) {
+                        this.x11_drag = Some((x, y, ox, oy));
+                        return;
+                    }
                     this.drag.press(Instant::now());
                     window.start_window_move();
                 }),
             )
+            .on_mouse_move(cx.listener(|this, ev: &gpui::MouseMoveEvent, window, cx| {
+                let Some((sx, sy, ox, oy)) = this.x11_drag else {
+                    return;
+                };
+                if ev.pressed_button != Some(MouseButton::Left) {
+                    this.x11_drag = None;
+                    this.settled(window, cx);
+                    return;
+                }
+                if let Some((x, y, _, _)) = crate::platform_window::x11_pointer() {
+                    crate::platform_window::x11_move_to(
+                        window,
+                        ox + (x - sx).round() as i32,
+                        oy + (y - sy).round() as i32,
+                    );
+                }
+            }))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|this, _, _, _| this.drag.clear()),
+                cx.listener(|this, _, window, cx| {
+                    if this.x11_drag.take().is_some() {
+                        this.settled(window, cx);
+                    } else {
+                        this.drag.clear();
+                    }
+                }),
             )
             .children(slots);
 
@@ -1027,7 +1080,7 @@ impl Render for HudView {
                     .flex_col();
                 let look = live_view::Look {
                     fill: FILL,
-                    window: Some(self.bar_w(cx) as f32),
+                    width: self.bar_w(cx) as f32,
                 };
                 let view = live_view::panel(self, &t, look, paused, cx);
                 if self.panel_above == Some(false) {
