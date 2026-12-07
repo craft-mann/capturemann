@@ -141,6 +141,7 @@ VOC-1 and VOC-2 ship in release 0.2.0 (Oct 27, 2026: built and tested with fakes
 - **Off by default**, one switch (Settings → AI → Automatic transcription and the audio sheet). Marked Preview through the feature registry, like Quick Capture: a label on the panel and a Send feedback button.
 - **The recording comes first.** Live reading runs at lower priority and never blocks or degrades the recording: when it falls behind, live pieces are dropped (counted), never queued without bound, and the recording's own tracks, sync and files are unchanged.
 - **On battery** the panel says so before the first line and offers "Wait until Stop"; choosing it turns live reading off for this recording.
+- **Microphone only** in 0.4.0, like the transcript made after Stop: with a headset the other people are on the system audio and are in neither. The panel and the release text say so; system audio is a later release (maintainer, Dec 7, 2026).
 - Live lines use the hallucination guards of AI-1 (AC12 family) at the piece level; a line the guard doubts is shown as `[noise]` or left out, never as text.
 
 **Acceptance criteria**
