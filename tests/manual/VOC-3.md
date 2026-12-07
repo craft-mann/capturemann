@@ -30,6 +30,8 @@ of "0.4.0 Live meetings".
     AI models** opens that page.
 13. Keyboard: Tab reaches Live, the lines and the buttons after a click on the bar; a screen reader
     names each line "Add a marker at mm:ss" (AC9).
+    Linux Wayland: the bar opens top-left, the panel always opens **below** it, and Alt+Space on
+    the bar offers Always on Top.
 14. Vietnamese language: no clipped label in the bar or the panel.
 15. A 20-minute recording with the panel on: note the CPU share of the app and the dropped count
     (AC2, AC3); compare `mic.wav` length with the timer.
