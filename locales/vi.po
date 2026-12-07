@@ -12894,3 +12894,7 @@ msgstr "Đã tạm dừng"
 #, fuzzy
 msgid "Hide"
 msgstr "Ẩn"
+
+#, fuzzy
+msgid "Only the sound of {name}"
+msgstr "Chỉ âm thanh của {name}"

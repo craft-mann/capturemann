@@ -4067,6 +4067,9 @@ msgstr ""
 msgid "Only helps the model spell it"
 msgstr ""
 
+msgid "Only the sound of {name}"
+msgstr ""
+
 msgid "Only you can watch it."
 msgstr ""
 

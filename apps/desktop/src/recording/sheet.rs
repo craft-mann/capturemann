@@ -989,7 +989,13 @@ impl SheetModel {
     /// The caption of the system audio row: why it is unavailable, else what it records.
     pub fn system_hint(&self) -> String {
         self.system_audio_note()
-            .unwrap_or_else(|| tr!("Sounds from apps, without your own"))
+            .unwrap_or_else(|| match self.system_app.as_deref() {
+                Some(id) if self.devices.app_filter => tr!(
+                    "Only the sound of {name}",
+                    name = self.devices.system_app_name(Some(id))
+                ),
+                _ => tr!("Sounds from apps, without your own"),
+            })
     }
 }
 
@@ -1243,6 +1249,7 @@ mod tests {
         );
         m.system_app = Some("us.zoom.xos".into());
         assert_eq!(m.devices.system_app_name(m.system_app.as_deref()), "Zoom");
+        assert_eq!(m.system_hint(), "Only the sound of Zoom");
         assert_eq!(
             m.options().unwrap().to_params()["system_audio"],
             json!({ "app": "us.zoom.xos" })

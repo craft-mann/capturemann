@@ -1033,13 +1033,23 @@ impl StartSheet {
         // Window kind while system audio is on).
         let app_picker: Vec<gpui::AnyElement> =
             if sys_supported && (m.kind != TargetKind::Window || m.system_audio) {
+                // Under the row's text, not under its icon tile.
+                let indent = if m.kind == TargetKind::Window {
+                    px(0.)
+                } else {
+                    px(SOURCE_TEXT_INDENT)
+                };
                 let button = div()
                     .flex()
+                    .pl(indent)
                     .child(self.app_picker_button(&t, cx))
                     .into_any_element();
-                let list = m
-                    .app_picker_open
-                    .then(|| self.app_picker_list(&t, cx).into_any_element());
+                let list = m.app_picker_open.then(|| {
+                    div()
+                        .pl(indent)
+                        .child(self.app_picker_list(&t, cx))
+                        .into_any_element()
+                });
                 std::iter::once(button).chain(list).collect()
             } else {
                 Vec::new()
@@ -1515,6 +1525,9 @@ fn problem_card(t: &Theme, inner: gpui::Stateful<gpui::Div>) -> gpui::Div {
         .bg(rgba_of(c.bg))
         .child(inner)
 }
+
+/// Where a source row's text starts: its 34 px icon tile and the gap after it.
+const SOURCE_TEXT_INDENT: f32 = 34. + 12.;
 
 /// One source row of the card (R9): a 34 px icon tile, the label 14/500 over the 12.5 px hint, the
 /// switch at the right, and optional extra blocks (camera chips, a problem note) under it.
