@@ -50,6 +50,7 @@ pub mod countdown_view;
 pub mod details;
 pub mod hud;
 pub mod indicator;
+mod live_view;
 pub mod sheet;
 pub mod transcript_card;
 pub mod window_list;

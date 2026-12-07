@@ -279,8 +279,8 @@ impl Studio {
             cx.new(|cx| crate::ui::export_popover::ExportPopoverView::new(app.clone(), cx));
         let focus = cx.focus_handle();
         let toast_host = cx.new(|cx| crate::ui::toast_window::ToastHost::new(app.clone(), cx));
-        let rec_banner =
-            cx.new(|cx| crate::ui::recording::banner::RecordingBanner::new(app.clone(), cx));
+        let rec_banner = cx
+            .new(|cx| crate::ui::recording::banner::RecordingBanner::new(app.clone(), window, cx));
         let record_button = cx.new(|cx| crate::ui::sidebar::RecordButton::new(app.clone(), cx));
         let app2 = app.clone();
         let app3 = app.clone();

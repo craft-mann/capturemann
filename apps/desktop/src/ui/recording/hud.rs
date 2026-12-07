@@ -36,7 +36,7 @@ use crate::ui::app::AppModel;
 use crate::ui::components::{dot, ellipsis_text, icon, keycaps};
 use crate::ui::kit::{pill, Tone};
 use crate::ui::paint::{rgba_of, ui_features, TextExt, UI_FONT};
-use crate::ui::recording::{self as rec, RecState, HUD_BAR};
+use crate::ui::recording::{self as rec, live_view, RecState, HUD_BAR};
 use crate::ui::text_field::{TextField, TextFieldEvent};
 
 /// HUD fill: `rgba(17,17,19,0.96)` (the kit; no blur, DESIGN 4 native caveat).
@@ -194,7 +194,7 @@ impl HudView {
             _watch: watch,
             live: LivePanel::default(),
             panel_above: None,
-            _live: live::follow(window, cx),
+            _live: live_view::follow(window, cx),
         }
     }
 
@@ -1025,7 +1025,11 @@ impl Render for HudView {
                     .h(px(live_panel::PANEL_ROOM as f32))
                     .flex()
                     .flex_col();
-                let view = self.live_panel_view(&t, paused, cx);
+                let look = live_view::Look {
+                    width: self.bar_w(cx) as f32,
+                    fill: FILL,
+                };
+                let view = live_view::panel(self, &t, look, paused, cx);
                 if self.panel_above == Some(false) {
                     d.child(strip)
                         .child(bar)
