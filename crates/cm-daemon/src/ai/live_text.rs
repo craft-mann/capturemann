@@ -219,7 +219,13 @@ impl Follower {
 impl Inner {
     /// An audio recording started: reads it live when the setting is on and a small model is
     /// installed. Nothing is loaded or downloaded otherwise (VOC-3.AC6).
-    pub(super) async fn live_text_begin(&self, capture_id: &str) -> Result<(), DaemonError> {
+    /// The session is kept under `recording_id` (what the HUD and the tools ask with);
+    /// `capture_id` names the folder being written.
+    pub(super) async fn live_text_begin(
+        &self,
+        recording_id: &str,
+        capture_id: &str,
+    ) -> Result<(), DaemonError> {
         let settings = self.settings.all().unwrap_or_default();
         if !live_text_enabled(&settings) {
             return Ok(());
@@ -229,7 +235,7 @@ impl Inner {
             .iter()
             .find_map(|m| Self::pick_model(&list, Some(m)).ok())
         else {
-            no_model(capture_id);
+            no_model(recording_id);
             return Ok(());
         };
         let language = super::jobs::languages_setting(Some(&settings));
@@ -238,15 +244,16 @@ impl Inner {
         ));
         let original =
             cm_ai::pipeline::PipelineSettings::from_settings(&settings).transcribe_raw_mic;
-        let (library, service, id) = (
+        let (library, service, id, capture) = (
             self.library.clone(),
             self.ai.transcribe.clone(),
+            recording_id.to_owned(),
             capture_id.to_owned(),
         );
         let text = Arc::new(Mutex::new(Text::default()));
         let stop = Arc::new(AtomicBool::new(false));
         if let Some(old) = lock(sessions()).insert(
-            capture_id.to_owned(),
+            recording_id.to_owned(),
             Session {
                 text: text.clone(),
                 stop: stop.clone(),
@@ -269,7 +276,7 @@ impl Inner {
                 let mut failures = 0;
                 while !stop.load(Ordering::SeqCst) {
                     if follower.is_none() {
-                        follower = super::live::find_bundle(&library, &id)
+                        follower = super::live::find_bundle(&library, &capture)
                             .and_then(|dir| Follower::open(&dir, original));
                     }
                     let read = follower.as_mut().map(|f| {
@@ -296,7 +303,7 @@ impl Inner {
                 }
             });
         if let Err(e) = spawned {
-            end(capture_id);
+            end(recording_id);
             return Err(DaemonError::Internal(e.to_string()));
         }
         Ok(())

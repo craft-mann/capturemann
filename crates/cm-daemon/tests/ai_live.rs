@@ -421,12 +421,16 @@ async fn voc_3_the_live_transcript_of_a_running_recording() {
     let Some(r) = rig().await else { return };
     r.daemon.start_ai_auto_transcribe();
     tokio::task::yield_now().await;
+    // A running recording has two ids, as the engine names them: the recording id that agents
+    // and the HUD ask with, and the capture id that names its folder.
+    let run = |id: &str| format!("run_{id}");
     let start = |id: &str| {
         let dir = start_bundle(&r, id);
         let w = WavWriter::create(&dir.join("mic.wav"), 1, RATE as u32).unwrap();
         r.daemon.event_bus().publish(
             "recording.started",
-            json!({"capture_id": id, "mode": "audio", "tracks": ["mic"]}),
+            json!({"recording_id": run(id), "capture_id": id, "mode": "audio",
+                   "tracks": ["mic"]}),
         );
         w
     };
@@ -443,7 +447,7 @@ async fn voc_3_the_live_transcript_of_a_running_recording() {
     off.patch().unwrap();
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert_eq!(
-        live_text(&r, "rec_text_off").await,
+        live_text(&r, &run("rec_text_off")).await,
         json!({"enabled": false})
     );
 
@@ -461,7 +465,7 @@ async fn voc_3_the_live_transcript_of_a_running_recording() {
     on.patch().unwrap();
     let mut got = Value::Null;
     for _ in 0..500 {
-        got = live_text(&r, "rec_text_on").await;
+        got = live_text(&r, &run("rec_text_on")).await;
         if got["lines"].as_array().is_some_and(|l| !l.is_empty()) {
             break;
         }
@@ -478,10 +482,11 @@ async fn voc_3_the_live_transcript_of_a_running_recording() {
 
     r.daemon.event_bus().publish(
         "recording.stopped",
-        json!({"capture_id": "rec_text_on", "tracks": ["mic"], "reason": "stopped"}),
+        json!({"recording_id": run("rec_text_on"), "capture_id": "rec_text_on",
+               "tracks": ["mic"], "reason": "stopped"}),
     );
     for _ in 0..500 {
-        got = live_text(&r, "rec_text_on").await;
+        got = live_text(&r, &run("rec_text_on")).await;
         if got == json!({"enabled": false}) {
             break;
         }

@@ -88,6 +88,16 @@ impl Daemon {
         let live_weak = Arc::downgrade(&self.inner);
         tokio::spawn(async move {
             while let Ok(ev) = live_rx.recv().await {
+                let recording_id = ev.data.get("recording_id").and_then(Value::as_str);
+                // The live transcript goes by the recording id, which every recording event
+                // carries, also one that ends with no capture.
+                if let Some(id) = recording_id {
+                    if ev.name == events::RECORDING_STOPPED
+                        || ev.name == events::RECORDING_DISCARDED
+                    {
+                        super::live_text::end(id);
+                    }
+                }
                 let Some(capture_id) = ev.data.get("capture_id").and_then(Value::as_str) else {
                     continue;
                 };
@@ -98,10 +108,11 @@ impl Daemon {
                 if ev.name == events::RECORDING_STARTED
                     && ev.data.get("mode").and_then(Value::as_str) == Some("audio")
                 {
-                    let _ = inner.live_text_begin(&capture_id).await;
+                    if let Some(id) = recording_id {
+                        let _ = inner.live_text_begin(id, &capture_id).await;
+                    }
                     let _ = inner.live_begin(&capture_id).await;
                 } else if ev.name == events::RECORDING_DISCARDED {
-                    super::live_text::end(&capture_id);
                     inner.live_discard(&capture_id).await;
                 }
             }
@@ -116,7 +127,6 @@ impl Daemon {
                 };
                 let Some(inner) = weak.upgrade() else { break };
                 let capture_id = capture_id.to_owned();
-                super::live_text::end(&capture_id);
                 // The live run ends first: the job must not read its state while it is written.
                 super::live::finish(&capture_id).await;
                 let _ = inner
