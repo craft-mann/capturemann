@@ -198,17 +198,21 @@ mod tests {
         if std::env::var_os("CM_SPAWN_DETACHED_HELPER").is_none() {
             return;
         }
-        let mut c = if cfg!(windows) {
-            let mut c = command("cmd");
-            c.args(["/C", "ping -n 30 127.0.0.1"]);
-            c
-        } else {
-            let mut c = command("sleep");
-            c.arg("30");
-            c
-        };
+        // The sleeper is this test binary again, started directly as the product starts its
+        // daemon: no shell and no system tool whose own failure would end the child early.
+        let mut c = command(std::env::current_exe().unwrap());
+        c.args(["--exact", "process::tests::detached_sleeper_entry"])
+            .env("CM_SPAWN_DETACHED_SLEEPER", "1");
         let child = spawn_detached(&mut c).unwrap();
         println!("CMPID={}", child.id());
+    }
+
+    /// The long-lived child of `detached_helper_entry`; the test that reads the pipe ends it.
+    #[test]
+    fn detached_sleeper_entry() {
+        if std::env::var_os("CM_SPAWN_DETACHED_SLEEPER").is_some() {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+        }
     }
 
     /// A caller whose stdout is a pipe starts a detached child and exits: the reader of the pipe
@@ -303,7 +307,7 @@ mod tests {
     fn kill(pid: u32) {
         use windows::Win32::Foundation::CloseHandle;
         use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
-        // SAFETY: ends the pinger this test started.
+        // SAFETY: ends the sleeper this test started.
         unsafe {
             if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
                 let _ = TerminateProcess(h, 1);
