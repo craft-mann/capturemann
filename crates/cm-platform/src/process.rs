@@ -250,13 +250,22 @@ mod tests {
             .unwrap_or_else(|| panic!("no pid in {text:?}"));
         let alive = alive(pid);
         kill(pid);
-        assert!(alive, "the detached child should still be running");
+        if let Err(why) = alive {
+            panic!(
+                "the detached child should still be running: {why}, {:?} after the helper started",
+                started.elapsed()
+            );
+        }
     }
 
     #[cfg(unix)]
-    fn alive(pid: u32) -> bool {
+    fn alive(pid: u32) -> Result<(), String> {
         // SAFETY: signal 0 only checks that the process exists.
-        unsafe { libc::kill(pid as i32, 0) == 0 }
+        if unsafe { libc::kill(pid as i32, 0) } == 0 {
+            Ok(())
+        } else {
+            Err(std::io::Error::last_os_error().to_string())
+        }
     }
 
     #[cfg(unix)]
@@ -268,20 +277,25 @@ mod tests {
     }
 
     #[cfg(windows)]
-    fn alive(pid: u32) -> bool {
+    fn alive(pid: u32) -> Result<(), String> {
         use windows::Win32::Foundation::CloseHandle;
         use windows::Win32::System::Threading::{
             GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
         };
         // SAFETY: opens, queries and closes a handle of a process this test started.
         unsafe {
-            let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
-                return false;
-            };
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+                .map_err(|e| format!("it could not be opened: {e}"))?;
             let mut code = 0u32;
-            let ok = GetExitCodeProcess(h, &mut code).is_ok();
+            let read = GetExitCodeProcess(h, &mut code);
             let _ = CloseHandle(h);
-            ok && code == 259 // STILL_ACTIVE
+            read.map_err(|e| format!("its exit code could not be read: {e}"))?;
+            // 259 is STILL_ACTIVE.
+            if code == 259 {
+                Ok(())
+            } else {
+                Err(format!("it had exited with code {code:#x}"))
+            }
         }
     }
 
