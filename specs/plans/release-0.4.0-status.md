@@ -22,3 +22,8 @@ Plan: `release-0.4.0-plan.md` (scope confirmed Dec 5). QA: `release-0.4.0-qa-pla
 | N5 Ask your recordings | New | **Moved to 0.4.1** (maintainer, Dec 7) | |
 | N6 Vietnamese meeting model | New | **Moved out of 0.4.0** (maintainer, Dec 5) | |
 | N7 GPU transcription spike | New | Not started | |
+
+## Maintainer checks
+
+- Dec 8: eye-check of the UI changes on the Mac development bundle: OK (as reported by the maintainer; no item-by-item record, no report in `verification/`). It does not cover Windows or Linux screens.
+- Dec 8: Vietnamese review of the 52 new or changed strings: applied and closed (`release-0.4.0-vi-review.md`).
