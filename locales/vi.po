@@ -12762,7 +12762,6 @@ msgstr "Văn bản chép lời xuất hiện ngay trong lúc ghi âm."
 msgid "A draft. The transcript made after you stop replaces it."
 msgstr "Đây là bản nháp. Bản chép lời được tạo sau khi dừng ghi sẽ thay thế bản nháp này."
 
-#, fuzzy
 msgid "Add a marker at {time}"
 msgstr "Thêm dấu mốc tại {time}"
 
@@ -12781,7 +12780,6 @@ msgstr "Bản chép lời trực tiếp"
 msgid "Live transcript (preview)"
 msgstr "Bản chép lời trực tiếp (bản thử nghiệm)"
 
-#, fuzzy
 msgid "Marker added at {time}"
 msgstr "Đã thêm dấu mốc tại {time}"
 

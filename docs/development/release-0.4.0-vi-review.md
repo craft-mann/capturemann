@@ -31,13 +31,13 @@ Strings new or changed since 0.3.9. Please correct the *Vietnamese* column; mark
 | 25 | The live text is a draft; the transcript after you stop replaces it. | Bản chép lời trực tiếp là bản nháp. Bản chép lời được tạo sau khi dừng ghi sẽ thay thế bản nháp này. | changed in review |
 | 26 | The words of an audio recording appear while it runs. | Văn bản chép lời xuất hiện ngay trong lúc ghi âm. | changed in review |
 | 27 | A draft. The transcript made after you stop replaces it. | Đây là bản nháp. Bản chép lời được tạo sau khi dừng ghi sẽ thay thế bản nháp này. | changed in review |
-| 28 | Add a marker at {time} | Thêm dấu mốc tại {time} | fuzzy |
+| 28 | Add a marker at {time} | Thêm dấu mốc tại {time} | reviewed (maintainer: keep "dấu mốc") |
 | 29 | Hide live transcript | Ẩn bản chép lời trực tiếp | reviewed |
 | 30 | Keep reading | Tiếp tục chép lời | changed in review |
 | 31 | Listening. Lines appear after each pause. | Đang nghe. Các dòng chép lời xuất hiện sau mỗi khoảng ngắt lời. | changed in review |
 | 32 | Live transcript | Bản chép lời trực tiếp | reviewed |
 | 33 | Live transcript (preview) | Bản chép lời trực tiếp (bản thử nghiệm) | changed in review |
-| 34 | Marker added at {time} | Đã thêm dấu mốc tại {time} | fuzzy |
+| 34 | Marker added at {time} | Đã thêm dấu mốc tại {time} | reviewed (maintainer: keep "dấu mốc") |
 | 35 | Microphone only | Chỉ âm thanh micrô | changed in review |
 | 36 | Microphone only: people heard in your headset are not shown. | Chỉ chép lời từ micrô. Lời của những người bạn nghe qua tai nghe sẽ không xuất hiện. | changed in review |
 | 37 | Open AI models | Mở trang mô hình AI | changed in review |
