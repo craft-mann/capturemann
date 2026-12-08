@@ -1160,6 +1160,43 @@ fn cases() -> Vec<Case> {
             cancel + 10. + start
         }),
     );
+    // Live transcript panel (as wide as the audio bar): one-line texts that are cut when too long.
+    let panel = crate::recording::hud_layout::bar_width_live(true, false, None, true) as f32;
+    v.push(
+        Case::new(
+            "Live panel footer",
+            "bar - 2 border - 12 padding - 16 footer padding",
+            panel - 30.,
+            cap,
+            400,
+            one,
+        )
+        .text("draft note", || {
+            cm_i18n::tr!("A draft. The transcript made after you stop replaces it.")
+        })
+        .text("phrases left out", || {
+            cm_i18n::trn!(
+                "{n} phrase left out to protect the recording. The transcript after Stop has it.",
+                "{n} phrases left out to protect the recording. The transcript after Stop has them.",
+                12usize
+            )
+        }),
+    );
+    v.push(
+        Case::new(
+            "Live panel battery buttons",
+            "bar - 2 border - 12 padding",
+            panel - 14.,
+            cap,
+            600,
+            one,
+        )
+        .needed("Wait until Stop + Keep reading", move || {
+            let wait = width(&cm_i18n::tr!("Wait until Stop"), Face::SemiBold, cap);
+            let keep = width(&cm_i18n::tr!("Keep reading"), Face::SemiBold, cap);
+            wait + keep + 2. * 34. + 8.
+        }),
+    );
     // Countdown: the key hint under the disc, a pill with 10 px sides and a 1 px border.
     v.push(
         Case::new(

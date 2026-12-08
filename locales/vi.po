@@ -75,9 +75,8 @@ msgstr "Tài khoản Microsoft cá nhân có thể tạo liên kết “bất k�
 msgid "A playlist ID (it starts with PL) or the address of one of your playlists. The video is added to it after the upload; if YouTube refuses, the video is still published."
 msgstr "ID danh sách phát (bắt đầu bằng PL) hoặc địa chỉ của một danh sách phát của bạn. Video được thêm vào đó sau khi tải lên; nếu YouTube từ chối, video vẫn được đăng."
 
-#, fuzzy
 msgid "A question when a meeting app or a browser starts using the microphone."
-msgstr "Một câu hỏi khi ứng dụng họp hoặc trình duyệt bắt đầu dùng micrô."
+msgstr "Hỏi bạn có muốn ghi âm khi ứng dụng họp hoặc trình duyệt bắt đầu dùng micrô."
 
 msgid "A recording is already running"
 msgstr "Đang quay"
@@ -1779,13 +1778,11 @@ msgstr "Cần một mô hình ở trên"
 msgid "Network"
 msgstr "Mạng"
 
-#, fuzzy
 msgid "Never ask for {app}"
-msgstr "Không hỏi lại cho {app}"
+msgstr "Không hỏi lại với {app}"
 
-#, fuzzy
 msgid "Never asked about."
-msgstr "Không bao giờ hỏi."
+msgstr "Đã tắt câu hỏi ghi âm cho ứng dụng này."
 
 msgid "New captures are saved to a folder on this computer until it is back."
 msgstr "Bản chụp mới được lưu vào một thư mục trên máy tính này cho đến khi kết nối trở lại."
@@ -1956,7 +1953,6 @@ msgstr "Chưa xoá trực tuyến: {items}."
 msgid "Not installed"
 msgstr "Chưa cài đặt"
 
-#, fuzzy
 msgid "Not now"
 msgstr "Để sau"
 
@@ -4738,10 +4734,9 @@ msgctxt "button"
 msgid "Reconnect…"
 msgstr "Kết nối lại…"
 
-#, fuzzy
 msgctxt "button"
 msgid "Record"
-msgstr "Ghi"
+msgstr "Ghi âm"
 
 msgctxt "button"
 msgid "Remove"
@@ -5663,7 +5658,6 @@ msgctxt "settings group"
 msgid "Countdown"
 msgstr "Đếm ngược"
 
-#, fuzzy
 msgctxt "settings group"
 msgid "Meetings"
 msgstr "Cuộc họp"
@@ -6233,7 +6227,6 @@ msgstr "Chính xác nhất nhưng chậm. Tốt nhất cho giọng vùng miền 
 msgid "Needs about {memory} of memory"
 msgstr "Cần khoảng {memory} bộ nhớ"
 
-#, fuzzy
 msgid "Needs macOS 14 or later."
 msgstr "Cần macOS 14 trở lên."
 
@@ -7497,9 +7490,8 @@ msgstr "Ghi âm cuộc họp, bài giảng hoặc ghi chú giọng nói, chúng 
 msgid "Record audio, shortcut {chord}"
 msgstr "Ghi âm, phím tắt {chord}"
 
-#, fuzzy
 msgid "Record audio?"
-msgstr "Ghi âm không?"
+msgstr "Bạn có muốn ghi âm không?"
 
 msgid "Search titles and what was said"
 msgstr "Tìm theo tiêu đề và nội dung đã nói"
@@ -7665,7 +7657,6 @@ msgstr "Điểm đánh dấu {label} lúc {time}"
 msgid "Microphone and system audio together"
 msgstr "Micrô và âm thanh hệ thống cùng nhau"
 
-#, fuzzy
 msgid "Microphone in use in {app}"
 msgstr "Micrô đang được dùng trong {app}"
 
@@ -7967,7 +7958,6 @@ msgstr "Nhãn dấu mốc"
 msgid "Meeting minutes"
 msgstr "Biên bản cuộc họp"
 
-#, fuzzy
 msgid "Meeting settings"
 msgstr "Cài đặt cuộc họp"
 
@@ -10222,9 +10212,8 @@ msgstr "Áp dụng Bản phác thảo"
 msgid "Arrangement"
 msgstr "Cách sắp xếp"
 
-#, fuzzy
 msgid "Ask to record when a meeting starts"
-msgstr "Hỏi ghi âm khi cuộc họp bắt đầu"
+msgstr "Hỏi có muốn ghi âm khi cuộc họp bắt đầu"
 
 msgid "Auto"
 msgstr "Tự động"
@@ -10513,9 +10502,8 @@ msgstr "Mở đầu"
 msgid "It never records what you type."
 msgstr "Không bao giờ ghi lại những gì bạn gõ."
 
-#, fuzzy
 msgid "It only asks; your recordings are normal recordings."
-msgstr "Tính năng này chỉ hỏi; các bản ghi của bạn vẫn là bản ghi bình thường."
+msgstr "Tính năng này chỉ hiển thị câu hỏi. Các bản ghi được lưu theo cách thông thường."
 
 msgid "Keep size"
 msgstr "Giữ kích thước"
@@ -10569,7 +10557,6 @@ msgstr "Màu lấy mẫu"
 msgid "Measuring the background…"
 msgstr "Đang lấy mẫu màu nền…"
 
-#, fuzzy
 msgid "Meeting detected in {app}"
 msgstr "Phát hiện cuộc họp trong {app}"
 
@@ -11684,7 +11671,6 @@ msgctxt "feature name"
 msgid "Boards"
 msgstr "Bảng ảnh"
 
-#, fuzzy
 msgctxt "feature name"
 msgid "Meeting notice"
 msgstr "Thông báo cuộc họp"
@@ -12259,9 +12245,8 @@ msgstr "Phiên bản {version}, xem có gì mới"
 msgid "What’s new"
 msgstr "Có gì mới"
 
-#, fuzzy
 msgid "When a meeting app or a browser starts using the microphone, a notice asks whether to record. Nothing is recorded without your click."
-msgstr "Khi ứng dụng họp hoặc trình duyệt bắt đầu dùng micrô, một thông báo sẽ hỏi bạn có muốn ghi âm không. Không có gì được ghi nếu bạn chưa bấm."
+msgstr "Khi ứng dụng họp hoặc trình duyệt bắt đầu dùng micrô, một thông báo sẽ hỏi bạn có muốn ghi âm không. Chỉ bắt đầu ghi khi bạn nhấn “Ghi âm”."
 
 # Draft (0.3.8, Claude): owner review required
 msgid "something needs attention"
@@ -12740,157 +12725,122 @@ msgstr "Xoá đoạn âm thanh tương ứng với các từ đã chọn"
 msgid "Bring the cut words back"
 msgstr "Khôi phục đoạn âm thanh đã xoá"
 
-#, fuzzy
 msgid "Chapters were not written: the FFmpeg in use cannot write them. Install a current FFmpeg to export chapters."
-msgstr "Chưa ghi được các chương: FFmpeg đang dùng không ghi được chúng. Hãy cài một bản FFmpeg mới để xuất các chương."
+msgstr "Không thể ghi thông tin chương vì phiên bản FFmpeg đang dùng chưa hỗ trợ. Hãy cài phiên bản FFmpeg mới để xuất kèm thông tin chương."
 
-#, fuzzy
 msgid "All sounds"
-msgstr "Mọi âm thanh"
+msgstr "Tất cả âm thanh"
 
-#, fuzzy
 msgid "System audio from: {name}"
 msgstr "Âm thanh hệ thống từ: {name}"
 
-#, fuzzy
 msgid "System audio from"
 msgstr "Âm thanh hệ thống từ"
 
-#, fuzzy
 msgid "Playing"
 msgstr "Đang phát"
 
-#, fuzzy
 msgid "No app is playing sound now."
 msgstr "Hiện không có ứng dụng nào đang phát âm thanh."
 
-#, fuzzy
 msgid "This computer can record all sounds only."
-msgstr "Máy này chỉ ghi được mọi âm thanh cùng lúc."
+msgstr "Máy tính này chỉ hỗ trợ ghi toàn bộ âm thanh hệ thống cùng lúc."
 
-#, fuzzy
 msgid "Read the live transcript"
 msgstr "Đọc bản chép lời trực tiếp"
 
-#, fuzzy
 msgctxt "feature name"
 msgid "Live transcript"
 msgstr "Bản chép lời trực tiếp"
 
-#, fuzzy
 msgid "The live text is a draft; the transcript after you stop replaces it."
-msgstr "Chữ trực tiếp chỉ là bản nháp; bản chép lời sau khi bạn dừng sẽ thay thế nó."
+msgstr "Bản chép lời trực tiếp là bản nháp. Bản chép lời được tạo sau khi dừng ghi sẽ thay thế bản nháp này."
 
-#, fuzzy
 msgid "The words of an audio recording appear while it runs."
-msgstr "Lời trong bản ghi âm hiện ra ngay khi đang ghi."
+msgstr "Văn bản chép lời xuất hiện ngay trong lúc ghi âm."
 
-#, fuzzy
 msgid "A draft. The transcript made after you stop replaces it."
-msgstr "Bản nháp. Bản chép lời sau khi bạn dừng sẽ thay thế."
+msgstr "Đây là bản nháp. Bản chép lời được tạo sau khi dừng ghi sẽ thay thế bản nháp này."
 
 #, fuzzy
 msgid "Add a marker at {time}"
 msgstr "Thêm dấu mốc tại {time}"
 
-#, fuzzy
 msgid "Hide live transcript"
 msgstr "Ẩn bản chép lời trực tiếp"
 
-#, fuzzy
 msgid "Keep reading"
-msgstr "Tiếp tục đọc"
+msgstr "Tiếp tục chép lời"
 
-#, fuzzy
 msgid "Listening. Lines appear after each pause."
-msgstr "Đang nghe. Dòng chữ hiện ra sau mỗi quãng ngắt."
+msgstr "Đang nghe. Các dòng chép lời xuất hiện sau mỗi khoảng ngắt lời."
 
-#, fuzzy
 msgid "Live transcript"
 msgstr "Bản chép lời trực tiếp"
 
-#, fuzzy
 msgid "Live transcript (preview)"
-msgstr "Bản chép lời trực tiếp (xem trước)"
+msgstr "Bản chép lời trực tiếp (bản thử nghiệm)"
 
 #, fuzzy
 msgid "Marker added at {time}"
 msgstr "Đã thêm dấu mốc tại {time}"
 
-#, fuzzy
 msgid "Microphone only"
-msgstr "Chỉ micrô"
+msgstr "Chỉ âm thanh micrô"
 
-#, fuzzy
 msgid "Microphone only: people heard in your headset are not shown."
-msgstr "Chỉ micrô: người bạn nghe qua tai nghe sẽ không hiện."
+msgstr "Chỉ chép lời từ micrô. Lời của những người bạn nghe qua tai nghe sẽ không xuất hiện."
 
-#, fuzzy
 msgid "Open AI models"
-msgstr "Mở mô hình AI"
+msgstr "Mở trang mô hình AI"
 
-#, fuzzy
 msgid "Reading while you record uses more power. The recording is not affected either way."
-msgstr "Đọc trong khi ghi tốn thêm pin. Bản ghi không bị ảnh hưởng dù bạn chọn gì."
+msgstr "Chép lời trong lúc ghi âm sẽ tiêu thụ thêm điện năng. Dù chọn tiếp tục chép lời hay đợi đến khi dừng, việc ghi âm vẫn diễn ra bình thường."
 
-#, fuzzy
 msgid "Show live transcript"
 msgstr "Hiện bản chép lời trực tiếp"
 
-#, fuzzy
 msgid "Show the live transcript"
 msgstr "Hiện bản chép lời trực tiếp"
 
-#, fuzzy
 msgid "The live transcript needs the base or small speech model. This recording is not affected."
-msgstr "Bản chép lời trực tiếp cần mô hình giọng nói base hoặc small. Bản ghi này không bị ảnh hưởng."
+msgstr "Chép lời trực tiếp cần mô hình nhận dạng giọng nói base hoặc small. Việc ghi âm hiện tại vẫn diễn ra bình thường."
 
-#, fuzzy
 msgid "The transcript will be made after you stop."
-msgstr "Bản chép lời sẽ được tạo sau khi bạn dừng."
+msgstr "Bản chép lời sẽ được tạo sau khi dừng ghi."
 
-#, fuzzy
 msgid "The words of an audio recording appear while it runs. Microphone only. Uses the base or small model."
-msgstr "Lời trong bản ghi âm hiện ra ngay khi đang ghi. Chỉ micrô. Dùng mô hình base hoặc small."
+msgstr "Văn bản chép lời xuất hiện ngay trong lúc ghi âm. Chỉ chép lời từ micrô, dùng mô hình base hoặc small."
 
-#, fuzzy
 msgid "Wait until Stop"
-msgstr "Đợi đến khi Dừng"
+msgstr "Chép lời sau khi dừng ghi"
 
-#, fuzzy
 msgid "With a headset, the other people on a call are not heard by the microphone and are not shown."
-msgstr "Khi dùng tai nghe, micrô không nghe được những người khác trong cuộc gọi nên lời của họ không hiện."
+msgstr "Khi dùng tai nghe, micrô không thu được giọng của những người khác trong cuộc gọi nên lời của họ không xuất hiện trong bản chép lời."
 
-#, fuzzy
 msgid "{n} phrase left out to protect the recording. The transcript after Stop has it."
 msgid_plural "{n} phrases left out to protect the recording. The transcript after Stop has them."
-msgstr[0] "Đã bỏ qua {n} câu để bảo vệ bản ghi. Bản chép lời sau khi Dừng sẽ có đủ."
+msgstr[0] "Đã tạm bỏ qua {n} đoạn lời nói để ưu tiên ghi âm. Các đoạn này sẽ có trong bản chép lời được tạo sau khi dừng ghi."
 
-#, fuzzy
 msgctxt "recording hud"
 msgid "Behind"
-msgstr "Đang chậm"
+msgstr "Chép lời bị trễ"
 
-#, fuzzy
 msgctxt "recording hud"
 msgid "Live"
 msgstr "Trực tiếp"
 
-#, fuzzy
 msgctxt "recording hud"
 msgid "Not reading"
-msgstr "Không đọc"
+msgstr "Không chép lời"
 
-#, fuzzy
 msgctxt "recording hud"
 msgid "On battery"
 msgstr "Đang dùng pin"
 
-#, fuzzy
 msgctxt "recording hud"
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
-#, fuzzy
 msgid "Only the sound of {name}"
 msgstr "Chỉ âm thanh của {name}"
