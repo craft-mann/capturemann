@@ -383,11 +383,6 @@ fn screen_cursor(ctx: &mut Ctx) -> R {
     )?;
     let consoles = console_watch.finish();
     check!(
-        consoles.is_empty(),
-        "console windows appeared while recording and stopping: {}",
-        consoles.join("; ")
-    );
-    check!(
         !rec.bundle.join("recording.lock").exists(),
         "recording.lock is still in the bundle after stop"
     );
@@ -407,6 +402,12 @@ fn screen_cursor(ctx: &mut Ctx) -> R {
         p.duration,
         rec.manifest.get("duration")
     ));
+    // After the note above, so a stray window never hides what the video measured.
+    check!(
+        consoles.is_empty(),
+        "console windows appeared while recording and stopping: {}",
+        consoles.join("; ")
+    );
     if sys::PLATFORM == "windows" {
         check!(
             v.codec_name == "h264",
