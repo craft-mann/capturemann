@@ -207,3 +207,14 @@ process, so its stop is a kill there.
 
 - `installer.silent` flags only Start menu entries that appeared with the install (and the `CaptureMann` folder, which the installer owns); a shortcut that existed before the run, such as a dev install's `CaptureMann (dev).lnk`, is never reported as left behind.
 - On macOS, a case that fails with `permission_missing` for Screen Recording is reported as SKIP with the permission named, and the report header says how many cases were skipped for it. Grant the permission to the package under test (an app copy in `/tmp` has none) to run them.
+
+## Windows: the first minute after a boot (Dec 8, 2026)
+
+- `rec.screen_cursor` once measured 15.4 fps in the first recording after a boot, with an out-of-date test program.
+  On Dec 8 it was repeated with the current one: the first recording after a boot was at constant 30 fps. The old
+  result was not reproduced and its cause is not established.
+- One run 29 s after a boot failed with "console windows appeared": a hidden Windows Terminal window. A process
+  trace of a later run shows Windows Terminal being started (`-Embedding`, by the system) within 0.2 s of the
+  hidden PowerShell of `scripts/testlab/win-run-in-session.ps1`, before the suite itself starts. The likely cause of
+  the failure is that this window of the launcher appeared late and fell inside the case's watch; this is an
+  inference, not shown for the failed run. If it happens again, trace the processes before changing the case.
