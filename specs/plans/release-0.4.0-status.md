@@ -27,3 +27,5 @@ Plan: `release-0.4.0-plan.md` (scope confirmed Dec 5). QA: `release-0.4.0-qa-pla
 
 - Dec 8: eye-check of the UI changes on the Mac development bundle: OK (as reported by the maintainer; no item-by-item record, no report in `verification/`). It does not cover Windows or Linux screens.
 - Dec 8: Vietnamese review of the 52 new or changed strings: applied and closed (`release-0.4.0-vi-review.md`).
+
+- Dec 9: Windows full regression on the CI package of `5ad4b779` (N2 restart fix, clippy fix): 65 passed, 0 failed, 15 skipped (`verification/L1-windows-0.4.0-regression-full-n2-fix-2026-12-09-claude.md`, PARTIAL). CI, Security scan and Windows package on `5ad4b779` green.
