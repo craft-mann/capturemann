@@ -520,8 +520,8 @@ fn capture_thread(
     // (the app quit and may start again) the recorder is told, as for a lost device, and its
     // factory looks the program up again, so a restarted app is followed.
     let watch: Option<HANDLE> = match &target {
-        // SAFETY: opens a handle of a process for waiting; closed below.
         Target::Include { pid, .. } => {
+            // SAFETY: opens a handle of a process for waiting; closed below.
             unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, *pid) }.ok()
         }
         Target::ExcludeSelf => None,
