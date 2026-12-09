@@ -976,6 +976,7 @@ Options (plus the [global flags](#global-flags)):
 | `--mic` | `[<default\|off\|ID>]` |  |  | Record the microphone: `default` (the microphone chosen in Settings > Webcam & audio if it is connected, else the system default input), `off`, or a microphone id (see `devices`) |
 | `--no-denoise` | switch |  |  | Do not write the noise-suppressed microphone track |
 | `--system-audio` | switch |  |  | Also record system audio |
+| `--system-audio-app` | `<APP>` |  |  | Record only this app's sound as system audio (implies `--system-audio`): an app id from `devices` (macOS bundle id, Windows program file such as `chrome.exe`, Linux app name). A browser is one app: every tab is recorded |
 | `--no-cursor` | switch |  |  | Do not record cursor telemetry (the pointer stays in the video) |
 | `--cursor-separate` | switch |  |  | Record the cursor separately: it is left out of the video and drawn from the telemetry, so the editor can restyle it (`edit cursor`). Default: the `recording.cursor_separate` setting |
 | `--countdown` | `<SECONDS>` |  |  | Countdown before recording, 0 to 10 seconds (default: the `recording.countdown_s` setting, 3) |
@@ -2635,7 +2636,7 @@ capturemann ai transcribe rec_06GYEVMCKZSRHR46 --language en --wait
 
 Print a recording's transcript and caption lines (`get_transcript`)
 
-- **MCP tool:** `get_transcript`, Free, read-only
+- **MCP tool:** `get_transcript` (with `--live`: `get_live_transcript`, Preview), Free, read-only
 - **Asks on screen:** No (read-only).
 
 Synopsis:
@@ -2655,6 +2656,8 @@ Options (plus the [global flags](#global-flags)):
 | Flag | Value | Allowed values | Default | Description |
 | --- | --- | --- | --- | --- |
 | `--words` | switch |  |  | Print the words with their times, not only the caption lines |
+| `--live` | switch |  |  | The lines read so far of an audio recording that is still running (`get_live_transcript`); the live transcript must be on in the app (Preview) |
+| `--since` | `<SECONDS>` |  |  | With `--live`: only lines that start at this second of the recording or later (Preview) |
 
 Examples:
 
@@ -2662,6 +2665,7 @@ Not run here (syntax only):
 
 ```sh
 capturemann ai transcript rec_06GYEVMCKZSRHR46
+capturemann ai transcript rec_01a258cb1311_0001 --live --since 12.5
 ```
 
 #### `capturemann ai normalize`

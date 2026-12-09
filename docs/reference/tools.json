@@ -1,9 +1,9 @@
 {
   "server": {
     "name": "capturemann",
-    "version": "0.3.9"
+    "version": "0.4.0"
   },
-  "toolCount": 94,
+  "toolCount": 95,
   "policyValues": {
     "locked_allow": "read-only: always allowed, no setting",
     "default_allow": "runs at once; the user can set it to Ask first",
@@ -238,6 +238,41 @@
                   "string",
                   "null"
                 ]
+              },
+              "app_filter": {
+                "type": "boolean",
+                "description": "One app can be recorded instead of all sounds (`start_recording` `system_audio: { app }`)."
+              },
+              "app_filter_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "apps": {
+                "type": "array",
+                "description": "Apps that can be recorded on their own now, playing ones first. macOS lists the apps with a window (`playing` null); Windows and Linux list the apps with sound sessions.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "playing": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
               }
             }
           },
@@ -3621,8 +3656,26 @@
             ]
           },
           "system_audio": {
-            "type": "boolean",
-            "default": false
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "app": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Record only this app's sound: an id from `list_devices` `system_audio.apps[].id` (macOS bundle id, Windows program file such as `chrome.exe`, Linux PipeWire app). Null means all sounds. A browser is one app: every tab is recorded. Fails with `not_found` when the app is not running (Linux: not playing), and with `not_implemented` where the system cannot pick an app (`system_audio.app_filter` false in `list_devices`)."
+                  }
+                },
+                "additionalProperties": false
+              }
+            ],
+            "default": false,
+            "description": "Record what the computer plays: `true` for all sounds, or `{ \"app\": \"<id>\" }` for one app's sound only."
           },
           "cursor": {
             "type": "boolean",
@@ -3992,7 +4045,7 @@
       "previewParams": [],
       "spec": "VOC-1",
       "cli": "record marker",
-      "description": "Add a marker (a moment worth coming back to, with an optional label) to the running recording at the current recorded time, or to a finished recording at `at`. Markers are stored in `manifest.markers` in recorded time (the timer: pauses do not count), so a marker set at 02:00 stays at 120 s after a pause. On a finished recording it is one revision and one undo step. Give nothing but `label` (and optionally `recording_id`) for the running recording; give `capture_id` and `at` (seconds) for a finished one. Tier: Free (runs immediately; undoable where it edits a capture). The user can set this tool to Ask first in CaptureMann’s settings: the call then waits up to 5 minutes for an on-screen confirmation and fails with `user_declined` (`data.reason` is `ask_first`) or `confirmation_timeout`; the daemon’s `actions.list` reports the `effective_tier`. Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: VOC-1.",
+      "description": "Add a marker (a moment worth coming back to, with an optional label) to the running recording at the current recorded time, or to a finished recording at `at`. Markers are stored in `manifest.markers` in recorded time (the timer: pauses do not count), so a marker set at 02:00 stays at 120 s after a pause. On a finished recording it is one revision and one undo step. Give nothing but `label` (and optionally `recording_id`) for the running recording; give `capture_id` and `at` (seconds) for a finished one. On the running recording `at` alone marks that earlier moment (for example the `start_s` of a get_live_transcript line), and `at` with `remove: true` takes back a marker you set there. Tier: Free (runs immediately; undoable where it edits a capture). The user can set this tool to Ask first in CaptureMann’s settings: the call then waits up to 5 minutes for an on-screen confirmation and fails with `user_declined` (`data.reason` is `ask_first`) or `confirmation_timeout`; the daemon’s `actions.list` reports the `effective_tier`. Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: VOC-1.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4009,12 +4062,16 @@
           "at": {
             "type": "number",
             "minimum": 0,
-            "description": "Seconds of recorded time (pauses removed). With `capture_id`: where to add the marker to a finished recording. Without it, and with `label`: the running recording's marker set at that time gets the label (nothing is added)."
+            "description": "Seconds of recorded time (pauses removed). With `capture_id`: where to add the marker to a finished recording. Without it: an earlier moment of the running recording; with `label` too, the marker already set there gets the label (nothing is added)."
           },
           "label": {
             "type": "string",
             "maxLength": 200,
             "description": "Optional short label."
+          },
+          "remove": {
+            "type": "boolean",
+            "description": "Running recording only, with `at`: take back the marker you set there."
           },
           "request_id": {
             "type": "string",
@@ -7742,6 +7799,83 @@
         "required": [
           "capture_id",
           "transcript"
+        ]
+      }
+    },
+    {
+      "name": "get_live_transcript",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "free",
+      "policy": "locked_allow",
+      "readOnly": true,
+      "destructive": false,
+      "acceptsRequestId": false,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "VOC-3",
+      "cli": "ai transcript --live",
+      "description": "Read what has been understood so far of an audio recording that is still running: short lines with their start and end in seconds of the recording, a draft made on this computer with a small speech model. Poll with `since` set to the `end_s` of the last line you have. `dropped_pieces` counts phrases left out because the computer was behind. Answers `{ enabled: false }` when nothing reads this recording live: the user has not turned the live transcript on (there is no tool that does), it is a screen recording or it has stopped; with `reason` `no_model` when no `base` or `small` model is installed, or `waiting` when the user chose to wait until Stop. After Stop, run or wait for `transcribe` and use get_transcript, which replaces this draft. Tier: Free (runs immediately; read-only, never asks). Spec: VOC-3. (preview) Part of Live transcript, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recording_id": {
+            "type": "string",
+            "description": "The recording that is running (`get_recording_status`)."
+          },
+          "since": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Only lines that start at this second or later."
+          }
+        },
+        "required": [
+          "recording_id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_model",
+              "waiting"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start_s": {
+                  "type": "number"
+                },
+                "end_s": {
+                  "type": "number"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "start_s",
+                "end_s",
+                "text"
+              ]
+            }
+          },
+          "dropped_pieces": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled"
         ]
       }
     },

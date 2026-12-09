@@ -1,6 +1,6 @@
 # CaptureMann MCP reference
 
-CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 94 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8, and `cut_transcript_words`, added for 0.3.9), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
+CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 95 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8, `cut_transcript_words`, added for 0.3.9, and `get_live_transcript`, added for 0.4.0), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
 
 Wording: nothing here is "verified" in the sense of the repository's `verification/` reports. The examples marked as run were run against a headless daemon with an empty library in a throw-away folder; the rest are calls shown for their shape only.
 
@@ -160,7 +160,7 @@ Prompts (`prompts/list`, `prompts/get`): text templates that name the real tools
 
 ## Tool index
 
-The server lists 94 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
+The server lists 95 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
 
 | Tool | Area | Tier | Policy | Read-only | CLI | Preview |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -224,6 +224,7 @@ The server lists 94 tools. Tier: F = Free, C = Confirm. Policy as in the table a
 | [`test_text_model`](#test_text_model) | Speech and text models | F | `locked_allow` | yes | `capturemann ai text-model test` |  |
 | [`transcribe`](#transcribe) | Transcript and captions | F | `default_allow` | no | `capturemann ai transcribe` |  |
 | [`get_transcript`](#get_transcript) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai transcript` |  |
+| [`get_live_transcript`](#get_live_transcript) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai transcript --live` | yes |
 | [`get_captions`](#get_captions) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai captions get` |  |
 | [`set_captions`](#set_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions set` |  |
 | [`replace_in_captions`](#replace_in_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions replace` |  |
@@ -298,6 +299,8 @@ List the cameras, microphones and system-audio support, with the permission stat
 No input.
 
 Returns: `cameras`, `cameras_error`, `camera_permission`, `mics`, `microphone_permission`, `system_audio`, `screen_recording_permission`, `cursor`.
+
+`system_audio` also says whether one app can be recorded on its own (`app_filter`, with `app_filter_reason` when not) and lists the apps that can be (`apps`: `id`, `name`, `playing`). macOS lists the apps with a window (`playing` is null); Windows and Linux list the apps with sound, playing ones first. Use an `id` as `system_audio: { app }` in `start_recording`.
 
 Errors:  (plus the common errors above).
 
@@ -765,7 +768,7 @@ Start a screen recording of a display, a window or a region (physical px relativ
 | `quality` | high \| balanced \| small | no |  |  |
 | `camera` | boolean or string or object {on, device_id, resolution, mirror, shape, size, position} | no |  | Record the webcam: false (default), true (the camera set in Settings > Webcam & audio (`camera.device`) when it is connected, else the system default camera), a device id, or an object. |
 | `mic` | boolean or string or object {on, device_id, denoise} | no |  | Record the microphone: false (default), true or `default` (the microphone set in Settings > Webcam & audio (`audio.mic_device`) when it is connected, else the system default input), a device id from list_devices, or an object. |
-| `system_audio` | boolean | no | false |  |
+| `system_audio` | boolean or object {app} | no | false | Record what the computer plays: `true` for all sounds, or `{ "app": "<id>" }` for one app's sound only, an id from `list_devices` `system_audio.apps[].id` (macOS bundle id, Windows program file such as `chrome.exe`, Linux PipeWire app). A browser is one app: every tab is recorded. Fails with `not_found` when the app is not running (Linux: not playing), and with `not_implemented` where the system cannot pick an app (`system_audio.app_filter` false in `list_devices`). |
 | `cursor` | boolean | no | true | Record cursor telemetry (positions and clicks, never keystrokes). The pointer stays in the video unless `cursor_separate` is true. |
 | `cursor_separate` | boolean | no | false | Record the cursor separately (EDT-4): the pointer is left out of the screen video and drawn from the telemetry in the editor and the export, so it can be made bigger, smoother and given click effects. Needs `cursor` on... |
 | `max_duration_s` | number | no |  | Stop automatically after this much recorded time (pauses do not count). (max 86400, above 0) |
@@ -1706,6 +1709,33 @@ Errors: `not_found`, `busy` (plus the common errors above).
 
 ```json
 {"name": "get_transcript", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46"}}
+```
+
+#### `get_live_transcript`
+
+Read what has been understood so far of an audio recording that is still running: short lines with their start and end in seconds of the recording, a draft made on this computer with a small speech model.
+
+- **Tier:** Free, read-only: always allowed, never asks, no setting.
+- **Read-only:** yes
+- **Preview:** yes, part of Live transcript, a Preview feature (it may still change, but it is always available).
+- **CLI:** `capturemann ai transcript --live`
+- **Spec:** VOC-3
+
+Poll with `since` set to the `end_s` of the last line you have. After Stop, run or wait for `transcribe` and use `get_transcript`, which replaces this draft.
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `recording_id` | string | yes |  | The recording that is running (`get_recording_status`). |
+| `since` | number | no |  | Only lines that start at this second or later. (min 0) |
+
+Returns: `enabled`, `reason`, `lines` (each `start_s`, `end_s`, `text`), `dropped_pieces` (phrases left out because the computer was behind).
+
+`{ "enabled": false }` means nothing reads this recording live: the user has not turned the live transcript on (there is no tool that does), it is a screen recording or it has stopped. `reason` is `no_model` when no `base` or `small` speech model is installed, or `waiting` when the user chose to wait until Stop.
+
+Errors:  (plus the common errors above).
+
+```json
+{"name": "get_live_transcript", "arguments": {"recording_id": "rec_01a258cb1311_0001", "since": 12.5}}
 ```
 
 #### `get_captions`
