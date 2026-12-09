@@ -43,7 +43,9 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
-use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject};
+use windows::Win32::System::Threading::{
+    CreateEventW, OpenProcess, SetEvent, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+};
 use windows::Win32::System::Variant::VT_BLOB;
 
 use crate::app_audio::{AudioApp, ProcInfo};
@@ -514,6 +516,17 @@ fn capture_thread(
     // SAFETY: plain COM start-up on this thread; undone at the end.
     let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
     let notifier: SinkNotifier = sink.notifier();
+    // One app (N2): the loopback is bound to the process it started on. When that process ends
+    // (the app quit and may start again) the recorder is told, as for a lost device, and its
+    // factory looks the program up again, so a restarted app is followed.
+    let watch: Option<HANDLE> = match &target {
+        // SAFETY: opens a handle of a process for waiting; closed below.
+        Target::Include { pid, .. } => {
+            unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, *pid) }.ok()
+        }
+        Target::ExcludeSelf => None,
+    };
+    let mut ended = false;
     match open(target) {
         Err(e) => {
             let _ = ready.send(Err(e));
@@ -524,6 +537,13 @@ fn capture_thread(
             while !stop.load(Ordering::SeqCst) {
                 // SAFETY: waits on the stream's event.
                 let _ = unsafe { WaitForSingleObject(opened.event, 100) };
+                if let (false, Some(h)) = (ended, watch) {
+                    // SAFETY: the handle was opened above and is closed after the loop.
+                    if unsafe { WaitForSingleObject(h, 0) } == WAIT_OBJECT_0 {
+                        ended = true;
+                        notifier.disconnected("the app ended");
+                    }
+                }
                 loop {
                     // SAFETY: the capture client belongs to the started stream.
                     let next = unsafe { opened.capture.GetNextPacketSize() };
@@ -569,6 +589,10 @@ fn capture_thread(
             }
             drop(opened);
         }
+    }
+    if let Some(h) = watch {
+        // SAFETY: closes the handle opened above.
+        let _ = unsafe { CloseHandle(h) };
     }
     if com {
         // SAFETY: balances the CoInitializeEx above.

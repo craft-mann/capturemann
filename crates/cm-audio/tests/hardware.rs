@@ -375,3 +375,94 @@ fn windows_process_loopback_excludes_own_children() {
         "the child's tone is in the recording: {own:.1} dBFS against {other:.1} dBFS"
     );
 }
+
+/// 0.4.0 N2 on Windows: the loopback of one app is bound to the process it started on. When that
+/// process ends and the program starts again, the recording must hear the new process (the recorder
+/// is told, looks the program up again) instead of staying silent. Two copies of PowerShell are the
+/// "app"; each plays a tone for 40 s through the default output.
+#[cfg(windows)]
+#[test]
+#[ignore = "plays a tone through the real default output for about 20 s and records one app's sound"]
+fn windows_one_app_is_followed_when_it_restarts() {
+    use cm_audio::{SystemAudioRecorder, SystemAudioScope};
+    use std::process::{Child, Command, Stdio};
+
+    let dir = tempfile::tempdir().unwrap();
+    let wav = dir.path().join("tone.wav");
+    {
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 22_050,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut w = hound::WavWriter::create(&wav, spec).unwrap();
+        for i in 0..22_050 * 40 {
+            let v = (4000.0 * (2.0 * std::f64::consts::PI * 440.0 * f64::from(i) / 22_050.0).sin())
+                as i16;
+            w.write_sample(v).unwrap();
+        }
+        w.finalize().unwrap();
+    }
+    let ps = std::path::PathBuf::from(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe");
+    let app = dir.path().join("toneapp-follow.exe");
+    std::fs::copy(&ps, &app).unwrap();
+    let play = || -> Child {
+        Command::new(&app)
+            .args([
+                "-NoProfile",
+                "-Command",
+                &format!(
+                    "(New-Object Media.SoundPlayer '{}').PlaySync()",
+                    wav.display()
+                ),
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap()
+    };
+
+    let mut first = play();
+    std::thread::sleep(Duration::from_secs(4));
+    let clock = SessionClock::with_host(Arc::new(SystemHostClock));
+    let mut rec = SystemAudioRecorder::new(SystemAudioConfig {
+        scope: SystemAudioScope::App {
+            id: "toneapp-follow.exe".into(),
+        },
+        ..SystemAudioConfig::default()
+    });
+    rec.start(TrackContext {
+        dir: dir.path().to_path_buf(),
+        clock: clock.clone(),
+    })
+    .unwrap();
+    std::thread::sleep(Duration::from_secs(4));
+    first.kill().unwrap();
+    let _ = first.wait();
+    std::thread::sleep(Duration::from_secs(3));
+    let mut second = play();
+    std::thread::sleep(Duration::from_secs(7));
+    let info = rec.stop(clock.now()).unwrap();
+    second.kill().unwrap();
+    let _ = second.wait();
+    eprintln!("{}", serde_json::to_string_pretty(&info).unwrap());
+
+    let mut r = hound::WavReader::open(dir.path().join("system.wav")).unwrap();
+    let rate = r.spec().sample_rate as usize * usize::from(r.spec().channels);
+    let samples: Vec<f32> = r.samples::<f32>().map(Result::unwrap).collect();
+    let rms: Vec<f32> = samples
+        .chunks(rate)
+        .filter(|c| c.len() * 2 > rate)
+        .map(|c| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt())
+        .collect();
+    eprintln!("rms per second: {rms:.4?}");
+    assert!(rms.len() >= 12, "recorded about 14 s: {}", rms.len());
+    assert!(rms[1] > 0.005, "the first process is heard: {rms:?}");
+    let n = rms.len();
+    assert!(
+        rms[n - 3..].iter().all(|v| *v > 0.005),
+        "the restarted program is heard again: {rms:?}"
+    );
+}
