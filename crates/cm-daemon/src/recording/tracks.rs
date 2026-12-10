@@ -369,6 +369,12 @@ fn audio_note(ev: &AudioEvent) -> TrackNote {
              revoked); the recording continues",
         )
         .at(*at),
+        AudioEvent::SignalReturned { at } => TrackNote::new(
+            NoteLevel::Info,
+            "mic_signal_returned",
+            "The microphone delivers sound again",
+        )
+        .at(*at),
         AudioEvent::WriteFailed { at, message } => TrackNote::new(
             NoteLevel::Warning,
             "track_failed",

@@ -820,6 +820,24 @@ fn r3_21_a_mic_stuck_on_digital_silence_is_reported_once() {
     h.advance(10.0);
     rec.sync().unwrap();
     assert!(rec.drain_events().is_empty(), "once per episode");
+    // Sound returning ends the episode once, so a client can take the warning down.
+    h.set_signal(FakeSignal::Sine {
+        freq_hz: 440.0,
+        amp: 0.3,
+    });
+    h.advance(1.0);
+    rec.sync().unwrap();
+    let ev = rec.drain_events();
+    assert_eq!(
+        ev.iter()
+            .filter(|e| matches!(e, AudioEvent::SignalReturned { .. }))
+            .count(),
+        1,
+        "{ev:?}"
+    );
+    h.advance(1.0);
+    rec.sync().unwrap();
+    assert!(rec.drain_events().is_empty(), "the end is told once");
     let info = rec.stop(rig.at(&h)).unwrap();
     assert!(info.details["truncated_at"].is_null());
 

@@ -175,6 +175,8 @@ pub struct Pipeline {
     /// Any non-zero sample has arrived since the recording began.
     heard_signal: bool,
     silence_pending: bool,
+    /// Sound came back after an alert (the recorder turns it into `SignalReturned`).
+    silence_ended_pending: bool,
     /// The mute spans (AUD-6), shared with the recorder that toggles them.
     mute: Option<Arc<MuteControl>>,
     /// Input frames fed to the current resampler.
@@ -300,6 +302,7 @@ impl Pipeline {
             silence_alerted: false,
             heard_signal: false,
             silence_pending: false,
+            silence_ended_pending: false,
             mute: None,
             rs_in: 0,
             out_base: 0,
@@ -560,6 +563,9 @@ impl Pipeline {
         }
         if data.iter().any(|v| *v != 0.0) {
             self.zero_run_frames = 0;
+            if self.silence_alerted {
+                self.silence_ended_pending = true;
+            }
             self.silence_alerted = false;
             self.heard_signal = true;
             return;
@@ -575,6 +581,11 @@ impl Pipeline {
             self.silence_alerted = true;
             self.silence_pending = true;
         }
+    }
+
+    /// True once when sound returns after an alert, so a warning shown for it can be taken down.
+    pub fn take_silence_ended(&mut self) -> bool {
+        std::mem::take(&mut self.silence_ended_pending)
     }
 
     /// True once per episode of digital silence (the recorder turns it into a warning).

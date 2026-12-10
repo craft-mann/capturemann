@@ -714,6 +714,19 @@ impl HudState {
                 self.push_warning(data);
                 Change::Updated
             }
+            "recording.warning_cleared" => {
+                if !self.belongs(data) {
+                    return Change::None;
+                }
+                let code = data.get("code").and_then(Value::as_str).unwrap_or("");
+                let before = self.warnings.len();
+                self.warnings.retain(|w| w.code != code);
+                if self.warnings.len() == before {
+                    Change::None
+                } else {
+                    Change::Updated
+                }
+            }
             "recording.marker" => {
                 if self.phase == Phase::Idle || !self.belongs(data) {
                     return Change::None;
@@ -1383,6 +1396,36 @@ mod tests {
         }
         assert_eq!(s.warnings.len(), MAX_WARNINGS);
         assert_eq!(s.warnings.last().map(|w| w.code.as_str()), Some("c4"));
+    }
+
+    #[test]
+    fn a_warning_is_taken_down_when_it_is_cleared() {
+        let mut s = HudState::default();
+        let t = Instant::now();
+        s.apply_event("recording.started", &started("rec_1", user()), t);
+        s.apply_event(
+            "recording.warning",
+            &json!({"recording_id": "rec_1", "code": "mic_silent", "message": "m"}),
+            t,
+        );
+        assert_eq!(s.warnings.len(), 1);
+        assert_eq!(
+            s.apply_event(
+                "recording.warning_cleared",
+                &json!({"recording_id": "rec_1", "code": "mic_silent"}),
+                t
+            ),
+            Change::Updated
+        );
+        assert!(s.warnings.is_empty());
+        assert_eq!(
+            s.apply_event(
+                "recording.warning_cleared",
+                &json!({"recording_id": "rec_1", "code": "mic_silent"}),
+                t
+            ),
+            Change::None
+        );
     }
 
     /// REC-5.AC2 / AC3: stopped and discarded end everything and reset the model.

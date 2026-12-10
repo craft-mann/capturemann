@@ -58,6 +58,9 @@ pub const RECORDING_MARKER: &str = "recording.marker";
 pub const RECORDING_STATS: &str = "recording.stats";
 pub const RECORDING_HEALTH: &str = "recording.health";
 pub const RECORDING_WARNING: &str = "recording.warning";
+/// A warning is over (the microphone delivers sound again): `{ code, track }`; clients take the
+/// warning with that code and track down.
+pub const RECORDING_WARNING_CLEARED: &str = "recording.warning_cleared";
 pub const RECORDING_STOPPED: &str = "recording.stopped";
 pub const RECORDING_DISCARDED: &str = "recording.discarded";
 pub const RECORDING_SELFTEST: &str = "recording.selftest";

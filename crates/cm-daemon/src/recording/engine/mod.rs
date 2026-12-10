@@ -38,6 +38,7 @@
 //! | `recording.stats` | 1 Hz while recording or paused | the status object of `get_recording_status` |
 //! | `recording.health` | every 5 s | `status` (`ok`, `degraded`), `late_frame_pct`, `disk_left_minutes` |
 //! | `recording.warning` | a track or the disk guard noted something | `code`, `message`, `track`, `level` |
+//! | `recording.warning_cleared` | a warning is over (`mic_silent`: sound is back) | `code`, `track` |
 //! | `recording.marker` | `add_marker` set a marker on the running recording (VOC-1) | `at_ms` (recorded time, pauses removed), `label`, `by`, `count` |
 //! | `recording.stopped` | the bundle is closed (or the stop failed) | `capture_id`, `duration_s`, `tracks`, `reason`, `error?` |
 //! | `recording.discarded` | take deleted, countdown cancelled, or the start failed | `capture_id` (null before the session existed), `reason` (`discard`, `restart`, `countdown_cancelled`, `starter_gone`, `start_failed` with `error: { code, message }`, R4-1) |

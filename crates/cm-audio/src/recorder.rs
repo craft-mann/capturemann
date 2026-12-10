@@ -46,6 +46,8 @@ pub enum AudioEvent {
     /// The microphone has delivered only digital silence for a long while (muted, or its access
     /// was revoked while the stream stayed open). Recording continues (R3-21).
     DigitalSilence { at: MediaTime },
+    /// The microphone delivers sound again after a `DigitalSilence`: the warning is over.
+    SignalReturned { at: MediaTime },
 }
 
 /// Settings common to the audio recorders.
@@ -416,6 +418,11 @@ fn run_worker(
                 pipeline.push_chunk(c);
                 if pipeline.take_silence_alert() {
                     lock(&a.events).push(AudioEvent::DigitalSilence {
+                        at: a.ctx.clock.now(),
+                    });
+                }
+                if pipeline.take_silence_ended() {
+                    lock(&a.events).push(AudioEvent::SignalReturned {
                         at: a.ctx.clock.now(),
                     });
                 }

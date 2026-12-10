@@ -613,6 +613,15 @@ impl Driver {
                     json!({ "at_ms": n.at.map(|t| t.as_millis_floor()) }),
                 );
             }
+            if n.code == "mic_signal_returned" {
+                lock(&self.sh.meta)
+                    .warnings
+                    .retain(|w| w["code"] != "mic_silent");
+                self.publish(
+                    events::RECORDING_WARNING_CLEARED,
+                    json!({ "code": "mic_silent", "track": n.track.map(|t| t.as_str()) }),
+                );
+            }
             if n.level == NoteLevel::Info {
                 continue;
             }
