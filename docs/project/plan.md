@@ -140,6 +140,8 @@ A five-reviewer review produced the fix wave (R1-n to R5-n), then a follow-up wa
 
 ## Backlog (later)
 
+- **GPU transcription on Windows and Linux (moved from 0.4.0 N7; maintainer decision Dec 10, 2026).** A Vulkan build of whisper.cpp. No NVIDIA or AMD machine is available and the Intel UHD 620 could not reach the goal in 0.3.9; if taken up, start with a time-boxed spike that ends in a written go or no-go (does it run and give the same words on Intel graphics and on the aarch64 software path; is a real GPU available to measure). No feature without a measurement.
+
 - **AI-7, user-chosen local server (later; maintainer decision Oct 27, 2026).** A text model from a server the user runs, through an OpenAI-compatible URL: Ollama, LM Studio (presets, detection, a model picker). Release 0.2.0 ships the built-in engine as the only text-model provider; the settings, tools and CLI for a server were removed. A provider with the user's own key is in the same backlog item.
 
 ### Remembered voices (C4, was 0.4.0 item N4)

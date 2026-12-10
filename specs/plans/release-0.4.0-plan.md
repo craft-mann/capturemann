@@ -54,6 +54,7 @@ The release text is written from this plan in the order **New, Changed (enhancem
 - The slot for the CraftMann Vietnamese meeting model (roadmap C6) is not in this release (maintainer, Dec 5). It is planned in a later release when the model is published; the id N6 is kept so the other items keep their numbers.
 
 ### N7. GPU transcription on Windows and Linux (spike)
+- **Moved to the backlog** (maintainer, Dec 10): not part of 0.4.0, no spike run; the text below is kept for later (`docs/project/plan.md`, Backlog).
 - Moved from 0.3.9: a Vulkan path for whisper.cpp. We have no NVIDIA or AMD machine, and the Intel UHD 620 could not reach the goal.
 - Spike only, time-boxed, ending in a written go or no-go: does the Vulkan build run and give the same words on the Intel graphics and on the aarch64 VM's software path, and is any machine available to measure a real GPU? If no machine, it is a no-go and stays a Known limit. No feature without a measurement.
 

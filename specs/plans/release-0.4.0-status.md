@@ -21,7 +21,7 @@ Plan: `release-0.4.0-plan.md` (scope confirmed Dec 5). QA: `release-0.4.0-qa-pla
 | N4 Remembered voices (Preview) | New | **Moved to the backlog** (maintainer, Dec 7) | |
 | N5 Ask your recordings | New | **Moved to 0.4.1** (maintainer, Dec 7) | |
 | N6 Vietnamese meeting model | New | **Moved out of 0.4.0** (maintainer, Dec 5) | |
-| N7 GPU transcription spike | New | Not started | |
+| N7 GPU transcription spike | New | **Moved to the backlog** (maintainer, Dec 10) | |
 
 ## Maintainer checks
 

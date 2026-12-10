@@ -44,7 +44,7 @@ Written from `specs/plans/release-0.4.0-plan.md` and the board `release-0.4.0-st
 - **The meeting notice needs macOS 14 or later** and has not been seen with a real call on any system yet [PENDING: update after QA pass 3]. On Linux the recording of one app needs the app to be playing sound.
 - **Music beds** can still leak invented text: the Silero check combined with the recogniser's confidence was measured and removed none of the invented Vietnamese words (the recogniser is surer of them than of real speech), so it is not in this release (`verification/benchmarks/music-beds-confidence-0.4.0-2026-12-07.md`).
 - **Echo from speakers.** [PENDING: E8 result; otherwise: on a call played through speakers the microphone records the other people again, so a transcript of the microphone has their words twice.]
-- **No GPU transcription yet.** [PENDING: N7 go or no-go.] A finished transcript within 30 s after Stop is still not met on any system.
+- **No GPU transcription yet.** Transcription runs on the processor on Windows and Linux (a GPU path is planned for a later release, not measured). A finished transcript within 30 s after Stop is still not met on any system.
 - Speaker finding can merge two voices or split one; no "Faster" transcript model (a quantised Turbo is worse on Vietnamese); Clear voice is for listening, not for transcribing; a very quiet recording is lifted by 30 dB at most; due dates in action items are exported only as `YYYY-MM-DD`.
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards, the live transcript and the meeting notice.
 - Windows files are not code-signed (SmartScreen will warn). winget has no accepted package yet.
