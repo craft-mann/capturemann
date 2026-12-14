@@ -49,7 +49,7 @@ Written from `specs/plans/release-0.4.0-plan.md` and the board `release-0.4.0-st
 - Speaker finding can merge two voices or split one; no "Faster" transcript model (a quantised Turbo is worse on Vietnamese); Clear voice is for listening, not for transcribing; a very quiet recording is lifted by 30 dB at most; due dates in action items are exported only as `YYYY-MM-DD`.
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards, the live transcript and the meeting notice.
 - Windows files are not code-signed (SmartScreen will warn). winget has no accepted package yet.
-- Not run: Intel Mac hardware, NVIDIA or AMD, Windows 10, SmartScreen, a 16 GB Mac for long recordings, Wayland, a second monitor, mixed DPI, a real call on Windows and Linux, Zoom, Teams, Slack and Webex, `kill -9` during live reading, a 1 hour import, whole-app checks by hand on Windows and Linux (no mouse or keyboard input was injected), the live transcript on a quiet real microphone with a person talking for 20 minutes.
+- Not run: Intel Mac hardware (the Intel DMG was not run), NVIDIA or AMD, Windows 10, SmartScreen, a 16 GB Mac for long recordings, Wayland, a second monitor, mixed DPI, a real call on Windows and Linux, Zoom, Teams, Slack and Webex, `kill -9` during live reading, a 1 hour import, whole-app checks by hand on Windows and Linux (no mouse or keyboard input was injected), the live transcript on a quiet real microphone with a person talking for 20 minutes.
 
 ## What was checked
 
@@ -63,13 +63,14 @@ Reports in `verification/`, all **PARTIAL** and all with 0 failed cases:
 | Windows, install over 0.3.9 | `windows-0.4.0-install-over-0.3.9` | silent install, settings and library carried over |
 | Windows, 20-minute recording with live reading | `windows-0.4.0-soak-live-20min` | complete recording, flat memory, 2 pieces dropped |
 | Windows, meeting notice | `windows-0.4.0-meeting-notice` | stand-in programs only |
+| macOS arm64, the notarized DMG's own app | `macos-0.4.0-regression-full-dmg-e987558d` | 57 (23 skipped) |
 | macOS arm64, development bundle | `macos-0.4.0-regression-full-final-e987558d-screen` | 56 (24 skipped) |
 | Linux x86_64 X11, `.deb` installed | `linux-0.4.0-regression-full-x11-final-e987558d`, `...-hardware-x11-final-e987558d` | 64, 66 |
 | Linux aarch64, headless VM | `linux-aarch64-0.4.0-final-e987558d-regression-full`, `...-deb` | 44, 1 |
 | Live transcript (a real voice on Windows and macOS; synthetic speech on Linux) | `windows-0.4.0-live-transcript`, `macos-0.4.0-live-transcript`, `linux-0.4.0-live-transcript` | Windows 7 to 12 s, M4 Pro 1 to 4 s, ThinkPad Linux 7 to 8 s |
 | One app's sound, meeting notice (real Meet call) | `linux-0.4.0-one-app-audio`, `windows-0.4.0-one-app-audio`, `macos-0.4.0-meeting-notice-one-app-audio` | two programs playing, only the chosen one recorded |
 
-The macOS regression was run on the development bundle, **not** on the notarized DMGs' own app; that run and the DMG checks are done after the maintainer builds the DMGs (report `L1-macos-0.4.0-dmg-*`). The first recording after a Windows boot at 30 fps (the earlier 15.4 fps was not reproduced and its cause is not established).
+Both macOS DMGs were built by the maintainer from the same code, signed with Developer ID, notarized and stapled; `stapler validate` and Gatekeeper accept both, the apps report 0.4.0 and carry the right architecture (arm64 and x86_64). The regression ran on the arm64 DMG's own app; the Intel DMG was checked for signature, notarization, stapling, version and architecture only (no Intel Mac). The first recording after a Windows boot at 30 fps (the earlier 15.4 fps was not reproduced and its cause is not established).
 
 By eye (maintainer, as reported): the UI changes on the macOS development bundle; no item-by-item record. Not covering Windows or Linux screens.
 
