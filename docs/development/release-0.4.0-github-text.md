@@ -1,8 +1,8 @@
-# GitHub release text for 0.4.0 (DRAFT of Dec 9, 2026)
+# GitHub release text for 0.4.0 (complete, Dec 14, 2026)
 
 Written from `specs/plans/release-0.4.0-plan.md` and the board `release-0.4.0-status.md`. Never write "passed" or "verified" without a stored report (CLAUDE.md wording rule). Steps: as `release-day-0.3.9.md`.
 
-**Everything in `[PENDING: ...]` is not known yet and must be filled or removed before publishing.** Nothing below may be published while one is left.
+Complete on Dec 14, 2026: nothing is left to fill. Read it once more before publishing.
 
 - **Tag:** `v0.4.0` on the docs commit above the code commit. **Title:** `CaptureMann 0.4.0: meetings: live transcript, one app's audio and a notice when a call starts`.
 - **Files:** as 0.3.9 (25 assets, `scripts/check-release-assets.sh 0.4.0 <folder>`).
