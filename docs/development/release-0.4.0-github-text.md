@@ -49,13 +49,27 @@ Written from `specs/plans/release-0.4.0-plan.md` and the board `release-0.4.0-st
 - Speaker finding can merge two voices or split one; no "Faster" transcript model (a quantised Turbo is worse on Vietnamese); Clear voice is for listening, not for transcribing; a very quiet recording is lifted by 30 dB at most; due dates in action items are exported only as `YYYY-MM-DD`.
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards, the live transcript and the meeting notice.
 - Windows files are not code-signed (SmartScreen will warn). winget has no accepted package yet.
-- Not run: Intel Mac hardware, NVIDIA or AMD, Windows 10, SmartScreen, a 16 GB Mac for long recordings, [PENDING: the rest after QA].
+- Not run: Intel Mac hardware, NVIDIA or AMD, Windows 10, SmartScreen, a 16 GB Mac for long recordings, Wayland, a second monitor, mixed DPI, a real call on Windows and Linux, Zoom, Teams, Slack and Webex, `kill -9` during live reading, a 1 hour import, whole-app checks by hand on Windows and Linux (no mouse or keyboard input was injected), the live transcript on a quiet real microphone with a person talking for 20 minutes.
 
 ## What was checked
 
-[PENDING: which commit built what; the gate of the final tree; the table of reports per system.]
+Code frozen at `e987558d` (the commits after it change only documents, reports and one test example). The Windows files are the GitHub "Windows package" run 49199946911 on `e987558d` (unsigned); the Linux x86_64 and aarch64 tarballs and `.deb` files are the GitHub "Linux package" run 49207025129 on the same commit (signed with minisign by the maintainer); the macOS DMGs are built, signed, notarized and stapled by the maintainer from the same code. The full gate ran once on that code: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`, `cargo test --workspace` (5,797 passed, 0 failed, 67 ignored hardware tests), `cargo deny check` (advisories, bans, licenses, sources ok) and a Trivy scan (no HIGH or CRITICAL finding, no secret); CI and the Security scan were green on `e987558d`.
 
-Reports so far are in `verification/` and all are **PARTIAL**: Windows candidate `bf72adfb` (full 64 passed, 1 failed `mcp.tools_list` before its spec row was added, 15 skipped; hardware 69 passed, 18 skipped), Linux x86_64 X11 candidate `157eca1d` (hardware 68 passed, 20 skipped), the first recording after a Windows boot at 30 fps (the earlier 15.4 fps was not reproduced and its cause is not established), live transcript and one-app audio on the ThinkPad under Linux (`L1-linux-0.4.0-live-transcript-*`, `L1-linux-0.4.0-one-app-audio-*`: two programs playing, only the chosen one recorded, and followed after a restart).
+Reports in `verification/`, all **PARTIAL** and all with 0 failed cases:
+
+| System | Report (`L1-*-0.4.0-*`) | Passed |
+| --- | --- | --- |
+| Windows 11 x64, installed CI package | `windows-0.4.0-regression-full-final-e987558d`, `...-hardware-final-e987558d` | 65 (full, 15 skipped), 68 (hardware, 20 skipped) |
+| Windows, install over 0.3.9 | `windows-0.4.0-install-over-0.3.9` | silent install, settings and library carried over |
+| Windows, 20-minute recording with live reading | `windows-0.4.0-soak-live-20min` | complete recording, flat memory, 2 pieces dropped |
+| Windows, meeting notice | `windows-0.4.0-meeting-notice` | stand-in programs only |
+| macOS arm64, development bundle | `macos-0.4.0-regression-full-final-e987558d-screen` | 56 (24 skipped) |
+| Linux x86_64 X11, `.deb` installed | `linux-0.4.0-regression-full-x11-final-e987558d`, `...-hardware-x11-final-e987558d` | 64, 66 |
+| Linux aarch64, headless VM | `linux-aarch64-0.4.0-final-e987558d-regression-full`, `...-deb` | 44, 1 |
+| Live transcript with a real voice | `windows-0.4.0-live-transcript`, `macos-0.4.0-live-transcript`, `linux-0.4.0-live-transcript` | Windows 7 to 12 s, M4 Pro 1 to 4 s, ThinkPad Linux 7 to 8 s |
+| One app's sound, meeting notice (real Meet call) | `linux-0.4.0-one-app-audio`, `windows-0.4.0-one-app-audio`, `macos-0.4.0-meeting-notice-one-app-audio` | two programs playing, only the chosen one recorded |
+
+The macOS regression was run on the development bundle, **not** on the notarized DMGs' own app; that run and the DMG checks are done after the maintainer builds the DMGs (report `L1-macos-0.4.0-dmg-*`). The first recording after a Windows boot at 30 fps (the earlier 15.4 fps was not reproduced and its cause is not established).
 
 By eye (maintainer, as reported): the UI changes on the macOS development bundle; no item-by-item record. Not covering Windows or Linux screens.
 
