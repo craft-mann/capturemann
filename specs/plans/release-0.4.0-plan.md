@@ -1,6 +1,6 @@
 # Release 0.4.0: meetings and live transcripts (plan)
 
-Status: **scope confirmed by the maintainer, Dec 5, 2026** (reviewed the same day; decisions are written into the items). Written after 0.3.9 was released and checked (tag `v0.3.9`, cask and APT updated, install-over-0.3.8 tests stored for Windows and Linux x86_64). Sources: `specs/plans/audio-roadmap-0.3.8-0.4.0.md` section 5, the Known limits and Not run lists of `docs/development/release-0.3.9-github-text.md`, and the findings of the 0.3.9 release days. Board `release-0.4.0-status.md` is written at kick-off. Release text draft: `docs/development/release-0.4.0-github-text.md`, written as the work lands.
+Status: **released Dec 14, 2026** (tag `v0.4.0`; see `release-0.4.0-status.md`). Earlier status: scope confirmed by the maintainer, Dec 5, 2026 (reviewed the same day; decisions are written into the items). Written after 0.3.9 was released and checked (tag `v0.3.9`, cask and APT updated, install-over-0.3.8 tests stored for Windows and Linux x86_64). Sources: `specs/plans/audio-roadmap-0.3.8-0.4.0.md` section 5, the Known limits and Not run lists of `docs/development/release-0.3.9-github-text.md`, and the findings of the 0.3.9 release days. Board `release-0.4.0-status.md` is written at kick-off. Release text draft: `docs/development/release-0.4.0-github-text.md`, written as the work lands.
 
 The release text is written from this plan in the order **New, Changed (enhancements), Fixed, Known limits**, so the plan uses the same headings.
 
