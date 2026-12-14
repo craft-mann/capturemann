@@ -5,6 +5,26 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+0.4.0 (plan `specs/plans/release-0.4.0-plan.md`): meetings. **95 MCP tools** (94 in 0.3.9).
+
+### Added
+- **Live transcript (Preview, VOC-3):** while recording audio, a panel shows the last lines as they are understood, on this computer (`base`, or `small`); a click on a line adds a marker; the normal transcript replaces it after Stop; off by default (`ai.live_text`); `get_live_transcript`, `capturemann ai transcript <id> --live`; phrases left out when the computer is behind are counted (`dropped_pieces`); Wait until Stop on battery.
+- **Record one app's sound (AUD-2.AC4 to AC8):** System audio is All sounds or one app (Windows process loopback, macOS ScreenCaptureKit app filter, Linux PipeWire stream); `--system-audio-app`, `start_recording { system_audio: { app } }`, `list_devices` lists the apps.
+- **Notice when a call starts (Preview, VOC-5):** Record, Not now, Never ask per app; off by default (Settings -> Capture & recording -> Meetings); no network.
+- Linux audio recordings use the floating bar on X11 and Wayland.
+
+### Changed
+- Clear voice keeps the plain export beside it (`<title> - audio-clear.<ext>`); chapters that cannot be written are said (`chapters_dropped`, `note`); a headless `cm-daemon` of a replaced version leaves by itself within about 30 s once idle; Windows packaging notes say what runs where; 52 Vietnamese texts reviewed.
+
+### Fixed
+- The "microphone has delivered only silence" notice goes away when sound returns (`recording.warning_cleared`).
+- One app's sound on Windows follows the app when it quits and starts again.
+
+### Known limits
+- The live transcript can be 7 to 12 s late on slow computers (1 to 4 s on an Apple M4 Pro) and leaves phrases out when behind; echo from speakers is not removed (measured, no-go); music beds can still leak invented text; the meeting notice needs macOS 14.
+
 ## [0.3.9] - 2026-12-04
 
 0.3.9 (plan `specs/plans/release-0.3.9-plan.md`). 94 MCP tools (93 in 0.3.8).
