@@ -23,6 +23,12 @@ Complete on Dec 14, 2026: nothing is left to fill. Read it once more before publ
 - **A notice when a call starts (Preview).** When a call app starts using your microphone, a quiet notice asks "Meeting detected in Zoom. Record audio?" with **Record** (opens the audio sheet on that app), **Not now** and **Never ask** for that app. It never records by itself. Off until you turn on **Meetings** in Settings → Capture & recording; no telemetry and no network.
 - **Linux audio recordings use the floating bar** on X11 and Wayland, as on macOS and Windows.
 
+![The audio Record sheet on Ubuntu: What are you recording (In the room, Online meeting, Lecture or talk, Product demo, Voice note), Microphone with a level meter, System audio set to All sounds, Show the live transcript with a Preview tag, and How many people](https://raw.githubusercontent.com/craft-mann/capturemann/main/docs/images/linux/linux-audio-record-sheet-0.4.0.webp)
+
+![The recording bar with the live transcript panel above it: Live, Preview, Microphone only, three lines with their times, and the note that the transcript made after you stop replaces the draft](https://raw.githubusercontent.com/craft-mann/capturemann/main/docs/images/linux/linux-live-transcript-0.4.0.webp)
+
+*Both screenshots are from Ubuntu 24.04 (X11); a computer voice read the sentences.*
+
 ## Changed
 
 - **Clear voice keeps your plain export.** An export with Clear voice is saved as `<title> - audio-clear.<ext>` beside the plain one and listed as its own export.
