@@ -66,7 +66,7 @@ Reports in `verification/`, all **PARTIAL** and all with 0 failed cases:
 | macOS arm64, development bundle | `macos-0.4.0-regression-full-final-e987558d-screen` | 56 (24 skipped) |
 | Linux x86_64 X11, `.deb` installed | `linux-0.4.0-regression-full-x11-final-e987558d`, `...-hardware-x11-final-e987558d` | 64, 66 |
 | Linux aarch64, headless VM | `linux-aarch64-0.4.0-final-e987558d-regression-full`, `...-deb` | 44, 1 |
-| Live transcript with a real voice | `windows-0.4.0-live-transcript`, `macos-0.4.0-live-transcript`, `linux-0.4.0-live-transcript` | Windows 7 to 12 s, M4 Pro 1 to 4 s, ThinkPad Linux 7 to 8 s |
+| Live transcript (a real voice on Windows and macOS; synthetic speech on Linux) | `windows-0.4.0-live-transcript`, `macos-0.4.0-live-transcript`, `linux-0.4.0-live-transcript` | Windows 7 to 12 s, M4 Pro 1 to 4 s, ThinkPad Linux 7 to 8 s |
 | One app's sound, meeting notice (real Meet call) | `linux-0.4.0-one-app-audio`, `windows-0.4.0-one-app-audio`, `macos-0.4.0-meeting-notice-one-app-audio` | two programs playing, only the chosen one recorded |
 
 The macOS regression was run on the development bundle, **not** on the notarized DMGs' own app; that run and the DMG checks are done after the maintainer builds the DMGs (report `L1-macos-0.4.0-dmg-*`). The first recording after a Windows boot at 30 fps (the earlier 15.4 fps was not reproduced and its cause is not established).
