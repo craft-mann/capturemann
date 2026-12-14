@@ -33,17 +33,18 @@ Written from `specs/plans/release-0.4.0-plan.md` and the board `release-0.4.0-st
 
 ## Fixed
 
-- [PENDING: findings Q-1... from the 0.4.0 QA passes]
+- **The "microphone has delivered only silence" notice now goes away by itself** when sound returns on the microphone; before, it stayed on the recording bar until the recording ended (`recording.warning_cleared` event, `specs/02-agent-interface.md`).
+- **One app's sound on Windows follows the app when it quits and starts again** (a program that restarted during the recording was silent from then on, with no warning; found and fixed on the ThinkPad before release).
 
 ## Known limits
 
 - **Live transcript is a Preview and it can be slow.** On a ThinkPad T490 (Intel UHD 620, no usable GPU) a line appeared **7 to 8 s** after the pause that ends a phrase with `base` on clean audio, not the 3 s aimed for; `small` took 24 s or more and left phrases out. The work is done by the processor and the delay is mostly the machine; tuning moves to the next version. The same laptop under Windows showed lines **7 to 12 s** after the pause for a person reading into its microphone, and left one of six sentences out. On an Apple M4 Pro they appeared **1 to 4 s** after the pause; one of six sentences was also left out there, and several words were wrong. Report: `L1-linux-0.4.0-live-transcript-2026-12-09-claude.md`.
-- **Live transcript and a noisy microphone.** When the room is very loud for the microphone's gain (noise above about -35 dBFS) no pauses are found: lines are cut every 10 s and lines can be invented over silence (8 in one minute on a laptop microphone at high gain; the normal transcript had 2). With a quiet microphone this was not seen on this laptop's virtual microphone; [PENDING: a quiet real microphone].
+- **Live transcript and a noisy microphone.** When the room is very loud for the microphone's gain (noise above about -35 dBFS) no pauses are found: lines are cut every 10 s and lines can be invented over silence (8 in one minute on a laptop microphone at high gain; the normal transcript had 2). On a Windows laptop whose microphone was nearly silent (about -65 dBFS) the live panel and the normal transcript also wrote invented lines (the same known weakness over silence); with a real voice at a normal level (room floor about -46 dBFS) none were seen in the runs above.
 - **Live transcript reads the microphone only.** Other people on a call are not in it (system audio is a later release). On Wayland the bar opens top-left and the panel opens below it.
 - **A browser is one app.** Choosing Chrome or Edge records every tab of it, not only the call; a meeting in a browser is noticed as the browser using the microphone ("Microphone in use in Chrome"), never as "Meet".
-- **The meeting notice needs macOS 14 or later** and has not been seen with a real call on any system yet [PENDING: update after QA pass 3]. On Linux the recording of one app needs the app to be playing sound.
+- **The meeting notice needs macOS 14 or later** and was seen with a real call on one system only: a Google Meet call in Chrome on an Apple M4 Pro (the notice, the 60 s rule, Never ask also after a restart, Record opening the audio sheet on Chrome). On Windows it was run with stand-in programs named like call apps (detection, one notice per call, the 60 s rule, off by default); the notice's text and buttons were not seen there and Zoom, Teams, Slack, Webex, Firefox and a voice memo app were not run. On Linux the recording of one app needs the app to be playing sound.
 - **Music beds** can still leak invented text: the Silero check combined with the recogniser's confidence was measured and removed none of the invented Vietnamese words (the recogniser is surer of them than of real speech), so it is not in this release (`verification/benchmarks/music-beds-confidence-0.4.0-2026-12-07.md`).
-- **Echo from speakers.** [PENDING: E8 result; otherwise: on a call played through speakers the microphone records the other people again, so a transcript of the microphone has their words twice.]
+- **Echo from speakers.** On a call played through speakers the microphone records the other people again, so a transcript of the microphone has their words twice. Echo removal (WebRTC AEC3) was measured twice on simulated calls and is **not in this release**: it removed 99 % of the repeated words but cost the local speaker's own words in small and large rooms (down to 10 to 14 points), and the settings that kept those words removed too little of the echo (`verification/benchmarks/echo-aec3-round2-0.4.0-2026-12-14.md`). Headphones avoid it.
 - **No GPU transcription yet.** Transcription runs on the processor on Windows and Linux (a GPU path is planned for a later release, not measured). A finished transcript within 30 s after Stop is still not met on any system.
 - Speaker finding can merge two voices or split one; no "Faster" transcript model (a quantised Turbo is worse on Vietnamese); Clear voice is for listening, not for transcribing; a very quiet recording is lifted by 30 dB at most; due dates in action items are exported only as `YYYY-MM-DD`.
 - Quick Capture bar on Wayland opens top-left; Preview features: Quick Capture, Long Shot, Click Guide, Boards, the live transcript and the meeting notice.
@@ -58,4 +59,4 @@ Reports so far are in `verification/` and all are **PARTIAL**: Windows candidate
 
 By eye (maintainer, as reported): the UI changes on the macOS development bundle; no item-by-item record. Not covering Windows or Linux screens.
 
-Localisation: [PENDING: the catalogue check numbers of the final tree].
+Localisation: the catalogue check is clean on the final tree; 3,823 messages, Vietnamese 100 % (3,823 of 3,823 translated, 0 draft).

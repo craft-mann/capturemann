@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.4",
-  "serialNumber": "urn:uuid:7258b306-3508-411c-ab42-f634fbb9ee81",
+  "serialNumber": "urn:uuid:20a072f3-62c2-4b7f-bbb0-6c957f297dd5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-10-29T04:56:25+00:00",
+    "timestamp": "2026-12-14T04:04:33+00:00",
     "tools": [
       {
         "vendor": "aquasecurity",
@@ -13,7 +13,7 @@
       }
     ],
     "component": {
-      "bom-ref": "09e663e9-7345-4553-8db9-fc5c58a55ed4",
+      "bom-ref": "2698a9b5-071e-4cd2-af73-21d30ca292bc",
       "type": "application",
       "name": ".",
       "properties": [
@@ -77,6 +77,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/accesskit_atspi_common@0.19.1",
+      "type": "library",
+      "name": "accesskit_atspi_common",
+      "version": "0.19.1",
+      "purl": "pkg:cargo/accesskit_atspi_common@0.19.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "accesskit_atspi_common@0.19.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/accesskit_consumer@0.38.0",
       "type": "library",
       "name": "accesskit_consumer",
@@ -103,6 +120,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "accesskit_macos@0.26.3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/accesskit_unix@0.22.1",
+      "type": "library",
+      "name": "accesskit_unix",
+      "version": "0.22.1",
+      "purl": "pkg:cargo/accesskit_unix@0.22.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "accesskit_unix@0.22.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -961,6 +995,57 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/atspi@0.29.0",
+      "type": "library",
+      "name": "atspi",
+      "version": "0.29.0",
+      "purl": "pkg:cargo/atspi@0.29.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "atspi@0.29.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/atspi-common@0.13.0",
+      "type": "library",
+      "name": "atspi-common",
+      "version": "0.13.0",
+      "purl": "pkg:cargo/atspi-common@0.13.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "atspi-common@0.13.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/atspi-proxies@0.13.0",
+      "type": "library",
+      "name": "atspi-proxies",
+      "version": "0.13.0",
+      "purl": "pkg:cargo/atspi-proxies@0.13.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "atspi-proxies@0.13.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/audio-codec-algorithms@0.8.1",
       "type": "library",
       "name": "audio-codec-algorithms",
@@ -1692,6 +1777,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/calloop-wayland-source@0.4.1",
+      "type": "library",
+      "name": "calloop-wayland-source",
+      "version": "0.4.1",
+      "purl": "pkg:cargo/calloop-wayland-source@0.4.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "calloop-wayland-source@0.4.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/cbc@0.1.2",
       "type": "library",
       "name": "cbc",
@@ -1998,15 +2100,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/clipboard-win@5.4.1",
+      "bom-ref": "pkg:cargo/clipboard-win@5.4.3",
       "type": "library",
       "name": "clipboard-win",
-      "version": "5.4.1",
-      "purl": "pkg:cargo/clipboard-win@5.4.1",
+      "version": "5.4.3",
+      "purl": "pkg:cargo/clipboard-win@5.4.3",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "clipboard-win@5.4.1"
+          "value": "clipboard-win@5.4.3"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2015,15 +2117,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-ai@0.2.3",
+      "bom-ref": "pkg:cargo/cm-ai@0.4.0",
       "type": "library",
       "name": "cm-ai",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-ai@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-ai@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-ai@0.2.3"
+          "value": "cm-ai@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2032,15 +2134,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-audio@0.2.3",
+      "bom-ref": "pkg:cargo/cm-audio@0.4.0",
       "type": "library",
       "name": "cm-audio",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-audio@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-audio@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-audio@0.2.3"
+          "value": "cm-audio@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2049,15 +2151,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-auth@0.2.3",
+      "bom-ref": "pkg:cargo/cm-auth@0.4.0",
       "type": "library",
       "name": "cm-auth",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-auth@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-auth@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-auth@0.2.3"
+          "value": "cm-auth@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2066,15 +2168,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-camera@0.2.3",
+      "bom-ref": "pkg:cargo/cm-camera@0.4.0",
       "type": "library",
       "name": "cm-camera",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-camera@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-camera@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-camera@0.2.3"
+          "value": "cm-camera@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2083,15 +2185,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-capture@0.2.3",
+      "bom-ref": "pkg:cargo/cm-capture@0.4.0",
       "type": "library",
       "name": "cm-capture",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-capture@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-capture@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-capture@0.2.3"
+          "value": "cm-capture@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2100,15 +2202,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-cli@0.2.3",
+      "bom-ref": "pkg:cargo/cm-cli@0.4.0",
       "type": "library",
       "name": "cm-cli",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-cli@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-cli@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-cli@0.2.3"
+          "value": "cm-cli@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2117,15 +2219,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-core@0.2.3",
+      "bom-ref": "pkg:cargo/cm-core@0.4.0",
       "type": "library",
       "name": "cm-core",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-core@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-core@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-core@0.2.3"
+          "value": "cm-core@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2134,15 +2236,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-cursor@0.2.3",
+      "bom-ref": "pkg:cargo/cm-cursor@0.4.0",
       "type": "library",
       "name": "cm-cursor",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-cursor@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-cursor@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-cursor@0.2.3"
+          "value": "cm-cursor@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2151,15 +2253,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-daemon@0.2.3",
+      "bom-ref": "pkg:cargo/cm-daemon@0.4.0",
       "type": "library",
       "name": "cm-daemon",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-daemon@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-daemon@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-daemon@0.2.3"
+          "value": "cm-daemon@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2168,15 +2270,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-desktop@0.2.3",
+      "bom-ref": "pkg:cargo/cm-desktop@0.4.0",
       "type": "library",
       "name": "cm-desktop",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-desktop@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-desktop@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-desktop@0.2.3"
+          "value": "cm-desktop@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2185,15 +2287,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-encode@0.2.3",
+      "bom-ref": "pkg:cargo/cm-encode@0.4.0",
       "type": "library",
       "name": "cm-encode",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-encode@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-encode@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-encode@0.2.3"
+          "value": "cm-encode@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2202,15 +2304,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-i18n@0.2.3",
+      "bom-ref": "pkg:cargo/cm-i18n@0.4.0",
       "type": "library",
       "name": "cm-i18n",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-i18n@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-i18n@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-i18n@0.2.3"
+          "value": "cm-i18n@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2219,15 +2321,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-ipc@0.2.3",
+      "bom-ref": "pkg:cargo/cm-ipc@0.4.0",
       "type": "library",
       "name": "cm-ipc",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-ipc@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-ipc@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-ipc@0.2.3"
+          "value": "cm-ipc@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2236,15 +2338,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-jobs@0.2.3",
+      "bom-ref": "pkg:cargo/cm-jobs@0.4.0",
       "type": "library",
       "name": "cm-jobs",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-jobs@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-jobs@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-jobs@0.2.3"
+          "value": "cm-jobs@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2253,15 +2355,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-library@0.2.3",
+      "bom-ref": "pkg:cargo/cm-library@0.4.0",
       "type": "library",
       "name": "cm-library",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-library@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-library@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-library@0.2.3"
+          "value": "cm-library@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2270,15 +2372,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-mcp@0.2.3",
+      "bom-ref": "pkg:cargo/cm-mcp@0.4.0",
       "type": "library",
       "name": "cm-mcp",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-mcp@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-mcp@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-mcp@0.2.3"
+          "value": "cm-mcp@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2287,15 +2389,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-media@0.2.3",
+      "bom-ref": "pkg:cargo/cm-media@0.4.0",
       "type": "library",
       "name": "cm-media",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-media@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-media@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-media@0.2.3"
+          "value": "cm-media@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2304,15 +2406,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-overlay@0.2.3",
+      "bom-ref": "pkg:cargo/cm-overlay@0.4.0",
       "type": "library",
       "name": "cm-overlay",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-overlay@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-overlay@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-overlay@0.2.3"
+          "value": "cm-overlay@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2321,15 +2423,32 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-publish@0.2.3",
+      "bom-ref": "pkg:cargo/cm-platform@0.4.0",
+      "type": "library",
+      "name": "cm-platform",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-platform@0.4.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "cm-platform@0.4.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/cm-publish@0.4.0",
       "type": "library",
       "name": "cm-publish",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-publish@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-publish@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-publish@0.2.3"
+          "value": "cm-publish@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2338,15 +2457,32 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-render@0.2.3",
+      "bom-ref": "pkg:cargo/cm-regress@0.4.0",
+      "type": "library",
+      "name": "cm-regress",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-regress@0.4.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "cm-regress@0.4.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/cm-render@0.4.0",
       "type": "library",
       "name": "cm-render",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-render@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-render@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-render@0.2.3"
+          "value": "cm-render@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2355,15 +2491,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/cm-storage@0.2.3",
+      "bom-ref": "pkg:cargo/cm-storage@0.4.0",
       "type": "library",
       "name": "cm-storage",
-      "version": "0.2.3",
-      "purl": "pkg:cargo/cm-storage@0.2.3",
+      "version": "0.4.0",
+      "purl": "pkg:cargo/cm-storage@0.4.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "cm-storage@0.2.3"
+          "value": "cm-storage@0.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2585,6 +2721,40 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "const-oid@0.10.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/const-random@0.1.18",
+      "type": "library",
+      "name": "const-random",
+      "version": "0.1.18",
+      "purl": "pkg:cargo/const-random@0.1.18",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "const-random@0.1.18"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/const-random-macro@0.1.16",
+      "type": "library",
+      "name": "const-random-macro",
+      "version": "0.1.16",
+      "purl": "pkg:cargo/const-random-macro@0.1.16",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "const-random-macro@0.1.16"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -3732,6 +3902,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/encoding_rs@0.8.44",
+      "type": "library",
+      "name": "encoding_rs",
+      "version": "0.8.44",
+      "purl": "pkg:cargo/encoding_rs@0.8.44",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "encoding_rs@0.8.44"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/endi@1.1.1",
       "type": "library",
       "name": "endi",
@@ -4072,6 +4259,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/filedescriptor@0.8.3",
+      "type": "library",
+      "name": "filedescriptor",
+      "version": "0.8.3",
+      "purl": "pkg:cargo/filedescriptor@0.8.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "filedescriptor@0.8.3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/find-msvc-tools@0.1.15",
       "type": "library",
       "name": "find-msvc-tools",
@@ -4395,15 +4599,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/form_urlencoded@1.2.2",
+      "bom-ref": "pkg:cargo/form_urlencoded@1.2.3",
       "type": "library",
       "name": "form_urlencoded",
-      "version": "1.2.2",
-      "purl": "pkg:cargo/form_urlencoded@1.2.2",
+      "version": "1.2.3",
+      "purl": "pkg:cargo/form_urlencoded@1.2.3",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "form_urlencoded@1.2.2"
+          "value": "form_urlencoded@1.2.3"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -5551,6 +5755,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/hashbrown@0.14.5",
+      "type": "library",
+      "name": "hashbrown",
+      "version": "0.14.5",
+      "purl": "pkg:cargo/hashbrown@0.14.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "hashbrown@0.14.5"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/hashbrown@0.15.5",
       "type": "library",
       "name": "hashbrown",
@@ -5602,15 +5823,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/hashlink@0.10.0",
+      "bom-ref": "pkg:cargo/hashlink@0.12.2",
       "type": "library",
       "name": "hashlink",
-      "version": "0.10.0",
-      "purl": "pkg:cargo/hashlink@0.10.0",
+      "version": "0.12.2",
+      "purl": "pkg:cargo/hashlink@0.12.2",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "hashlink@0.10.0"
+          "value": "hashlink@0.12.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -6605,6 +6826,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/krilla@0.8.2",
+      "type": "library",
+      "name": "krilla",
+      "version": "0.8.2",
+      "purl": "pkg:cargo/krilla@0.8.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "krilla@0.8.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/kurbo@0.13.1",
       "type": "library",
       "name": "kurbo",
@@ -6826,15 +7064,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/libsqlite3-sys@0.35.0",
+      "bom-ref": "pkg:cargo/libsqlite3-sys@0.39.1",
       "type": "library",
       "name": "libsqlite3-sys",
-      "version": "0.35.0",
-      "purl": "pkg:cargo/libsqlite3-sys@0.35.0",
+      "version": "0.39.1",
+      "purl": "pkg:cargo/libsqlite3-sys@0.39.1",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "libsqlite3-sys@0.35.0"
+          "value": "libsqlite3-sys@0.39.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -7379,6 +7617,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "muda@0.21.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/multiversion_no_op@1.0.0",
+      "type": "library",
+      "name": "multiversion_no_op",
+      "version": "1.0.0",
+      "purl": "pkg:cargo/multiversion_no_op@1.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "multiversion_no_op@1.0.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8866,6 +9121,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/os_pipe@1.2.3",
+      "type": "library",
+      "name": "os_pipe",
+      "version": "1.2.3",
+      "purl": "pkg:cargo/os_pipe@1.2.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "os_pipe@1.2.3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/owned_ttf_parser@0.25.1",
       "type": "library",
       "name": "owned_ttf_parser",
@@ -9070,6 +9342,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/pdf-writer@0.15.0",
+      "type": "library",
+      "name": "pdf-writer",
+      "version": "0.15.0",
+      "purl": "pkg:cargo/pdf-writer@0.15.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "pdf-writer@0.15.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/pem-rfc7468@1.0.0",
       "type": "library",
       "name": "pem-rfc7468",
@@ -9096,6 +9385,91 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "percent-encoding@2.3.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/petgraph@0.8.3",
+      "type": "library",
+      "name": "petgraph",
+      "version": "0.8.3",
+      "purl": "pkg:cargo/petgraph@0.8.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "petgraph@0.8.3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/phf@0.13.1",
+      "type": "library",
+      "name": "phf",
+      "version": "0.13.1",
+      "purl": "pkg:cargo/phf@0.13.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "phf@0.13.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/phf_generator@0.13.1",
+      "type": "library",
+      "name": "phf_generator",
+      "version": "0.13.1",
+      "purl": "pkg:cargo/phf_generator@0.13.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "phf_generator@0.13.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/phf_macros@0.13.1",
+      "type": "library",
+      "name": "phf_macros",
+      "version": "0.13.1",
+      "purl": "pkg:cargo/phf_macros@0.13.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "phf_macros@0.13.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/phf_shared@0.13.1",
+      "type": "library",
+      "name": "phf_shared",
+      "version": "0.13.1",
+      "purl": "pkg:cargo/phf_shared@0.13.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "phf_shared@0.13.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10175,6 +10549,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/read-fonts@0.39.2",
+      "type": "library",
+      "name": "read-fonts",
+      "version": "0.39.2",
+      "purl": "pkg:cargo/read-fonts@0.39.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "read-fonts@0.39.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/read-fonts@0.41.0",
       "type": "library",
       "name": "read-fonts",
@@ -10447,15 +10838,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/rmcp@3.5.1",
+      "bom-ref": "pkg:cargo/rmcp@3.9.0",
       "type": "library",
       "name": "rmcp",
-      "version": "3.5.1",
-      "purl": "pkg:cargo/rmcp@3.5.1",
+      "version": "3.9.0",
+      "purl": "pkg:cargo/rmcp@3.9.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "rmcp@3.5.1"
+          "value": "rmcp@3.9.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10464,15 +10855,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/rmcp-macros@3.5.1",
+      "bom-ref": "pkg:cargo/rmcp-macros@3.9.0",
       "type": "library",
       "name": "rmcp-macros",
-      "version": "3.5.1",
-      "purl": "pkg:cargo/rmcp-macros@3.5.1",
+      "version": "3.9.0",
+      "purl": "pkg:cargo/rmcp-macros@3.9.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "rmcp-macros@3.5.1"
+          "value": "rmcp-macros@3.9.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10515,6 +10906,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/rsqlite-vfs@0.2.0",
+      "type": "library",
+      "name": "rsqlite-vfs",
+      "version": "0.2.0",
+      "purl": "pkg:cargo/rsqlite-vfs@0.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "rsqlite-vfs@0.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/rubato@5.0.1",
       "type": "library",
       "name": "rubato",
@@ -10532,15 +10940,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/rusqlite@0.37.0",
+      "bom-ref": "pkg:cargo/rusqlite@0.41.1",
       "type": "library",
       "name": "rusqlite",
-      "version": "0.37.0",
-      "purl": "pkg:cargo/rusqlite@0.37.0",
+      "version": "0.41.1",
+      "purl": "pkg:cargo/rusqlite@0.41.1",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "rusqlite@0.37.0"
+          "value": "rusqlite@0.41.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11093,15 +11501,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/serde_json@1.0.154",
+      "bom-ref": "pkg:cargo/serde_json@1.0.157",
       "type": "library",
       "name": "serde_json",
-      "version": "1.0.154",
-      "purl": "pkg:cargo/serde_json@1.0.154",
+      "version": "1.0.157",
+      "purl": "pkg:cargo/serde_json@1.0.157",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "serde_json@1.0.154"
+          "value": "serde_json@1.0.157"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11433,6 +11841,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/skrifa@0.42.1",
+      "type": "library",
+      "name": "skrifa",
+      "version": "0.42.1",
+      "purl": "pkg:cargo/skrifa@0.42.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "skrifa@0.42.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/skrifa@0.44.0",
       "type": "library",
       "name": "skrifa",
@@ -11654,6 +12079,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/sqlite-wasm-rs@0.6.2",
+      "type": "library",
+      "name": "sqlite-wasm-rs",
+      "version": "0.6.2",
+      "purl": "pkg:cargo/sqlite-wasm-rs@0.6.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "sqlite-wasm-rs@0.6.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/sse-stream@0.2.6",
       "type": "library",
       "name": "sse-stream",
@@ -11782,6 +12224,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "strum_macros@0.28.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/subsetter@0.2.6",
+      "type": "library",
+      "name": "subsetter",
+      "version": "0.2.6",
+      "purl": "pkg:cargo/subsetter@0.2.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "subsetter@0.2.6"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -12249,6 +12708,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/tiny-keccak@2.0.2",
+      "type": "library",
+      "name": "tiny-keccak",
+      "version": "2.0.2",
+      "purl": "pkg:cargo/tiny-keccak@2.0.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "tiny-keccak@2.0.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/tiny-skia@0.11.4",
       "type": "library",
       "name": "tiny-skia",
@@ -12275,6 +12751,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "tiny-skia-path@0.11.4"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/tiny-skia-path@0.12.0",
+      "type": "library",
+      "name": "tiny-skia-path",
+      "version": "0.12.0",
+      "purl": "pkg:cargo/tiny-skia-path@0.12.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "tiny-skia-path@0.12.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -12674,6 +13167,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/trash@5.2.9",
+      "type": "library",
+      "name": "trash",
+      "version": "5.2.9",
+      "purl": "pkg:cargo/trash@5.2.9",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "trash@5.2.9"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/tray-icon@0.26.1",
       "type": "library",
       "name": "tray-icon",
@@ -12683,6 +13193,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "tray-icon@0.26.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/tree_magic_mini@3.2.2",
+      "type": "library",
+      "name": "tree_magic_mini",
+      "version": "3.2.2",
+      "purl": "pkg:cargo/tree_magic_mini@3.2.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "tree_magic_mini@3.2.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -12963,15 +13490,32 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/url@2.5.8",
+      "bom-ref": "pkg:cargo/url@2.5.9",
       "type": "library",
       "name": "url",
-      "version": "2.5.8",
-      "purl": "pkg:cargo/url@2.5.8",
+      "version": "2.5.9",
+      "purl": "pkg:cargo/url@2.5.9",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "url@2.5.8"
+          "value": "url@2.5.9"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/urlencoding@2.1.3",
+      "type": "library",
+      "name": "urlencoding",
+      "version": "2.1.3",
+      "purl": "pkg:cargo/urlencoding@2.1.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "urlencoding@2.1.3"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -14867,6 +15411,40 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/wl-clipboard-rs@0.9.5",
+      "type": "library",
+      "name": "wl-clipboard-rs",
+      "version": "0.9.5",
+      "purl": "pkg:cargo/wl-clipboard-rs@0.9.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "wl-clipboard-rs@0.9.5"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/write-fonts@0.48.1",
+      "type": "library",
+      "name": "write-fonts",
+      "version": "0.48.1",
+      "purl": "pkg:cargo/write-fonts@0.48.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "write-fonts@0.48.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/writeable@0.6.4",
       "type": "library",
       "name": "writeable",
@@ -15003,6 +15581,57 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/xim-ctext@0.3.0",
+      "type": "library",
+      "name": "xim-ctext",
+      "version": "0.3.0",
+      "purl": "pkg:cargo/xim-ctext@0.3.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "xim-ctext@0.3.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/xim-parser@0.2.2",
+      "type": "library",
+      "name": "xim-parser",
+      "version": "0.2.2",
+      "purl": "pkg:cargo/xim-parser@0.2.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "xim-parser@0.2.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/xkbcommon@0.8.0",
+      "type": "library",
+      "name": "xkbcommon",
+      "version": "0.8.0",
+      "purl": "pkg:cargo/xkbcommon@0.8.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "xkbcommon@0.8.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/xkbcommon-dl@0.4.2",
       "type": "library",
       "name": "xkbcommon-dl",
@@ -15063,6 +15692,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "xmlwriter@0.1.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/xmp-writer@0.3.3",
+      "type": "library",
+      "name": "xmp-writer",
+      "version": "0.3.3",
+      "purl": "pkg:cargo/xmp-writer@0.3.3",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "xmp-writer@0.3.3"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -15173,6 +15819,40 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/zbus-lockstep@0.5.2",
+      "type": "library",
+      "name": "zbus-lockstep",
+      "version": "0.5.2",
+      "purl": "pkg:cargo/zbus-lockstep@0.5.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "zbus-lockstep@0.5.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/zbus-lockstep-macros@0.5.2",
+      "type": "library",
+      "name": "zbus-lockstep-macros",
+      "version": "0.5.2",
+      "purl": "pkg:cargo/zbus-lockstep-macros@0.5.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "zbus-lockstep-macros@0.5.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/zbus-secret-service-keyring-store@1.0.1",
       "type": "library",
       "name": "zbus-secret-service-keyring-store",
@@ -15224,6 +15904,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/zbus_xml@5.2.1",
+      "type": "library",
+      "name": "zbus_xml",
+      "version": "5.2.1",
+      "purl": "pkg:cargo/zbus_xml@5.2.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "zbus_xml@5.2.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/zcheapstr@1.1.0",
       "type": "library",
       "name": "zcheapstr",
@@ -15267,6 +15964,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "zed-scap@0.0.8-zed"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/zed-xim@0.4.0-zed",
+      "type": "library",
+      "name": "zed-xim",
+      "version": "0.4.0-zed",
+      "purl": "pkg:cargo/zed-xim@0.4.0-zed",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "zed-xim@0.4.0-zed"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -15581,7 +16295,7 @@
       ]
     },
     {
-      "bom-ref": "7c7b071e-723e-4b34-a350-95db0c946d7d",
+      "bom-ref": "4531d0b7-4a3c-4486-9af4-61bce44733d5",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -15639,6 +16353,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "apple-metal@0.10.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/autotools@0.2.7",
+      "type": "library",
+      "name": "autotools",
+      "version": "0.2.7",
+      "purl": "pkg:cargo/autotools@0.2.7",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "autotools@0.2.7"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -15732,23 +16463,6 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/calloop-wayland-source@0.4.1",
-      "type": "library",
-      "name": "calloop-wayland-source",
-      "version": "0.4.1",
-      "purl": "pkg:cargo/calloop-wayland-source@0.4.1",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "calloop-wayland-source@0.4.1"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "cargo"
-        }
-      ]
-    },
-    {
       "bom-ref": "pkg:cargo/cc@1.8.0",
       "type": "library",
       "name": "cc",
@@ -15758,6 +16472,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "cc@1.8.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/clipboard-win@5.4.1",
+      "type": "library",
+      "name": "clipboard-win",
+      "version": "5.4.1",
+      "purl": "pkg:cargo/clipboard-win@5.4.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "clipboard-win@5.4.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -16013,6 +16744,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "font-types@0.10.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/form_urlencoded@1.2.2",
+      "type": "library",
+      "name": "form_urlencoded",
+      "version": "1.2.2",
+      "purl": "pkg:cargo/form_urlencoded@1.2.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "form_urlencoded@1.2.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -16752,6 +17500,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/spike-aec@0.0.1",
+      "type": "library",
+      "name": "spike-aec",
+      "version": "0.0.1",
+      "purl": "pkg:cargo/spike-aec@0.0.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "spike-aec@0.0.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/spike-cursor@0.0.1",
       "type": "library",
       "name": "spike-cursor",
@@ -16812,6 +17577,40 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "spike-overlay@0.0.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/spike-pdf@0.0.1",
+      "type": "library",
+      "name": "spike-pdf",
+      "version": "0.0.1",
+      "purl": "pkg:cargo/spike-pdf@0.0.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "spike-pdf@0.0.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/spike-portal-capture@0.0.1",
+      "type": "library",
+      "name": "spike-portal-capture",
+      "version": "0.0.1",
+      "purl": "pkg:cargo/spike-portal-capture@0.0.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "spike-portal-capture@0.0.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -16990,6 +17789,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/url@2.5.8",
+      "type": "library",
+      "name": "url",
+      "version": "2.5.8",
+      "purl": "pkg:cargo/url@2.5.8",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "url@2.5.8"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/wasmtimer@0.4.3",
       "type": "library",
       "name": "wasmtimer",
@@ -17067,6 +17883,57 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "webpki-roots@1.0.11"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/webrtc-audio-processing@2.1.0",
+      "type": "library",
+      "name": "webrtc-audio-processing",
+      "version": "2.1.0",
+      "purl": "pkg:cargo/webrtc-audio-processing@2.1.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "webrtc-audio-processing@2.1.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/webrtc-audio-processing-config@2.1.0",
+      "type": "library",
+      "name": "webrtc-audio-processing-config",
+      "version": "2.1.0",
+      "purl": "pkg:cargo/webrtc-audio-processing-config@2.1.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "webrtc-audio-processing-config@2.1.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/webrtc-audio-processing-sys@2.1.0",
+      "type": "library",
+      "name": "webrtc-audio-processing-sys",
+      "version": "2.1.0",
+      "purl": "pkg:cargo/webrtc-audio-processing-sys@2.1.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "webrtc-audio-processing-sys@2.1.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -17483,7 +18350,7 @@
       ]
     },
     {
-      "bom-ref": "5cea9d84-aca9-4862-bd04-14f13ddfc65c",
+      "bom-ref": "7e3d51b3-49ca-47de-b030-d582d84098b9",
       "type": "application",
       "name": "spikes/Cargo.lock",
       "properties": [
@@ -17500,13 +18367,15 @@
   ],
   "dependencies": [
     {
-      "ref": "7c7b071e-723e-4b34-a350-95db0c946d7d",
+      "ref": "4531d0b7-4a3c-4486-9af4-61bce44733d5",
       "dependsOn": [
         "pkg:cargo/ab_glyph@0.2.32",
         "pkg:cargo/ab_glyph_rasterizer@0.1.10",
         "pkg:cargo/accesskit@0.24.1",
+        "pkg:cargo/accesskit_atspi_common@0.19.1",
         "pkg:cargo/accesskit_consumer@0.38.0",
         "pkg:cargo/accesskit_macos@0.26.3",
+        "pkg:cargo/accesskit_unix@0.22.1",
         "pkg:cargo/accesskit_windows@0.34.0",
         "pkg:cargo/addr2line@0.25.1",
         "pkg:cargo/adler2@2.0.1",
@@ -17557,6 +18426,9 @@
         "pkg:cargo/atk-sys@0.18.2",
         "pkg:cargo/atomic@0.5.3",
         "pkg:cargo/atomic-waker@1.1.2",
+        "pkg:cargo/atspi@0.29.0",
+        "pkg:cargo/atspi-common@0.13.0",
+        "pkg:cargo/atspi-proxies@0.13.0",
         "pkg:cargo/audio-codec-algorithms@0.8.1",
         "pkg:cargo/audioadapter@5.0.0",
         "pkg:cargo/audioadapter-buffers@5.2.0",
@@ -17600,6 +18472,7 @@
         "pkg:cargo/calloop@0.13.0",
         "pkg:cargo/calloop@0.14.5",
         "pkg:cargo/calloop-wayland-source@0.3.0",
+        "pkg:cargo/calloop-wayland-source@0.4.1",
         "pkg:cargo/cbc@0.1.2",
         "pkg:cargo/cbc@0.2.1",
         "pkg:cargo/cbindgen@0.28.0",
@@ -17618,28 +18491,30 @@
         "pkg:cargo/clap_builder@4.6.7",
         "pkg:cargo/clap_derive@4.6.7",
         "pkg:cargo/clap_lex@1.1.1",
-        "pkg:cargo/clipboard-win@5.4.1",
-        "pkg:cargo/cm-ai@0.2.3",
-        "pkg:cargo/cm-audio@0.2.3",
-        "pkg:cargo/cm-auth@0.2.3",
-        "pkg:cargo/cm-camera@0.2.3",
-        "pkg:cargo/cm-capture@0.2.3",
-        "pkg:cargo/cm-cli@0.2.3",
-        "pkg:cargo/cm-core@0.2.3",
-        "pkg:cargo/cm-cursor@0.2.3",
-        "pkg:cargo/cm-daemon@0.2.3",
-        "pkg:cargo/cm-desktop@0.2.3",
-        "pkg:cargo/cm-encode@0.2.3",
-        "pkg:cargo/cm-i18n@0.2.3",
-        "pkg:cargo/cm-ipc@0.2.3",
-        "pkg:cargo/cm-jobs@0.2.3",
-        "pkg:cargo/cm-library@0.2.3",
-        "pkg:cargo/cm-mcp@0.2.3",
-        "pkg:cargo/cm-media@0.2.3",
-        "pkg:cargo/cm-overlay@0.2.3",
-        "pkg:cargo/cm-publish@0.2.3",
-        "pkg:cargo/cm-render@0.2.3",
-        "pkg:cargo/cm-storage@0.2.3",
+        "pkg:cargo/clipboard-win@5.4.3",
+        "pkg:cargo/cm-ai@0.4.0",
+        "pkg:cargo/cm-audio@0.4.0",
+        "pkg:cargo/cm-auth@0.4.0",
+        "pkg:cargo/cm-camera@0.4.0",
+        "pkg:cargo/cm-capture@0.4.0",
+        "pkg:cargo/cm-cli@0.4.0",
+        "pkg:cargo/cm-core@0.4.0",
+        "pkg:cargo/cm-cursor@0.4.0",
+        "pkg:cargo/cm-daemon@0.4.0",
+        "pkg:cargo/cm-desktop@0.4.0",
+        "pkg:cargo/cm-encode@0.4.0",
+        "pkg:cargo/cm-i18n@0.4.0",
+        "pkg:cargo/cm-ipc@0.4.0",
+        "pkg:cargo/cm-jobs@0.4.0",
+        "pkg:cargo/cm-library@0.4.0",
+        "pkg:cargo/cm-mcp@0.4.0",
+        "pkg:cargo/cm-media@0.4.0",
+        "pkg:cargo/cm-overlay@0.4.0",
+        "pkg:cargo/cm-platform@0.4.0",
+        "pkg:cargo/cm-publish@0.4.0",
+        "pkg:cargo/cm-regress@0.4.0",
+        "pkg:cargo/cm-render@0.4.0",
+        "pkg:cargo/cm-storage@0.4.0",
         "pkg:cargo/cmake@0.1.58",
         "pkg:cargo/cmov@0.5.4",
         "pkg:cargo/cocoa@0.25.0",
@@ -17653,6 +18528,8 @@
         "pkg:cargo/concurrent-queue@2.5.0",
         "pkg:cargo/console_error_panic_hook@0.1.7",
         "pkg:cargo/const-oid@0.10.2",
+        "pkg:cargo/const-random@0.1.18",
+        "pkg:cargo/const-random-macro@0.1.16",
         "pkg:cargo/convert_case@0.10.0",
         "pkg:cargo/convert_case@0.11.0",
         "pkg:cargo/cookie-factory@0.3.3",
@@ -17720,6 +18597,7 @@
         "pkg:cargo/easyfft@0.4.2",
         "pkg:cargo/either@1.19.0",
         "pkg:cargo/embed-resource@3.0.12",
+        "pkg:cargo/encoding_rs@0.8.44",
         "pkg:cargo/endi@1.1.1",
         "pkg:cargo/enumflags2@0.7.12",
         "pkg:cargo/enumflags2_derive@0.7.12",
@@ -17740,6 +18618,7 @@
         "pkg:cargo/fax@0.2.7",
         "pkg:cargo/fdeflate@0.3.7",
         "pkg:cargo/field-offset@0.3.6",
+        "pkg:cargo/filedescriptor@0.8.3",
         "pkg:cargo/find-msvc-tools@0.1.15",
         "pkg:cargo/fixedbitset@0.5.7",
         "pkg:cargo/flate2@1.1.10",
@@ -17759,7 +18638,7 @@
         "pkg:cargo/foreign-types-macros@0.2.4",
         "pkg:cargo/foreign-types-shared@0.1.1",
         "pkg:cargo/foreign-types-shared@0.3.1",
-        "pkg:cargo/form_urlencoded@1.2.2",
+        "pkg:cargo/form_urlencoded@1.2.3",
         "pkg:cargo/freetype-sys@0.20.1",
         "pkg:cargo/fs_extra@1.3.0",
         "pkg:cargo/futures@0.3.34",
@@ -17827,10 +18706,11 @@
         "pkg:cargo/half@2.7.1",
         "pkg:cargo/harfrust@0.5.2",
         "pkg:cargo/hash32@0.3.1",
+        "pkg:cargo/hashbrown@0.14.5",
         "pkg:cargo/hashbrown@0.15.5",
         "pkg:cargo/hashbrown@0.16.1",
         "pkg:cargo/hashbrown@0.17.1",
-        "pkg:cargo/hashlink@0.10.0",
+        "pkg:cargo/hashlink@0.12.2",
         "pkg:cargo/heapless@0.9.3",
         "pkg:cargo/heck@0.4.1",
         "pkg:cargo/heck@0.5.0",
@@ -17889,6 +18769,7 @@
         "pkg:cargo/keyring-core@1.0.1",
         "pkg:cargo/khronos-egl@6.0.0",
         "pkg:cargo/khronos_api@3.1.0",
+        "pkg:cargo/krilla@0.8.2",
         "pkg:cargo/kurbo@0.13.1",
         "pkg:cargo/lazy_static@1.5.1",
         "pkg:cargo/lebe@0.5.3",
@@ -17902,7 +18783,7 @@
         "pkg:cargo/libredox@0.1.25",
         "pkg:cargo/libspa@0.10.1",
         "pkg:cargo/libspa-sys@0.10.1",
-        "pkg:cargo/libsqlite3-sys@0.35.0",
+        "pkg:cargo/libsqlite3-sys@0.39.1",
         "pkg:cargo/libwayshot-xcap@0.3.3",
         "pkg:cargo/linebender_resource_handle@0.1.1",
         "pkg:cargo/link-section@0.19.3",
@@ -17935,6 +18816,7 @@
         "pkg:cargo/mio@1.2.4",
         "pkg:cargo/moxcms@0.8.1",
         "pkg:cargo/muda@0.21.2",
+        "pkg:cargo/multiversion_no_op@1.0.0",
         "pkg:cargo/naga@29.0.4",
         "pkg:cargo/native-tls@0.2.18",
         "pkg:cargo/ndk@0.9.0",
@@ -18022,6 +18904,7 @@
         "pkg:cargo/orbclient@0.3.55",
         "pkg:cargo/ordered-float@5.5.0",
         "pkg:cargo/ordered-stream@0.2.0",
+        "pkg:cargo/os_pipe@1.2.3",
         "pkg:cargo/owned_ttf_parser@0.25.1",
         "pkg:cargo/pango@0.18.3",
         "pkg:cargo/pango-sys@0.18.0",
@@ -18034,8 +18917,14 @@
         "pkg:cargo/pathfinder_geometry@0.5.1",
         "pkg:cargo/pathfinder_simd@0.5.6",
         "pkg:cargo/pbkdf2@0.12.2",
+        "pkg:cargo/pdf-writer@0.15.0",
         "pkg:cargo/pem-rfc7468@1.0.0",
         "pkg:cargo/percent-encoding@2.3.2",
+        "pkg:cargo/petgraph@0.8.3",
+        "pkg:cargo/phf@0.13.1",
+        "pkg:cargo/phf_generator@0.13.1",
+        "pkg:cargo/phf_macros@0.13.1",
+        "pkg:cargo/phf_shared@0.13.1",
         "pkg:cargo/pico-args@0.5.0",
         "pkg:cargo/pin-project@1.1.13",
         "pkg:cargo/pin-project-internal@1.1.13",
@@ -18099,6 +18988,7 @@
         "pkg:cargo/rayon@1.12.0",
         "pkg:cargo/rayon-core@1.13.0",
         "pkg:cargo/read-fonts@0.37.0",
+        "pkg:cargo/read-fonts@0.39.2",
         "pkg:cargo/read-fonts@0.41.0",
         "pkg:cargo/realfft@3.5.0",
         "pkg:cargo/reborrow@0.5.5",
@@ -18115,12 +19005,13 @@
         "pkg:cargo/renderdoc-sys@1.1.0",
         "pkg:cargo/resvg@0.46.0",
         "pkg:cargo/rgb@0.8.53",
-        "pkg:cargo/rmcp@3.5.1",
-        "pkg:cargo/rmcp-macros@3.5.1",
+        "pkg:cargo/rmcp@3.9.0",
+        "pkg:cargo/rmcp-macros@3.9.0",
         "pkg:cargo/roxmltree@0.20.0",
         "pkg:cargo/roxmltree@0.21.1",
+        "pkg:cargo/rsqlite-vfs@0.2.0",
         "pkg:cargo/rubato@5.0.1",
-        "pkg:cargo/rusqlite@0.37.0",
+        "pkg:cargo/rusqlite@0.41.1",
         "pkg:cargo/rustc-demangle@0.1.28",
         "pkg:cargo/rustc-hash@1.1.0",
         "pkg:cargo/rustc-hash@2.1.3",
@@ -18153,7 +19044,7 @@
         "pkg:cargo/serde_core@1.0.229",
         "pkg:cargo/serde_derive@1.0.229",
         "pkg:cargo/serde_derive_internals@0.30.0",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/serde_repr@0.1.21",
         "pkg:cargo/serde_spanned@0.6.9",
         "pkg:cargo/serde_spanned@1.1.2",
@@ -18173,6 +19064,7 @@
         "pkg:cargo/simplecss@0.2.2",
         "pkg:cargo/siphasher@1.0.4",
         "pkg:cargo/skrifa@0.40.0",
+        "pkg:cargo/skrifa@0.42.1",
         "pkg:cargo/skrifa@0.44.0",
         "pkg:cargo/slab@0.4.12",
         "pkg:cargo/slotmap@1.1.1",
@@ -18186,6 +19078,7 @@
         "pkg:cargo/spin@0.10.1",
         "pkg:cargo/spin@0.9.9",
         "pkg:cargo/spirv@0.4.0+sdk-1.4.341.0",
+        "pkg:cargo/sqlite-wasm-rs@0.6.2",
         "pkg:cargo/sse-stream@0.2.6",
         "pkg:cargo/stable_deref_trait@1.2.1",
         "pkg:cargo/static_assertions@1.1.0",
@@ -18194,6 +19087,7 @@
         "pkg:cargo/strsim@0.11.1",
         "pkg:cargo/strum@0.28.0",
         "pkg:cargo/strum_macros@0.28.0",
+        "pkg:cargo/subsetter@0.2.6",
         "pkg:cargo/subtle@2.6.1",
         "pkg:cargo/svg_fmt@0.4.5",
         "pkg:cargo/svgtypes@0.16.1",
@@ -18221,8 +19115,10 @@
         "pkg:cargo/time@0.3.55",
         "pkg:cargo/time-core@0.1.9",
         "pkg:cargo/time-macros@0.2.32",
+        "pkg:cargo/tiny-keccak@2.0.2",
         "pkg:cargo/tiny-skia@0.11.4",
         "pkg:cargo/tiny-skia-path@0.11.4",
+        "pkg:cargo/tiny-skia-path@0.12.0",
         "pkg:cargo/tiny-xlib@0.2.5",
         "pkg:cargo/tinystr@0.8.4",
         "pkg:cargo/tinyvec@1.13.3",
@@ -18246,7 +19142,9 @@
         "pkg:cargo/tracing-attributes@0.1.31",
         "pkg:cargo/tracing-core@0.1.36",
         "pkg:cargo/transpose@0.2.3",
+        "pkg:cargo/trash@5.2.9",
         "pkg:cargo/tray-icon@0.26.1",
+        "pkg:cargo/tree_magic_mini@3.2.2",
         "pkg:cargo/ttf-parser@0.25.1",
         "pkg:cargo/typenum@1.20.1",
         "pkg:cargo/uds_windows@1.2.1",
@@ -18263,7 +19161,8 @@
         "pkg:cargo/unicode-width@0.2.2",
         "pkg:cargo/ureq@3.5.0",
         "pkg:cargo/ureq-proto@0.6.5",
-        "pkg:cargo/url@2.5.8",
+        "pkg:cargo/url@2.5.9",
+        "pkg:cargo/urlencoding@2.1.3",
         "pkg:cargo/usvg@0.46.0",
         "pkg:cargo/utf8-zero@0.8.1",
         "pkg:cargo/utf8_iter@1.0.4",
@@ -18375,6 +19274,8 @@
         "pkg:cargo/winreg@0.56.0",
         "pkg:cargo/wio@0.2.2",
         "pkg:cargo/wit-bindgen@0.57.1",
+        "pkg:cargo/wl-clipboard-rs@0.9.5",
+        "pkg:cargo/write-fonts@0.48.1",
         "pkg:cargo/writeable@0.6.4",
         "pkg:cargo/x11@2.21.0",
         "pkg:cargo/x11-dl@2.21.0",
@@ -18383,22 +19284,30 @@
         "pkg:cargo/xcap@0.9.8",
         "pkg:cargo/xcb@1.7.1",
         "pkg:cargo/xcursor@0.3.11",
+        "pkg:cargo/xim-ctext@0.3.0",
+        "pkg:cargo/xim-parser@0.2.2",
+        "pkg:cargo/xkbcommon@0.8.0",
         "pkg:cargo/xkbcommon-dl@0.4.2",
         "pkg:cargo/xkeysym@0.2.1",
         "pkg:cargo/xml-rs@0.8.29",
         "pkg:cargo/xmlwriter@0.1.0",
+        "pkg:cargo/xmp-writer@0.3.3",
         "pkg:cargo/y4m@0.8.0",
         "pkg:cargo/yazi@0.2.1",
         "pkg:cargo/yeslogic-fontconfig-sys@6.0.1",
         "pkg:cargo/yoke@0.8.3",
         "pkg:cargo/yoke-derive@0.8.4",
         "pkg:cargo/zbus@5.19.0",
+        "pkg:cargo/zbus-lockstep@0.5.2",
+        "pkg:cargo/zbus-lockstep-macros@0.5.2",
         "pkg:cargo/zbus-secret-service-keyring-store@1.0.1",
         "pkg:cargo/zbus_macros@5.19.0",
         "pkg:cargo/zbus_names@4.3.5",
+        "pkg:cargo/zbus_xml@5.2.1",
         "pkg:cargo/zcheapstr@1.1.0",
         "pkg:cargo/zed-font-kit@0.14.1-zed",
         "pkg:cargo/zed-scap@0.0.8-zed",
+        "pkg:cargo/zed-xim@0.4.0-zed",
         "pkg:cargo/zeno@0.3.3",
         "pkg:cargo/zerocopy@0.8.63",
         "pkg:cargo/zerocopy-derive@0.8.63",
@@ -18420,13 +19329,15 @@
       ]
     },
     {
-      "ref": "5cea9d84-aca9-4862-bd04-14f13ddfc65c",
+      "ref": "7e3d51b3-49ca-47de-b030-d582d84098b9",
       "dependsOn": [
         "pkg:cargo/ab_glyph@0.2.32",
         "pkg:cargo/ab_glyph_rasterizer@0.1.10",
         "pkg:cargo/accesskit@0.24.1",
+        "pkg:cargo/accesskit_atspi_common@0.19.1",
         "pkg:cargo/accesskit_consumer@0.38.0",
         "pkg:cargo/accesskit_macos@0.26.3",
+        "pkg:cargo/accesskit_unix@0.22.1",
         "pkg:cargo/accesskit_windows@0.34.0",
         "pkg:cargo/addr2line@0.25.1",
         "pkg:cargo/adler2@2.0.1",
@@ -18469,7 +19380,11 @@
         "pkg:cargo/async-task@4.7.1",
         "pkg:cargo/async-trait@0.1.92",
         "pkg:cargo/atomic-waker@1.1.2",
+        "pkg:cargo/atspi@0.29.0",
+        "pkg:cargo/atspi-common@0.13.0",
+        "pkg:cargo/atspi-proxies@0.13.0",
         "pkg:cargo/autocfg@1.5.1",
+        "pkg:cargo/autotools@0.2.7",
         "pkg:cargo/av-scenechange@0.14.1",
         "pkg:cargo/av1-grain@0.2.5",
         "pkg:cargo/avif-serialize@0.8.9",
@@ -18533,6 +19448,8 @@
         "pkg:cargo/concurrent-queue@2.5.0",
         "pkg:cargo/console_error_panic_hook@0.1.7",
         "pkg:cargo/const-oid@0.10.2",
+        "pkg:cargo/const-random@0.1.18",
+        "pkg:cargo/const-random-macro@0.1.16",
         "pkg:cargo/constant_time_eq@0.6.1",
         "pkg:cargo/convert_case@0.10.0",
         "pkg:cargo/cookie-factory@0.3.3",
@@ -18545,6 +19462,7 @@
         "pkg:cargo/core-graphics-types@0.1.3",
         "pkg:cargo/core-graphics-types@0.2.0",
         "pkg:cargo/core-text@21.0.0",
+        "pkg:cargo/core_detect@1.0.0",
         "pkg:cargo/core_maths@0.1.1",
         "pkg:cargo/coreaudio-rs@0.14.2",
         "pkg:cargo/cosmic-text@0.15.0",
@@ -18596,6 +19514,7 @@
         "pkg:cargo/dyn-clone@1.0.20",
         "pkg:cargo/either@1.19.0",
         "pkg:cargo/embed-resource@3.0.12",
+        "pkg:cargo/encoding_rs@0.8.44",
         "pkg:cargo/endi@1.1.1",
         "pkg:cargo/enumflags2@0.7.12",
         "pkg:cargo/enumflags2_derive@0.7.12",
@@ -18613,6 +19532,7 @@
         "pkg:cargo/fastrand@2.5.0",
         "pkg:cargo/fax@0.2.7",
         "pkg:cargo/fdeflate@0.3.7",
+        "pkg:cargo/filedescriptor@0.8.3",
         "pkg:cargo/filetime@0.2.29",
         "pkg:cargo/find-msvc-tools@0.1.14",
         "pkg:cargo/flate2@1.1.10",
@@ -18632,6 +19552,7 @@
         "pkg:cargo/foreign-types-shared@0.3.1",
         "pkg:cargo/form_urlencoded@1.2.2",
         "pkg:cargo/freetype-sys@0.20.1",
+        "pkg:cargo/fs_extra@1.3.0",
         "pkg:cargo/futures@0.3.34",
         "pkg:cargo/futures-channel@0.3.34",
         "pkg:cargo/futures-core@0.3.34",
@@ -18688,6 +19609,7 @@
         "pkg:cargo/harfrust@0.3.2",
         "pkg:cargo/harfrust@0.5.2",
         "pkg:cargo/hash32@0.3.1",
+        "pkg:cargo/hashbrown@0.14.5",
         "pkg:cargo/hashbrown@0.15.5",
         "pkg:cargo/hashbrown@0.16.1",
         "pkg:cargo/hashbrown@0.17.1",
@@ -18736,6 +19658,8 @@
         "pkg:cargo/inout@0.2.5",
         "pkg:cargo/interpolate_name@0.2.4",
         "pkg:cargo/inventory@0.3.25",
+        "pkg:cargo/is-docker@0.2.0",
+        "pkg:cargo/is-wsl@0.4.0",
         "pkg:cargo/itertools@0.13.0",
         "pkg:cargo/itertools@0.14.0",
         "pkg:cargo/itoa@1.0.18",
@@ -18748,6 +19672,7 @@
         "pkg:cargo/js-sys@0.3.106",
         "pkg:cargo/khronos-egl@6.0.0",
         "pkg:cargo/khronos_api@3.1.0",
+        "pkg:cargo/krilla@0.8.2",
         "pkg:cargo/kurbo@0.10.4",
         "pkg:cargo/kurbo@0.13.1",
         "pkg:cargo/lazy_static@1.5.1",
@@ -18794,7 +19719,9 @@
         "pkg:cargo/minimal-lexical@0.2.1",
         "pkg:cargo/miniz_oxide@0.8.9",
         "pkg:cargo/miniz_oxide@0.9.1",
+        "pkg:cargo/mio@1.2.4",
         "pkg:cargo/moxcms@0.8.1",
+        "pkg:cargo/multiversion_no_op@1.0.0",
         "pkg:cargo/mundy@0.2.3",
         "pkg:cargo/naga@27.0.3",
         "pkg:cargo/naga@29.0.4",
@@ -18871,6 +19798,7 @@
         "pkg:cargo/object@0.37.3",
         "pkg:cargo/once_cell@1.21.4",
         "pkg:cargo/oo7@0.6.0",
+        "pkg:cargo/open@5.4.5",
         "pkg:cargo/option-ext@0.2.0",
         "pkg:cargo/orbclient@0.3.55",
         "pkg:cargo/ordered-float@5.5.0",
@@ -18885,7 +19813,12 @@
         "pkg:cargo/pathfinder_simd@0.5.6",
         "pkg:cargo/pbkdf2@0.12.2",
         "pkg:cargo/pbkdf2@0.13.0",
+        "pkg:cargo/pdf-writer@0.15.0",
         "pkg:cargo/percent-encoding@2.3.2",
+        "pkg:cargo/phf@0.13.1",
+        "pkg:cargo/phf_generator@0.13.1",
+        "pkg:cargo/phf_macros@0.13.1",
+        "pkg:cargo/phf_shared@0.13.1",
         "pkg:cargo/pico-args@0.5.0",
         "pkg:cargo/pin-project@1.1.13",
         "pkg:cargo/pin-project-internal@1.1.13",
@@ -18908,6 +19841,7 @@
         "pkg:cargo/ppmd-rust@1.5.2",
         "pkg:cargo/ppv-lite86@0.2.21",
         "pkg:cargo/presser@0.3.1",
+        "pkg:cargo/prettyplease@0.2.37",
         "pkg:cargo/proc-macro-crate@3.5.0",
         "pkg:cargo/proc-macro2@1.0.107",
         "pkg:cargo/profiling@1.0.18",
@@ -18940,6 +19874,7 @@
         "pkg:cargo/rayon-core@1.13.0",
         "pkg:cargo/read-fonts@0.35.0",
         "pkg:cargo/read-fonts@0.37.0",
+        "pkg:cargo/read-fonts@0.39.2",
         "pkg:cargo/read-fonts@0.41.0",
         "pkg:cargo/reborrow@0.5.5",
         "pkg:cargo/redox_syscall@0.4.1",
@@ -18986,7 +19921,7 @@
         "pkg:cargo/serde_core@1.0.229",
         "pkg:cargo/serde_derive@1.0.229",
         "pkg:cargo/serde_derive_internals@0.30.0",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/serde_repr@0.1.21",
         "pkg:cargo/serde_spanned@0.6.9",
         "pkg:cargo/serde_spanned@1.1.2",
@@ -19008,6 +19943,7 @@
         "pkg:cargo/siphasher@1.0.4",
         "pkg:cargo/skrifa@0.37.0",
         "pkg:cargo/skrifa@0.40.0",
+        "pkg:cargo/skrifa@0.42.1",
         "pkg:cargo/skrifa@0.44.0",
         "pkg:cargo/slab@0.4.12",
         "pkg:cargo/slotmap@1.1.1",
@@ -19018,11 +19954,15 @@
         "pkg:cargo/smol@2.0.2",
         "pkg:cargo/smol_str@0.2.2",
         "pkg:cargo/smol_str@0.3.6",
+        "pkg:cargo/socket2@0.6.5",
         "pkg:cargo/softbuffer@0.4.8",
+        "pkg:cargo/spike-aec@0.0.1",
         "pkg:cargo/spike-cursor@0.0.1",
         "pkg:cargo/spike-diarize@0.0.1",
         "pkg:cargo/spike-encode@0.0.1",
         "pkg:cargo/spike-overlay@0.0.1",
+        "pkg:cargo/spike-pdf@0.0.1",
+        "pkg:cargo/spike-portal-capture@0.0.1",
         "pkg:cargo/spike-record@0.0.1",
         "pkg:cargo/spike-shot@0.0.1",
         "pkg:cargo/spike-ui-gpui@0.0.1",
@@ -19036,6 +19976,7 @@
         "pkg:cargo/strict-num@0.1.1",
         "pkg:cargo/strum@0.28.0",
         "pkg:cargo/strum_macros@0.28.0",
+        "pkg:cargo/subsetter@0.2.6",
         "pkg:cargo/subtle@2.6.1",
         "pkg:cargo/svg_fmt@0.4.5",
         "pkg:cargo/svgtypes@0.16.1",
@@ -19060,12 +20001,15 @@
         "pkg:cargo/tiff@0.11.3",
         "pkg:cargo/time@0.3.55",
         "pkg:cargo/time-core@0.1.9",
+        "pkg:cargo/tiny-keccak@2.0.2",
         "pkg:cargo/tiny-skia@0.11.4",
         "pkg:cargo/tiny-skia-path@0.11.4",
+        "pkg:cargo/tiny-skia-path@0.12.0",
         "pkg:cargo/tiny-xlib@0.2.5",
         "pkg:cargo/tinystr@0.8.4",
         "pkg:cargo/tinyvec@1.13.3",
         "pkg:cargo/tokio@1.53.3",
+        "pkg:cargo/tokio-macros@2.7.2",
         "pkg:cargo/toml@0.8.23",
         "pkg:cargo/toml@1.1.8+spec-1.1.0",
         "pkg:cargo/toml_datetime@0.6.11",
@@ -19130,6 +20074,9 @@
         "pkg:cargo/web-time@1.1.0",
         "pkg:cargo/webpki-roots@0.26.11",
         "pkg:cargo/webpki-roots@1.0.11",
+        "pkg:cargo/webrtc-audio-processing@2.1.0",
+        "pkg:cargo/webrtc-audio-processing-config@2.1.0",
+        "pkg:cargo/webrtc-audio-processing-sys@2.1.0",
         "pkg:cargo/weezl@0.1.12",
         "pkg:cargo/wgpu@27.0.1",
         "pkg:cargo/wgpu@29.0.4",
@@ -19216,6 +20163,7 @@
         "pkg:cargo/winreg@0.56.0",
         "pkg:cargo/wio@0.2.2",
         "pkg:cargo/wit-bindgen@0.57.1",
+        "pkg:cargo/write-fonts@0.48.1",
         "pkg:cargo/writeable@0.6.4",
         "pkg:cargo/x11@2.21.0",
         "pkg:cargo/x11-dl@2.21.0",
@@ -19225,21 +20173,29 @@
         "pkg:cargo/xcap@0.9.8",
         "pkg:cargo/xcb@1.7.1",
         "pkg:cargo/xcursor@0.3.11",
+        "pkg:cargo/xim-ctext@0.3.0",
+        "pkg:cargo/xim-parser@0.2.2",
+        "pkg:cargo/xkbcommon@0.8.0",
         "pkg:cargo/xkbcommon-dl@0.4.2",
         "pkg:cargo/xkeysym@0.2.1",
         "pkg:cargo/xml-rs@0.8.29",
         "pkg:cargo/xmlwriter@0.1.0",
+        "pkg:cargo/xmp-writer@0.3.3",
         "pkg:cargo/y4m@0.8.0",
         "pkg:cargo/yazi@0.2.1",
         "pkg:cargo/yeslogic-fontconfig-sys@6.0.1",
         "pkg:cargo/yoke@0.8.3",
         "pkg:cargo/yoke-derive@0.8.4",
         "pkg:cargo/zbus@5.19.0",
+        "pkg:cargo/zbus-lockstep@0.5.2",
+        "pkg:cargo/zbus-lockstep-macros@0.5.2",
         "pkg:cargo/zbus_macros@5.19.0",
         "pkg:cargo/zbus_names@4.3.4",
+        "pkg:cargo/zbus_xml@5.2.1",
         "pkg:cargo/zcheapstr@1.1.0",
         "pkg:cargo/zed-font-kit@0.14.1-zed",
         "pkg:cargo/zed-scap@0.0.8-zed",
+        "pkg:cargo/zed-xim@0.4.0-zed",
         "pkg:cargo/zeno@0.3.3",
         "pkg:cargo/zerocopy@0.8.63",
         "pkg:cargo/zerocopy-derive@0.8.63",
@@ -19266,10 +20222,10 @@
       ]
     },
     {
-      "ref": "09e663e9-7345-4553-8db9-fc5c58a55ed4",
+      "ref": "2698a9b5-071e-4cd2-af73-21d30ca292bc",
       "dependsOn": [
-        "7c7b071e-723e-4b34-a350-95db0c946d7d",
-        "5cea9d84-aca9-4862-bd04-14f13ddfc65c"
+        "4531d0b7-4a3c-4486-9af4-61bce44733d5",
+        "7e3d51b3-49ca-47de-b030-d582d84098b9"
       ]
     }
   ],
