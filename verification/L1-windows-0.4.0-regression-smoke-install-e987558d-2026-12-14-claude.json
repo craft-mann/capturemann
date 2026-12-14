@@ -1,0 +1,342 @@
+{
+  "cases": [
+    {
+      "area": "pkg",
+      "duration_ms": 658,
+      "evidence": [
+        "capturemann.exe: 5498368 bytes",
+        "cm-mcp.exe: 9447424 bytes",
+        "cm-daemon.exe: 66448896 bytes",
+        "cm-desktop.exe: 111936512 bytes",
+        "cm-overlay.exe: 4128768 bytes",
+        "licence: Some(\"C:\\\\Users\\\\trung\\\\AppData\\\\Local\\\\Programs\\\\CaptureMann\\\\doc\\\\LICENSE\"), third party: Some(\"C:\\\\Users\\\\trung\\\\AppData\\\\Local\\\\Programs\\\\CaptureMann\\\\doc\\\\THIRD_PARTY_LICENSES.md\"), notice: Some(\"C:\\\\Users\\\\trung\\\\AppData\\\\Local\\\\Programs\\\\CaptureMann\\\\doc\\\\NOTICE\")"
+      ],
+      "id": "pkg.files",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "NFR-licence",
+        "PKG-contents"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "the package holds the programs, FFmpeg, the helper and the licences"
+    },
+    {
+      "area": "pkg",
+      "duration_ms": 2233,
+      "evidence": [
+        "capturemann --version: exit 0 (0x00000000) in 33 ms",
+        "cm-mcp --bogus: exit 2 (0x00000002) in 270 ms",
+        "cm-daemon --bogus: exit 2 (0x00000002) in 118 ms",
+        "cm-overlay --help: exit 0 (0x00000000) in 181 ms",
+        "ffmpeg -hide_banner -version: exit 0 (0x00000000) in 33 ms",
+        "ffprobe -hide_banner -version: exit 0 (0x00000000) in 346 ms",
+        "llama-server --version: exit 0 (0x00000000) in 542 ms"
+      ],
+      "id": "pkg.startup",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "bug: Transcribe illegal instruction (AVX-512 in the build)",
+        "bug: 0xC0000409 at start"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "every program starts without a crash (illegal instruction, fast fail)"
+    },
+    {
+      "area": "pkg",
+      "duration_ms": 1674,
+      "evidence": [
+        "version 0.4.0",
+        "daemon pid 9692 answered after 606 ms",
+        "- windows x86_64",
+        "- GPU Intel(R) UHD Graphics 620, driver 31.0.101.2137, 134 MB dedicated memory, vendor id 0x8086",
+        "- GPU Microsoft Basic Render Driver (software renderer: no hardware GPU is in use), driver 10.0.26100.10248, vendor id 0x1414",
+        "- speech model speaker-segmentation (6 MB)",
+        "- speech model speaker-embedding (29 MB)",
+        "- ffmpeg at ~\\AppData\\Local\\Programs\\CaptureMann\\ffmpeg.exe",
+        "- llama-server at ~\\AppData\\Local\\Programs\\CaptureMann\\llama-server.exe (bundled with this build, llama.cpp v0.7.0)",
+        "- text recognizer: windows_ocr (available; reads en-US (the first language of your Windows language list with OCR); OCR languages installed: en-US)",
+        "- speaker engine built in: true",
+        "- speaker models at ~\\AppData\\Local\\Programs\\CaptureMann\\Resources\\Models\\speaker (bundled with this build)",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "pkg.diagnostics",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "DIAG-1"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "diagnostics reports app, system, models and engines, FFmpeg and the helper"
+    },
+    {
+      "area": "daemon",
+      "duration_ms": 2024,
+      "evidence": [
+        "daemon pid 1448 answered after 321 ms",
+        "pid 1448, 107 actions",
+        "stop: killed (Windows has no signal for a hidden process)",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "daemon.lifecycle",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-1",
+        "R2-8"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "daemon starts on a private endpoint, answers, stops, and the endpoint is gone"
+    },
+    {
+      "area": "daemon",
+      "duration_ms": 2200,
+      "evidence": [
+        "daemon pid 11448 answered after 321 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "daemon.library_created",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "LIB-1",
+        "AI-7: the text engine starts only when asked"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "a fresh library is created and lists no captures; no helper program runs while idle"
+    },
+    {
+      "area": "settings",
+      "duration_ms": 1817,
+      "evidence": [
+        "daemon pid 5520 answered after 321 ms",
+        "daemon pid 9932 answered after 318 ms",
+        "recording.fps=47: exit 0 (0x00000000) None",
+        "47 was accepted: {\"settings\":{\"recording.fps\":47}}",
+        "log hygiene: 2 WARN line(s) in the case's logs"
+      ],
+      "id": "settings.roundtrip",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-1"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "settings set and get round trip, and survive a daemon restart"
+    },
+    {
+      "area": "targets",
+      "duration_ms": 1181,
+      "evidence": [
+        "daemon pid 6744 answered after 321 ms",
+        "display 65537 'Display 1' 1920x1080 at (0,0) scale 1.5 primary",
+        "1 windows; capabilities {\"capture_region\":true,\"capture_window\":true,\"list_windows\":true,\"pick\":false}",
+        "apps: Windows Terminal",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "targets.list",
+      "message": "",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "CAP-1",
+        "CAP-3",
+        "bug: Windows Terminal Host name",
+        "bug: window name garbled"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "targets lists displays and windows with readable names and real sizes"
+    },
+    {
+      "area": "shot",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "shot.display",
+      "message": "needs --allow screen",
+      "needs": [
+        "desktop_session",
+        "screen"
+      ],
+      "specs": [
+        "CAP-1.AC1"
+      ],
+      "status": "SKIP",
+      "tier": "smoke",
+      "title": "a display screenshot is a valid PNG of the display's physical size"
+    },
+    {
+      "area": "lib",
+      "duration_ms": 1220,
+      "evidence": [
+        "daemon pid 1272 answered after 322 ms",
+        "manifest keys ok; exported PNG 1000x260, 35254 bytes",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "lib.manifest",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "LIB-1",
+        "CAP-4: export_image",
+        "data model: bundles are the source of truth"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "the library lists a bundle; manifest.json has the schema keys; export of the image is a valid PNG"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 1286,
+      "evidence": [
+        "daemon pid 11608 answered after 321 ms",
+        "server capturemann 0.4.0, protocol \"2025-06-18\"",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.handshake",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-2",
+        "MCP protocol"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "initialize answers with the server name, the product version and tool support"
+    },
+    {
+      "area": "mcp",
+      "duration_ms": 1238,
+      "evidence": [
+        "daemon pid 6788 answered after 320 ms",
+        "95 tools",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "mcp.tools_list",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AGT-2",
+        "specs/02-agent-interface.md tool table"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "tools/list matches the tool table of the spec (no drift either way)"
+    },
+    {
+      "area": "ai",
+      "duration_ms": 2036,
+      "evidence": [
+        "llama-server --version: exit 0 (0x00000000) version: 0.7.0-dev (build 0, commit unknown) built with GNU 16.2.0 for Windows AMD64",
+        "daemon pid 12024 answered after 322 ms",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "ai.llama_version",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "AI-7",
+        "bug class: llama-server missing in the Windows package"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "the bundled llama-server runs --version and is not started by the daemon"
+    },
+    {
+      "area": "linux",
+      "duration_ms": 0,
+      "evidence": [],
+      "id": "linux.session",
+      "message": "not implemented for windows",
+      "needs": [
+        "desktop_session"
+      ],
+      "specs": [
+        "LINUX-1",
+        "platform-acceptance"
+      ],
+      "status": "SKIP",
+      "tier": "smoke",
+      "title": "the run sees a desktop session; the report names X11 or Wayland, the desktop and the portal"
+    },
+    {
+      "area": "zz",
+      "duration_ms": 715,
+      "evidence": [],
+      "id": "zz.crash_events",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "bug: recording stop crash 0xC0000409",
+        "bug: illegal instruction"
+      ],
+      "status": "PASS",
+      "tier": "smoke",
+      "title": "no crash of a CaptureMann program was logged (Windows event log, macOS DiagnosticReports) during the whole run"
+    }
+  ],
+  "run": {
+    "commit": "e987558d",
+    "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+    "finished": "2026-12-14T03:33:35Z",
+    "flags": "--tier smoke --out C:\\lab\\regress-out\\20261214T033304Z --who claude --verdict PARTIAL --commit e987558d",
+    "gpu": "Intel(R) UHD Graphics 620 (driver 31.0.101.2137)",
+    "hashes": [
+      [
+        "capturemann.exe",
+        "d0b791d8a337b2f59c9e56ca5242a1c197d5e39e75bb262234962f5e3288d193"
+      ],
+      [
+        "cm-mcp.exe",
+        "b898ba360a50166a7e0c9e022b636af0cbf4fc4d6793ff5936505ac7d0c56f98"
+      ],
+      [
+        "cm-daemon.exe",
+        "dbaee7392574e14866bd57e03394f3b0428d5a44c9c79f6569cb10b95acecc03"
+      ],
+      [
+        "cm-desktop.exe",
+        "d3d827ac2186134b7c4a7acf181cc65ddf8862ae7e72c7dd6d3da13121aa976e"
+      ],
+      [
+        "cm-overlay.exe",
+        "e13388fda7f28e5b238a106861905cb72fc088ae97735f3c0b8825bc96b88599"
+      ],
+      [
+        "ffmpeg.exe",
+        "0ea699ddc18913ce79958668ab30fdd3c0b8e5b6ac1975ef6619c64f5ebc44b0"
+      ],
+      [
+        "ffprobe.exe",
+        "ad85a0d32c0118c55952af5a61bb721201c4734af478fb868d01e3821629ff71"
+      ],
+      [
+        "llama-server.exe",
+        "9f343eaf79e7c026829b50158df58d95a47e1ba8f7574599771ef57f6cbbb129"
+      ]
+    ],
+    "os": "Microsoft Windows 11 Pro 10.0.26300 build 26300",
+    "package_dir": "C:\\Users\\trung\\AppData\\Local\\Programs\\CaptureMann",
+    "platform": "windows",
+    "started": "2026-12-14T03:33:09Z",
+    "tier": "smoke",
+    "verdict": "PARTIAL",
+    "version": "0.4.0",
+    "who": "claude"
+  },
+  "schema": 1,
+  "summary": {
+    "fail": 0,
+    "pass": 12,
+    "skip": 2,
+    "total": 14
+  }
+}

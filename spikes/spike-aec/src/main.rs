@@ -4,19 +4,19 @@
 use webrtc_audio_processing::Processor;
 use webrtc_audio_processing_config::{Config, EchoCanceller};
 
-fn read(p: &str) -> Vec<f32> {
+fn read(p: &str) -> (u32, Vec<f32>) {
     let mut r = hound::WavReader::open(p).expect("open wav");
     let s = r.spec();
-    assert!(s.channels == 1 && s.sample_rate == 16_000 && s.bits_per_sample == 16, "{s:?}");
-    r.samples::<i16>().map(|x| x.unwrap() as f32 / 32768.0).collect()
+    assert!(s.channels == 1 && matches!(s.sample_rate, 16_000 | 48_000) && s.bits_per_sample == 16, "{s:?}");
+    (s.sample_rate, r.samples::<i16>().map(|x| x.unwrap() as f32 / 32768.0).collect())
 }
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let (far, mic) = (read(&a[1]), read(&a[2]));
+    let ((rate, far), (_, mic)) = (read(&a[1]), read(&a[2]));
     let tune = std::env::var("AEC_TUNE").ok();
     let ap = match tune.as_deref() {
-        None => Processor::new(16_000).expect("processor"),
+        None => Processor::new(rate).expect("processor"),
         Some(t) => {
             let mut c = webrtc_audio_processing::experimental::EchoCanceller3Config::default();
             // t = "enr,snr,hold": dominant near-end detection thresholds (defaults 0.25, 30, 25).
@@ -27,7 +27,7 @@ fn main() {
             c.suppressor.dominant_nearend_detection.trigger_threshold = 1;
             c.suppressor.nearend_tuning.max_dec_factor_lf = v.get(3).copied().unwrap_or(0.25);
             assert!(c.validate(), "config changed by validate");
-            Processor::with_aec3_config(16_000, c).expect("processor")
+            Processor::with_aec3_config(rate, c).expect("processor")
         }
     };
     let echo_canceller = match std::env::var("AEC_MODE").as_deref() {
@@ -46,7 +46,7 @@ fn main() {
         ap.process_capture_frame(&mut cap).expect("capture");
         out.extend_from_slice(&cap[0]);
     }
-    let spec = hound::WavSpec { channels: 1, sample_rate: 16_000, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+    let spec = hound::WavSpec { channels: 1, sample_rate: rate, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
     let mut w = hound::WavWriter::create(&a[3], spec).expect("create");
     for s in &out {
         w.write_sample((s.clamp(-1.0, 1.0) * 32767.0) as i16).unwrap();
