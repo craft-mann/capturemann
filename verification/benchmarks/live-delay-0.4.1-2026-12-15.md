@@ -45,7 +45,7 @@ One run of each (the control is the installed 0.4.0 `cm-daemon`; same machine, s
 | speech (6 short sentences) | 6.2 / 8.7 / 12.6 s | **3.1 / 3.6 / 4.2 s** | 0 and 0 |
 | daniel (longer phrases) | 6.9 / 7.7 / 9.5 s (4 of 6 lines shown) | **3.6 / 4.8 / 6.2 s** (6 of 6) | 0 and 0 |
 
-The first lines of the daniel control were shown 3 to 9 s later than the others and two lines were still missing when the polling ended; the fitted build showed all six.
+In the daniel control run only 4 of the 6 lines had shown when the 48 s polling ended (the reading was behind the speech); the fitted build showed all six.
 
 ## Verdict
 
