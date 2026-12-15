@@ -1867,6 +1867,29 @@ mod recording {
         }
     }
 
+    /// As [`rec_rig`], with the user's setting `agents.tool_policy: start_recording = allow`.
+    pub fn allowed_rig(sources: FakeSources) -> Rig {
+        let dir = tempfile::tempdir().unwrap();
+        let endpoint = Endpoint::scratch(dir.path(), "d");
+        let lib = Library::open_or_create(&dir.path().join("lib")).unwrap();
+        let mut defaults = serde_json::Map::new();
+        defaults.insert(
+            "agents.tool_policy".into(),
+            json!({ "start_recording": "allow" }),
+        );
+        let daemon = Daemon::builder(Capturer::new(desktop()).with_own_pid(None), lib)
+            .recording_sources(sources)
+            .recording_options(options())
+            .settings(cm_daemon::MemorySettings::with_defaults(defaults))
+            .build();
+        serve(&daemon, &endpoint);
+        Rig {
+            dir,
+            endpoint,
+            daemon,
+        }
+    }
+
     pub fn timeout_rig(sources: FakeSources) -> Rig {
         let dir = tempfile::tempdir().unwrap();
         let endpoint = Endpoint::scratch(dir.path(), "d");
@@ -2304,6 +2327,17 @@ async fn record_start_rejects_bad_flags_locally() {
     assert!(o.err.contains("camera.position"), "{}", o.err);
     let o = cli(&r.rig, &["record", "start", "--window", "no such window"]).await;
     assert_eq!(o.code, 2, "{}", o.err);
+}
+
+/// 0.4.1 F3: with `start_recording` set to Allow nobody is asked, so the CLI does not say it waits
+/// for a confirmation; the recording starts.
+#[tokio::test]
+async fn record_start_says_nothing_about_a_confirmation_when_it_is_allowed() {
+    let rig = recording::allowed_rig(cm_daemon::testing::FakeSources::new());
+    let o = cli(&rig, &["record", "start", "--countdown", "0", "--mic"]).await;
+    assert_eq!(o.code, 0, "{}", o.err);
+    assert!(!o.err.contains("Waiting for confirmation"), "{}", o.err);
+    assert!(o.out.contains("Recording started: rec_"), "{}", o.out);
 }
 
 /// AGT-2: declined -> exit 3 `user_declined`; unanswered -> exit 3 `confirmation_timeout`.

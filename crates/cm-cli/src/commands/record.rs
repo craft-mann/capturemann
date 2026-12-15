@@ -262,6 +262,18 @@ async fn record_start_audio(
     send_start(cx, c, p).await
 }
 
+/// Whether `agents.tool_policy` lets `start_recording` run without a dialog. Any doubt (the
+/// setting cannot be read) counts as "a dialog is shown".
+async fn start_needs_no_confirmation(c: &mut crate::client::Client) -> bool {
+    match c
+        .call("get_settings", json!({ "keys": ["agents.tool_policy"] }))
+        .await
+    {
+        Ok(r) => r["settings"]["agents.tool_policy"]["start_recording"] == "allow",
+        Err(_) => false,
+    }
+}
+
 async fn send_start(
     cx: &mut Ctx<'_>,
     c: &mut crate::client::Client,
@@ -269,12 +281,15 @@ async fn send_start(
 ) -> Result<(), CliError> {
     let params = cx.mutating(Value::Object(p), "");
     // The call blocks while the user answers the dialog (up to 5 minutes) and during the
-    // countdown: say so, on stderr so `--json` output stays clean.
-    let _ = writeln!(
-        cx.env.err,
-        "Waiting for confirmation in the CaptureMann window (up to 5 minutes)..."
-    );
-    let _ = cx.env.err.flush();
+    // countdown: say so, on stderr so `--json` output stays clean. Not when the user has set
+    // `start_recording` to Allow in Settings (nobody is asked then).
+    if !start_needs_no_confirmation(c).await {
+        let _ = writeln!(
+            cx.env.err,
+            "Waiting for confirmation in the CaptureMann window (up to 5 minutes)..."
+        );
+        let _ = cx.env.err.flush();
+    }
     let r = c.call("start_recording", params).await?;
     cx.emit(&r, |r| {
         let mut s = format!(
