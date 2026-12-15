@@ -12,8 +12,9 @@
 //! clock (the same `mach_absolute_time` base as the session clock).
 
 use std::ptr::NonNull;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use block2::RcBlock;
@@ -239,6 +240,54 @@ pub struct SckAudioSource {
     stream: Option<Retained<SCStream>>,
     output: Option<Retained<AudioOutput>>,
     queue: DispatchRetained<DispatchQueue>,
+    /// One chosen app: its bundle id and the process ids the filter holds now. ScreenCaptureKit
+    /// filters name processes, so an app that quits and starts again is a new process the filter
+    /// does not know (0.4.1 F2); a watcher looks the app up again and updates the filter.
+    follow: Option<(String, Vec<i32>)>,
+    watcher: Option<(Arc<AtomicBool>, std::thread::JoinHandle<()>)>,
+}
+
+/// How often the chosen app is looked up again while recording.
+const FOLLOW_INTERVAL: Duration = Duration::from_secs(2);
+
+/// The running processes of the app `id` in `content`, sorted (empty when it is not running).
+fn app_pids(content: &SCShareableContent, id: &str) -> Vec<i32> {
+    // SAFETY: plain property reads on retained objects.
+    let mut pids: Vec<i32> = unsafe {
+        content
+            .applications()
+            .iter()
+            .filter(|a| a.bundleIdentifier().to_string() == id)
+            .map(|a| a.processID())
+            .collect()
+    };
+    pids.sort_unstable();
+    pids
+}
+
+/// The filter that carries only the app `id`'s sound, on `display`.
+fn app_filter(
+    content: &SCShareableContent,
+    display: &SCDisplay,
+    id: &str,
+) -> Option<(Retained<SCContentFilter>, String)> {
+    // SAFETY: filter construction with valid retained inputs.
+    unsafe {
+        let chosen: Vec<Retained<SCRunningApplication>> = content
+            .applications()
+            .iter()
+            .filter(|a| a.bundleIdentifier().to_string() == id)
+            .collect();
+        let first = chosen.first()?;
+        let name = format!("System audio ({})", first.applicationName());
+        let filter = SCContentFilter::initWithDisplay_includingApplications_exceptingWindows(
+            SCContentFilter::alloc(),
+            display,
+            &NSArray::from_retained_slice(&chosen),
+            &NSArray::new(),
+        );
+        Some((filter, name))
+    }
 }
 
 fn get_content() -> Result<Retained<SCShareableContent>, CmError> {
@@ -342,26 +391,18 @@ impl SckAudioSource {
             ))
         })?;
         let mut device_name = "System audio".to_string();
+        let mut follow = None;
         // SAFETY: filter construction with valid retained inputs.
         let filter = unsafe {
             if let Some(id) = scope.app() {
-                let chosen: Vec<Retained<SCRunningApplication>> = content
-                    .applications()
-                    .iter()
-                    .filter(|a| a.bundleIdentifier().to_string() == id)
-                    .collect();
-                let Some(first) = chosen.first() else {
+                let Some((filter, name)) = app_filter(&content, &display, id) else {
                     return Err(CmError::not_found(
                         crate::app_audio::app_not_running_message(id),
                     ));
                 };
-                device_name = format!("System audio ({})", first.applicationName());
-                SCContentFilter::initWithDisplay_includingApplications_exceptingWindows(
-                    SCContentFilter::alloc(),
-                    &display,
-                    &NSArray::from_retained_slice(&chosen),
-                    &NSArray::new(),
-                )
+                device_name = name;
+                follow = Some((id.to_string(), app_pids(&content, id)));
+                filter
             } else {
                 let excluded: Vec<Retained<SCRunningApplication>> = content
                     .applications()
@@ -393,7 +434,52 @@ impl SckAudioSource {
             stream: None,
             output: None,
             queue: DispatchQueue::new("dev.capturemann.audio.sck", None),
+            follow,
+            watcher: None,
         })
+    }
+}
+
+/// Looks the chosen app up every [`FOLLOW_INTERVAL`] and points the running stream at its
+/// processes when they changed (the app quit and started again): until `stop` is set.
+fn follow_app(stream: &SCStream, id: &str, mut pids: Vec<i32>, stop: &AtomicBool) {
+    let tick = Duration::from_millis(100);
+    'outer: loop {
+        let mut waited = Duration::ZERO;
+        while waited < FOLLOW_INTERVAL {
+            if stop.load(Ordering::Relaxed) {
+                return;
+            }
+            std::thread::sleep(tick);
+            waited += tick;
+        }
+        let Ok(content) = get_content() else {
+            continue;
+        };
+        let now = app_pids(&content, id);
+        // Not running now: keep the filter, the app may come back.
+        if now.is_empty() || now == pids {
+            continue;
+        }
+        let Some(display) = main_display(&content) else {
+            continue 'outer;
+        };
+        let Some((filter, _)) = app_filter(&content, &display, id) else {
+            continue;
+        };
+        let (tx, rx) = mpsc::channel::<Option<String>>();
+        let block = RcBlock::new(move |e: *mut NSError| {
+            // SAFETY: null or a valid NSError for the duration of the handler.
+            let msg = unsafe { e.as_ref() }.map(|e| e.localizedDescription().to_string());
+            let _ = tx.send(msg);
+        });
+        // SAFETY: the block is retained until the framework calls it; the filter is valid.
+        unsafe { stream.updateContentFilter_completionHandler(&filter, Some(&block)) };
+        // A failed update is tried again at the next look.
+        if let Ok(None) = rx.recv_timeout(CALL_TIMEOUT) {
+            log::info!("system audio: followed {id} to a new process ({pids:?} -> {now:?})");
+            pids = now;
+        }
     }
 }
 
@@ -490,12 +576,31 @@ impl AudioSource for SckAudioSource {
                 ))
             }
         }
+        if let Some((id, pids)) = self.follow.clone() {
+            let stop = Arc::new(AtomicBool::new(false));
+            let flag = stop.clone();
+            let handle = SendBox(stream.clone());
+            let join = std::thread::Builder::new()
+                .name("cm-sck-follow".into())
+                .spawn(move || {
+                    let handle = handle;
+                    follow_app(&handle.0, &id, pids, &flag);
+                })
+                .ok();
+            if let Some(j) = join {
+                self.watcher = Some((stop, j));
+            }
+        }
         self.output = Some(output);
         self.stream = Some(stream);
         Ok(())
     }
 
     fn stop(&mut self) {
+        if let Some((flag, join)) = self.watcher.take() {
+            flag.store(true, Ordering::Relaxed);
+            let _ = join.join();
+        }
         if let Some(stream) = self.stream.take() {
             let (tx, rx) = mpsc::channel::<()>();
             let block = RcBlock::new(move |_e: *mut NSError| {

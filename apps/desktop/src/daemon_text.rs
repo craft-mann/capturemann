@@ -1330,6 +1330,10 @@ fn warning_translated(p: &MessageParts) -> Option<String> {
         "warn_mic_silent" => tr!(
             "The microphone has delivered only silence (muted, or its access was revoked); the recording continues"
         ),
+        // TRANSLATORS: FACT: owner review required (one chosen app has played nothing yet)
+        "warn_app_silent" => tr!(
+            "The chosen app has played no sound yet (nothing is playing in it, or it is muted); the recording continues"
+        ),
         "warn_audio_write_failed" => tr!(
             "The audio file could not be written ({detail}); the track ends here and the recording continues",
             detail = g("detail")

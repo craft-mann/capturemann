@@ -93,6 +93,12 @@ impl SystemAudioRecorder {
                     force_channels: Some(2),
                     resync_ms: cfg.resync_ms,
                     stamp_offset_ms: cfg.stamp_offset_ms,
+                    // One chosen app that plays nothing is worth a notice; all sounds is not.
+                    silence_watch: if cfg.scope.app().is_some() {
+                        crate::pipeline::SilenceWatch::AppFromStart
+                    } else {
+                        crate::pipeline::SilenceWatch::Off
+                    },
                 },
                 factory,
             ),

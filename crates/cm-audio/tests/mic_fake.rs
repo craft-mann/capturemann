@@ -854,3 +854,62 @@ fn r3_21_a_mic_stuck_on_digital_silence_is_reported_once() {
         "silent system audio is normal"
     );
 }
+
+/// 0.4.1 F2: one chosen app that has played nothing for 4 s from the start raises one
+/// `DigitalSilence`; the notice goes when the app plays; a later pause of the app is normal.
+#[test]
+fn f2_a_chosen_app_that_plays_nothing_is_reported_once() {
+    let rig = Rig::new();
+    let mut cfg = rig.cfg(0);
+    cfg.signal = FakeSignal::Silence;
+    let (src, h) = FakeAudioSource::new(cfg);
+    let scope = cm_audio::SystemAudioScope::App {
+        id: "com.example.player".into(),
+    };
+    let mut rec = SystemAudioRecorder::with_factory(
+        SystemAudioConfig {
+            scope,
+            ..SystemAudioConfig::default()
+        },
+        factory_of(src),
+    );
+    rec.start(rig.ctx()).unwrap();
+    h.advance(2.0);
+    rec.sync().unwrap();
+    assert!(rec.drain_events().is_empty(), "not yet");
+    h.advance(3.0);
+    rec.sync().unwrap();
+    let ev = rec.drain_events();
+    assert_eq!(
+        ev.iter()
+            .filter(|e| matches!(e, AudioEvent::DigitalSilence { .. }))
+            .count(),
+        1,
+        "{ev:?}"
+    );
+    h.advance(20.0);
+    rec.sync().unwrap();
+    assert!(rec.drain_events().is_empty(), "once per episode");
+    h.set_signal(FakeSignal::Sine {
+        freq_hz: 440.0,
+        amp: 0.3,
+    });
+    h.advance(1.0);
+    rec.sync().unwrap();
+    let ev = rec.drain_events();
+    assert_eq!(
+        ev.iter()
+            .filter(|e| matches!(e, AudioEvent::SignalReturned { .. }))
+            .count(),
+        1,
+        "{ev:?}"
+    );
+    // The app played, so a long pause of it is normal (a paused video, a quiet call).
+    h.set_signal(FakeSignal::Silence);
+    h.advance(40.0);
+    rec.sync().unwrap();
+    assert!(
+        rec.drain_events().is_empty(),
+        "a pause after sound is not reported"
+    );
+}

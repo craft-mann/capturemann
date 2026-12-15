@@ -6254,6 +6254,10 @@ msgstr ""
 msgid "The check could not run. Try again."
 msgstr ""
 
+#. FACT: owner review required (one chosen app has played nothing yet)
+msgid "The chosen app has played no sound yet (nothing is playing in it, or it is muted); the recording continues"
+msgstr ""
+
 msgid "The client ID has no spaces in it; copy it again."
 msgstr ""
 

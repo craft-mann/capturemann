@@ -343,7 +343,12 @@ impl<S: ScreenSource, E: VideoEncoder<Frame = S::Frame>> SessionTrack for Screen
 
 // ---- audio ---------------------------------------------------------------------------------
 
-fn audio_note(ev: &AudioEvent) -> TrackNote {
+/// The message the app says when one chosen app's sound has been silent from the start (0.4.1 F2).
+pub const APP_SILENT_MESSAGE: &str = "The chosen app has played no sound yet (nothing is playing in it, or it is muted); the recording continues";
+
+fn audio_note(kind: TrackKind, ev: &AudioEvent) -> TrackNote {
+    // The silence watch of the system track only runs for one chosen app (F2).
+    let system = kind == TrackKind::System;
     match ev {
         AudioEvent::DeviceFallback { requested, using } => TrackNote::new(
             NoteLevel::Warning,
@@ -360,6 +365,15 @@ fn audio_note(ev: &AudioEvent) -> TrackNote {
             NoteLevel::Warning,
             "audio_device_lost",
             format!("Audio device {name} was lost; recording silence"),
+        )
+        .at(*at),
+        AudioEvent::DigitalSilence { at } if system => {
+            TrackNote::new(NoteLevel::Warning, "app_silent", APP_SILENT_MESSAGE).at(*at)
+        }
+        AudioEvent::SignalReturned { at } if system => TrackNote::new(
+            NoteLevel::Info,
+            "app_signal_returned",
+            "The chosen app plays sound",
         )
         .at(*at),
         AudioEvent::DigitalSilence { at } => TrackNote::new(
@@ -444,7 +458,7 @@ macro_rules! audio_track {
                 self.rec.stats()
             }
             fn poll(&mut self) -> Vec<TrackNote> {
-                self.rec.drain_events().iter().map(audio_note).collect()
+                self.rec.drain_events().iter().map(|e| audio_note($kind, e)).collect()
             }
             fn level(&self) -> Option<LevelHandle> {
                 Some(self.rec.level_handle())
@@ -657,6 +671,28 @@ impl SessionTrack for PlainTrack {
 #[cfg(test)]
 mod screen_note_tests {
     use super::*;
+
+    /// 0.4.1 F2: the silence of one chosen app (the system track) has its own code and message;
+    /// the microphone keeps `mic_silent`.
+    #[test]
+    fn the_silence_of_a_chosen_app_is_its_own_notice() {
+        let at = MediaTime::from_millis(4_000);
+        let ev = AudioEvent::DigitalSilence { at };
+        let app = audio_note(TrackKind::System, &ev);
+        assert_eq!(app.code, "app_silent");
+        assert_eq!(app.level, NoteLevel::Warning);
+        assert_eq!(app.message, APP_SILENT_MESSAGE);
+        assert_eq!(audio_note(TrackKind::Mic, &ev).code, "mic_silent");
+        let back = AudioEvent::SignalReturned { at };
+        assert_eq!(
+            audio_note(TrackKind::System, &back).code,
+            "app_signal_returned"
+        );
+        assert_eq!(
+            audio_note(TrackKind::Mic, &back).code,
+            "mic_signal_returned"
+        );
+    }
 
     #[test]
     fn an_overloaded_encoder_is_a_warning_with_the_numbers() {

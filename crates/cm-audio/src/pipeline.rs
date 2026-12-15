@@ -50,6 +50,19 @@ pub const DIGITAL_SILENCE_FROM_START_MS: f64 = 4_000.0;
 const NS: f64 = 1e9;
 
 /// Static configuration of a pipeline.
+/// Which exact-silence watch a track gets (R3-21, and F2 of 0.4.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SilenceWatch {
+    /// No watch: all sounds of the computer are silent when nothing plays.
+    #[default]
+    Off,
+    /// The microphone: 4 s from the start, 15 s after it had sound.
+    Mic,
+    /// One chosen app's sound: only when nothing at all has been heard for 4 s from the start
+    /// (a paused video or a muted tab). Once the app has played, a pause is normal.
+    AppFromStart,
+}
+
 #[derive(Debug, Clone)]
 pub struct PipelineConfig {
     pub dir: PathBuf,
@@ -63,6 +76,7 @@ pub struct PipelineConfig {
     /// Added to every capture stamp (calibration of a device whose stamps are systematically early
     /// or late; positive moves audio later on the session timeline). Default 0.
     pub stamp_offset_ms: f64,
+    pub silence_watch: SilenceWatch,
 }
 
 #[derive(Debug, Clone)]
@@ -556,9 +570,10 @@ impl Pipeline {
         self.counters.written.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// Tracks how long the microphone has delivered exact zeros (R3-21).
+    /// Tracks how long the microphone (or one chosen app) has delivered exact zeros (R3-21).
     fn watch_digital_silence(&mut self, data: &[f32], frames: usize) {
-        if self.cfg.kind != TrackKind::Mic {
+        let watch = self.cfg.silence_watch;
+        if watch == SilenceWatch::Off {
             return;
         }
         if data.iter().any(|v| *v != 0.0) {
@@ -568,6 +583,9 @@ impl Pipeline {
             }
             self.silence_alerted = false;
             self.heard_signal = true;
+            return;
+        }
+        if watch == SilenceWatch::AppFromStart && self.heard_signal {
             return;
         }
         self.zero_run_frames += frames as u64;

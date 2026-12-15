@@ -6533,6 +6533,10 @@ msgstr "Camera đã bị ngắt kết nối; bản ghi camera có một khoảng
 msgid "The microphone has delivered only silence (muted, or its access was revoked); the recording continues"
 msgstr "Micrô chỉ thu được khoảng lặng (đã tắt tiếng hoặc bị thu hồi quyền truy cập); bản ghi vẫn tiếp tục"
 
+# FACT: owner review required
+msgid "The chosen app has played no sound yet (nothing is playing in it, or it is muted); the recording continues"
+msgstr "Ứng dụng đã chọn chưa phát âm thanh nào (không có gì đang phát hoặc đã tắt tiếng); bản ghi vẫn tiếp tục"
+
 msgid "The recording engine failed; saving what was recorded"
 msgstr "Bộ máy quay đã gặp lỗi; đang lưu phần đã ghi"
 

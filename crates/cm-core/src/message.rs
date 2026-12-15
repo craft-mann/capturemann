@@ -480,6 +480,10 @@ pub const WARNING_TEMPLATES: &[(&str, &str)] = &[
         "The microphone has delivered only silence (muted, or its access was revoked); the recording continues",
     ),
     (
+        "warn_app_silent",
+        "The chosen app has played no sound yet (nothing is playing in it, or it is muted); the recording continues",
+    ),
+    (
         "warn_audio_write_failed",
         "The audio file could not be written ({detail}); the track ends here and the recording continues",
     ),

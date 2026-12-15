@@ -16,6 +16,7 @@ Status: **scope agreed by the maintainer, Dec 15, 2026.** Opened Dec 7 with "Ask
 - A recording of one app's sound on macOS (the maintainer's own video, Dec 9) came out silent and was not repeated. Find the cause by reproducing it (same app type, same filter), then fix it.
 - When the chosen app produces no sound for the first seconds, the recording bar says so (the same wording rule as the silence notice) instead of staying silent.
 - Checked with a real recording on the M4 Pro with two programs playing; the report names the app and the result.
+- **Result (Dec 15, `verification/L1-macos-0.4.1-f2-one-app-audio-2026-12-15-claude.md`, PARTIAL):** the Dec 9 silence did not reproduce with a video playing before the recording. What was found and fixed: a process of the chosen app that starts after the recording began (a restarted app, a second instance) was not in the ScreenCaptureKit filter and its sound was lost with no notice; the macOS recording now looks the app up every 2 s and updates the filter. The new notice `app_silent` is shown when the chosen app has played nothing for 4 s from the start and clears when it plays. Open: other apps than Chrome.
 
 ### F3. Smaller items
 - The CLI prints "Waiting for confirmation in the CaptureMann window" for `start_recording` even when its confirmation is turned off; it prints nothing of the kind then.

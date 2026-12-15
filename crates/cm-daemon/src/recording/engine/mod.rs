@@ -38,7 +38,7 @@
 //! | `recording.stats` | 1 Hz while recording or paused | the status object of `get_recording_status` |
 //! | `recording.health` | every 5 s | `status` (`ok`, `degraded`), `late_frame_pct`, `disk_left_minutes` |
 //! | `recording.warning` | a track or the disk guard noted something | `code`, `message`, `track`, `level` |
-//! | `recording.warning_cleared` | a warning is over (`mic_silent`: sound is back) | `code`, `track` |
+//! | `recording.warning_cleared` | a warning is over (`mic_silent`: sound is back; `app_silent`: the chosen app plays) | `code`, `track` |
 //! | `recording.marker` | `add_marker` set a marker on the running recording (VOC-1) | `at_ms` (recorded time, pauses removed), `label`, `by`, `count` |
 //! | `recording.stopped` | the bundle is closed (or the stop failed) | `capture_id`, `duration_s`, `tracks`, `reason`, `error?` |
 //! | `recording.discarded` | take deleted, countdown cancelled, or the start failed | `capture_id` (null before the session existed), `reason` (`discard`, `restart`, `countdown_cancelled`, `starter_gone`, `start_failed` with `error: { code, message }`, R4-1) |
@@ -54,7 +54,7 @@
 //!
 //! `recording.warning` codes a client may see: `disk_low`, `disk_full`, `screen_degraded`, `encoder_overloaded`,
 //! `capture_stalled` (no frames for over 1 s, R3-7), `track_failed` (a track could not be
-//! written any more and ends where its file ends, R3-1), `mic_silent`, `camera_lost`,
+//! written any more and ends where its file ends, R3-1), `mic_silent`, `app_silent`, `camera_lost`,
 //! `audio_device_*`, `fps60_unverified_with_camera`, `screen_stopped_early`, `permission_revoked`
 //! (with `permission`: `screen`, `camera` or `microphone`; only the screen one stops the run).
 //!

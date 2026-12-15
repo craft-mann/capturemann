@@ -61,6 +61,7 @@ pub struct RecorderSettings {
     pub force_channels: Option<u16>,
     pub resync_ms: f64,
     pub stamp_offset_ms: f64,
+    pub silence_watch: crate::pipeline::SilenceWatch,
 }
 
 struct Worker {
@@ -386,6 +387,7 @@ fn run_worker(
             out_channels,
             resync_ms: a.settings.resync_ms,
             stamp_offset_ms: a.settings.stamp_offset_ms,
+            silence_watch: a.settings.silence_watch,
         },
         &format,
         a.counters.clone(),

@@ -32,6 +32,7 @@ fn run(rate: u32, channels: u16, denoise: bool, secs: f64) -> f64 {
             out_channels: channels,
             resync_ms: 20.0,
             stamp_offset_ms: 0.0,
+            silence_watch: Default::default(),
         },
         &fmt,
         Arc::default(),

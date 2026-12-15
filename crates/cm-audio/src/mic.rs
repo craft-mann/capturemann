@@ -83,6 +83,7 @@ impl MicRecorder {
                     force_channels: None,
                     resync_ms: cfg.resync_ms,
                     stamp_offset_ms: cfg.stamp_offset_ms,
+                    silence_watch: crate::pipeline::SilenceWatch::Mic,
                 },
                 factory,
             ),
