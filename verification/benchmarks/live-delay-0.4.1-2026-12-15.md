@@ -47,7 +47,20 @@ One run of each (the control is the installed 0.4.0 `cm-daemon`; same machine, s
 
 In the daniel control run only 4 of the 6 lines had shown when the 48 s polling ended (the reading was behind the speech); the fitted build showed all six.
 
+## Second part: the language is not looked for on every phrase
+
+A trace inside the daemon showed each phrase taking about 3 s to read, whatever its length. The cause: with the language left to Whisper ("auto") or a list of languages, whisper.cpp finds the language before it applies the shortened encoder context, so every phrase paid a full 30 s encoder pass. Offline on the ThinkPad (`base`, daniel): language fixed to `en` 1.0 s per phrase; `auto` 4.0 s; `en,vi` 4.0 s (6.5 s and 4.8 to 6.7 s without the fitted context). A single chosen language has no such cost.
+
+Change: the live reader looks for the language until two phrases in a row agree, keeps it, and looks again every 8th phrase (a different answer drops the kept language at once, two agreeing answers set a new one); an explicit single language is not touched (`cm_ai::live_text::LanguageLock`, three unit tests). The transcript after Stop is not changed. End to end, same machine, files and script, settings with no language chosen (the "auto" case):
+
+| Audio | 0.4.0 min / mean / max | Fitted context only | Fitted context and kept language | Pieces dropped |
+| --- | --- | --- | --- | --- |
+| speech (6 short sentences) | 6.1 / 8.1 / 11.6 s | 3.1 / 3.6 / 4.2 s | **0.8 / 2.0 / 3.4 s** | 0 |
+| daniel (longer phrases) | 7.0 / 7.8 / 9.5 s (4 of 6 lines) | 3.6 / 4.8 / 6.2 s | **1.3 / 3.3 / 5.7 s** | 0 |
+
+The lines after the language is kept come 0.8 to 1.9 s after the line's end; the first two phrases (looking for the language) and the re-check phrase take 3 to 5.7 s. Not measured: a recording that changes language in the middle (the unit tests cover the logic only); a person's voice; Windows and macOS end to end.
+
 ## Verdict
 
-- The delay on the ThinkPad fell from about 8 s to about 3.6 s (short sentences) and from about 8 s to about 4.8 s (longer phrases) with the same words. VOC-3.AC1's aim of **3 s is not reached** on this machine: about 1.2 s of every delay is the pause that ends a phrase, the reading is now 0.5 to 1.1 s, and 1 to 3 s remain in the cutting and file reading that were not taken apart. With `small` the reader now keeps up (real-time factor 0.41; 1.64 before).
+- The mean delay on the ThinkPad fell from about 8 s to 2.0 s (short sentences) and 3.3 s (longer phrases), with the same words on the offline sets. VOC-3.AC1's aim (3 s) is met on average for short sentences and not for every line: the first two phrases and the re-check phrase take 3 to 5.7 s (the language search), and the longer phrases reach 5.7 s. With `small` the reader now keeps up (real-time factor 0.41; 1.64 before).
 - PARTIAL: generated speech only (no person), one machine for the end-to-end runs, one run each; Windows and macOS end to end not run; the 20 minute run with dropped-piece counts was not repeated.

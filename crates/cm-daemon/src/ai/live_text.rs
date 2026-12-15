@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
-use cm_ai::live_text::{read_piece, Backlog, Cutter, History, LiveLine};
+use cm_ai::live_text::{read_piece_in, Backlog, Cutter, History, LanguageLock, LiveLine};
 use cm_ai::transcribe::Transcriber;
 use cm_audio::resample::StreamResampler;
 use serde_json::{json, Map, Value};
@@ -132,6 +132,8 @@ struct Follower {
     cutter: Cutter,
     history: History,
     backlog: Backlog,
+    /// The language found for the phrases so far (see [`LanguageLock`]).
+    language: LanguageLock,
 }
 
 impl Follower {
@@ -146,6 +148,7 @@ impl Follower {
             cutter: Cutter::new(),
             history: History::default(),
             backlog: Backlog::default(),
+            language: LanguageLock::default(),
         })
     }
 
@@ -198,14 +201,16 @@ impl Follower {
         let Some(piece) = self.backlog.take() else {
             return Ok(false);
         };
-        let lines = read_piece(
+        let used = self.language.for_next(language).map(str::to_owned);
+        let (lines, found) = read_piece_in(
             transcriber,
             &piece,
             &mut self.history,
-            language,
+            used.as_deref(),
             prompt,
             &mut |_| !stop.load(Ordering::SeqCst),
         )?;
+        self.language.saw(language, used.as_deref(), &found);
         let offset = self.offset_s;
         lock(text).lines.extend(lines.into_iter().map(|l| LiveLine {
             start_s: l.start_s + offset,

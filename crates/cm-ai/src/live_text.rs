@@ -233,6 +233,70 @@ pub struct LiveLine {
     pub text: String,
 }
 
+/// How many phrases are read with the language found before it is looked for again.
+const LANGUAGE_RECHECK_EVERY: u32 = 8;
+
+/// Finding the language costs Whisper a full 30 s encoder pass on every phrase when the language
+/// is "auto" or a list (about 3 s on a ThinkPad T490, more than the reading itself), so the live
+/// reader looks for it once and keeps it: it is taken after two phrases in a row agree, and looked
+/// for again every [`LANGUAGE_RECHECK_EVERY`] phrases, so a meeting that changes language is
+/// followed within a minute or so. Only the live preview uses it; the transcript made after Stop
+/// finds the language its own way (0.4.1 F1).
+#[derive(Debug, Default)]
+pub struct LanguageLock {
+    locked: Option<String>,
+    /// The language of the last phrase read while looking for it.
+    last: Option<String>,
+    /// Phrases read since the language was last looked for.
+    since: u32,
+}
+
+impl LanguageLock {
+    /// Whether `requested` leaves the language to be found: nothing, "auto", or a list.
+    fn is_open(requested: Option<&str>) -> bool {
+        requested.is_none_or(|l| {
+            let l = l.trim();
+            l.is_empty() || l.eq_ignore_ascii_case("auto") || l.contains(',')
+        })
+    }
+
+    /// The language to read the next phrase with: the one kept, or `requested` when it is to be
+    /// looked for (the first phrases, and every few phrases after).
+    pub fn for_next<'a>(&'a self, requested: Option<&'a str>) -> Option<&'a str> {
+        match &self.locked {
+            Some(l) if Self::is_open(requested) && self.since < LANGUAGE_RECHECK_EVERY => {
+                Some(l.as_str())
+            }
+            _ => requested,
+        }
+    }
+
+    /// Takes the language a phrase was read in: `used` is what [`LanguageLock::for_next`] gave
+    /// for it and `found` the language the reading reports.
+    pub fn saw(&mut self, requested: Option<&str>, used: Option<&str>, found: &str) {
+        if !Self::is_open(requested) {
+            return;
+        }
+        if used.is_some() && self.locked.as_deref() == used {
+            // Read in the kept language: nothing was looked for.
+            self.since += 1;
+            return;
+        }
+        // This phrase looked for the language.
+        self.since = 0;
+        if self.locked.as_deref() == Some(found) {
+            // Looked again and found the same.
+        } else if self.last.as_deref() == Some(found) {
+            self.locked = Some(found.to_owned());
+        } else {
+            // A different language than the kept one (or the first phrase): look again at the
+            // next phrase, and keep the new language when two agree.
+            self.locked = None;
+        }
+        self.last = Some(found.to_owned());
+    }
+}
+
 /// Reads one piece and returns the lines that pass the checks. `progress` returning `false` stops
 /// the reading (Stop was pressed).
 pub fn read_piece(
@@ -243,6 +307,18 @@ pub fn read_piece(
     prompt: Option<&str>,
     progress: &mut dyn FnMut(f32) -> bool,
 ) -> Result<Vec<LiveLine>, CmError> {
+    read_piece_in(transcriber, piece, history, language, prompt, progress).map(|(lines, _)| lines)
+}
+
+/// [`read_piece`] that also says which language the phrase was read in.
+pub fn read_piece_in(
+    transcriber: &dyn Transcriber,
+    piece: &Piece,
+    history: &mut History,
+    language: Option<&str>,
+    prompt: Option<&str>,
+    progress: &mut dyn FnMut(f32) -> bool,
+) -> Result<(Vec<LiveLine>, String), CmError> {
     let start = media_secs(piece.start as f64 / f64::from(SAMPLE_RATE));
     let read = transcriber.transcribe_prompted(
         Pcm16k {
@@ -253,6 +329,7 @@ pub fn read_piece(
         prompt,
         progress,
     )?;
+    let found = read.language.clone();
     let not_speech = |w: &Word| {
         read.segments
             .iter()
@@ -262,7 +339,7 @@ pub fn read_piece(
     let (reference, base) = history.reference();
     let (words, _, _) = drop_room_level_with(words, reference.as_ref(), base);
     let (words, _, _) = drop_doubtful_with(words, reference.as_ref(), base);
-    Ok(lines(&words)
+    let lines = lines(&words)
         .into_iter()
         .filter_map(|r| {
             let line = &words[r];
@@ -277,13 +354,70 @@ pub fn read_piece(
                 text,
             })
         })
-        .collect())
+        .collect();
+    Ok((lines, found))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::transcribe::{SegmentStat, Transcript, TRANSCRIPT_VERSION};
+
+    /// 0.4.1 F1: the language is looked for until two phrases agree, then kept, looked for again
+    /// every few phrases, and an explicit single language is never touched.
+    #[test]
+    fn the_live_language_is_kept_after_two_phrases_agree() {
+        let mut l = LanguageLock::default();
+        let req = None;
+        // First phrase: looked for.
+        assert_eq!(l.for_next(req), None);
+        l.saw(req, None, "vi");
+        // Second phrase: still looked for (one phrase is not enough); it agrees.
+        assert_eq!(l.for_next(req), None);
+        l.saw(req, None, "vi");
+        // Now kept for the next phrases.
+        for _ in 0..LANGUAGE_RECHECK_EVERY {
+            assert_eq!(l.for_next(req), Some("vi"));
+            l.saw(req, Some("vi"), "vi");
+        }
+        // Looked for again, same answer: kept again.
+        assert_eq!(l.for_next(req), None);
+        l.saw(req, None, "vi");
+        assert_eq!(l.for_next(req), Some("vi"));
+    }
+
+    #[test]
+    fn a_change_of_language_is_followed_when_two_phrases_agree() {
+        let mut l = LanguageLock::default();
+        let req = Some("vi,en");
+        for _ in 0..2 {
+            let used = l.for_next(req).map(str::to_owned);
+            l.saw(req, used.as_deref(), "vi");
+        }
+        for _ in 0..LANGUAGE_RECHECK_EVERY {
+            let used = l.for_next(req).map(str::to_owned);
+            assert_eq!(used.as_deref(), Some("vi"));
+            l.saw(req, used.as_deref(), "vi");
+        }
+        // The re-check hears English: the old language is let go at once.
+        let used = l.for_next(req).map(str::to_owned);
+        assert_eq!(used.as_deref(), req);
+        l.saw(req, used.as_deref(), "en");
+        assert_eq!(l.for_next(req), req);
+        // A second English phrase makes it the kept language.
+        l.saw(req, req, "en");
+        assert_eq!(l.for_next(req), Some("en"));
+    }
+
+    #[test]
+    fn one_chosen_language_is_left_alone() {
+        let mut l = LanguageLock::default();
+        for _ in 0..20 {
+            assert_eq!(l.for_next(Some("vi")), Some("vi"));
+            l.saw(Some("vi"), Some("vi"), "vi");
+        }
+        assert_eq!(l.for_next(Some("en")), Some("en"));
+    }
 
     const RATE: usize = SAMPLE_RATE as usize;
 
