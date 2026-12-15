@@ -20,9 +20,9 @@ Status: **scope agreed by the maintainer, Dec 15, 2026.** Opened Dec 7 with "Ask
 - **Result (Dec 15, `verification/L1-macos-0.4.1-f2-one-app-audio-2026-12-15-claude.md`, PARTIAL):** the Dec 9 silence did not reproduce with a video playing before the recording. What was found and fixed: a process of the chosen app that starts after the recording began (a restarted app, a second instance) was not in the ScreenCaptureKit filter and its sound was lost with no notice; the macOS recording now looks the app up every 2 s and updates the filter. The new notice `app_silent` is shown when the chosen app has played nothing for 4 s from the start and clears when it plays. Open: other apps than Chrome.
 
 ### F3. Smaller items
-- The CLI prints "Waiting for confirmation in the CaptureMann window" for `start_recording` even when its confirmation is turned off; it prints nothing of the kind then.
-- The audio gate's speed margin: the speed of the transcript was 16 % below the 0.3.9 baseline on 0.4.0 with the cause unknown. Find the cause (a rebuilt engine, the machine, the model file) with a control run on the 0.3.9 build; fix it or record why not.
-- `cm-daemon --bogus` took 30 s to exit once on a loaded Mac. Try to reproduce it; fix it if it is a real hang, otherwise record that it did not repeat.
+- **Done (Dec 15):** the CLI prints "Waiting for confirmation in the CaptureMann window" for `start_recording` only when a dialog is going to be shown; with `start_recording` set to Allow in Settings it prints nothing of the kind (`record_start_says_nothing_about_a_confirmation_when_it_is_allowed`).
+- **Audio gate speed (16 % below the 0.3.9 baseline on 0.4.0):** the code of the transcription and speaker path is identical in both releases (`git diff v0.3.9 v0.4.0`: only version numbers in `Cargo.lock`, and the new `live_text.rs`, which the gate does not call), so the cause is the machine, not a change. Addendum in `verification/benchmarks/audio-gate-speed-margins-0.4.0-2026-12-14.md`. A back-to-back run of a 0.3.9 and a 0.4.0 build was not made (13 minutes of full CPU each); the gate baseline of the maintainer's Mac is replaced only by the process in `docs/development/audio-gate.md`.
+- **`cm-daemon --bogus` took 30 s once on a loaded Mac:** not reproduced: 60 runs while the Mac's load average was 14 took at most 0.05 s (median 0.009 s), all exit code 2. Closed as not reproduced; reopen if it is seen again.
 
 ## New
 

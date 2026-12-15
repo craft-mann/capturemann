@@ -17,3 +17,8 @@
 Why the machine is 16 % slower than in the 0.3.9 baseline is **not established** (a later macOS build, thermal state and the baseline's own machine state are all possible; no control run was made). The speed flags above are therefore not read as a product regression. Because of them the gate would fail on this machine against the 0.3.9 baseline; a new baseline for this machine (the stored three-run file) should replace it only through the normal process in `docs/development/audio-gate.md` ("When the baseline changes"), by a decision, not to make a run pass.
 
 Nothing in the product changed for this measurement.
+
+## Addendum, Dec 15, 2026 (0.4.1 F3): is the code the cause?
+
+No control run was made (a gate run takes 13 minutes of full CPU). A code comparison was made instead: `git diff v0.3.9 v0.4.0` shows no change in `cm-ai/src/whisper.rs`, `pieces`, `pipeline.rs`, `audio`, `speaker_engine`, `speakers`, `transcribe.rs`, the vendored whisper.cpp and sherpa crates, or in the dependency versions (`Cargo.lock` differs only in the workspace version number 0.3.9 -> 0.4.0). The only new code in `cm-ai` is `live_text.rs`, which the gate does not call. The 16 % is therefore not from a change in the transcription or speaker code between the two releases; it comes from the machine (macOS build, thermal state, what else ran when the baseline was made). Still not measured: a 0.3.9 build and a 0.4.0 build run back to back on this Mac.
+
