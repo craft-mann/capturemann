@@ -300,8 +300,11 @@ impl TranscribeService for RealTranscribe {
             return Ok(e.clone());
         }
         let (id, path) = store(&self.root).resolve(Some(model))?;
-        // Two threads: the recorder's audio path comes first.
-        let w = WhisperTranscriber::load(&path, &id, true)?.with_threads(2);
+        // Two threads: the recorder's audio path comes first. The encoder reads only as much as
+        // each phrase is long (F1 of 0.4.1): the same words and times about four times sooner.
+        let w = WhisperTranscriber::load(&path, &id, true)?
+            .with_threads(2)
+            .with_fitted_audio_ctx();
         Ok(Arc::new(w.with_n_max_text_ctx(0)))
     }
 

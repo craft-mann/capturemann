@@ -160,6 +160,24 @@ pub struct WhisperTranscriber {
     decode: DecodeParams,
     /// The decode of re-reads ([`Transcriber::transcribe_careful`]); `None`: the same as `decode`.
     careful: Option<DecodeParams>,
+    /// The encoder reads only as much as the audio is long (see [`fitted_audio_ctx`]).
+    fit_audio_ctx: bool,
+}
+
+/// Encoder frames per second of audio (Whisper: 1500 frames for its 30 s window).
+const ENCODER_FRAMES_PER_SEC: f64 = 50.0;
+/// Room the encoder context keeps beyond the audio, so the last word is not cut.
+const ENCODER_SLACK_SECS: f64 = 1.0;
+
+/// The encoder context for `samples` 16 kHz samples, or `None` when it would be the whole 30 s
+/// window anyway. Whisper pads every call to 30 s; a phrase of 5 s then costs the encoder six
+/// times what it needs. The live reader (0.4.1 F1) reads phrases of 1 to 10 s with this: reading
+/// time on a ThinkPad T490 fell from 17 s to 3 s for the same 24 s of speech with the same words
+/// and line times (`verification/benchmarks/live-delay-0.4.1-2026-12-15.md`).
+pub fn fitted_audio_ctx(samples: usize) -> Option<i32> {
+    let secs = samples as f64 / 16_000.0;
+    let frames = ((secs + ENCODER_SLACK_SECS) * ENCODER_FRAMES_PER_SEC).ceil() as i32;
+    (frames < 1500).then_some(frames.max(100))
 }
 
 impl WhisperTranscriber {
@@ -209,6 +227,7 @@ impl WhisperTranscriber {
             threads,
             decode: DecodeParams::default(),
             careful: None,
+            fit_audio_ctx: false,
         })
     }
 
@@ -217,6 +236,15 @@ impl WhisperTranscriber {
     #[must_use]
     pub fn with_threads(mut self, threads: i32) -> Self {
         self.threads = threads.max(1);
+        self
+    }
+
+    /// Reads each call with an encoder context that fits its audio ([`fitted_audio_ctx`]); a
+    /// decode that sets `audio_ctx` itself wins. For short phrases only (the live reader): the
+    /// transcript after Stop keeps the full window.
+    #[must_use]
+    pub fn with_fitted_audio_ctx(mut self) -> Self {
+        self.fit_audio_ctx = true;
         self
     }
 
@@ -863,6 +891,17 @@ impl WhisperTranscriber {
         let pct = Arc::new(AtomicI32::new(0));
         let cancel = Arc::new(AtomicBool::new(false));
         let samples = audio.samples;
+        let fitted;
+        let decode = match fitted_audio_ctx(samples.len()) {
+            Some(ctx) if self.fit_audio_ctx && decode.audio_ctx.is_none() => {
+                fitted = DecodeParams {
+                    audio_ctx: Some(ctx),
+                    ..decode.clone()
+                };
+                &fitted
+            }
+            _ => decode,
+        };
         let outcome = std::thread::scope(|scope| {
             let (pct2, cancel2) = (pct.clone(), cancel.clone());
             let handle = scope.spawn(|| {
@@ -926,6 +965,18 @@ impl WhisperTranscriber {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_encoder_context_fits_the_audio_and_never_the_whole_window() {
+        // 5 s of audio: (5 + 1) s at 50 frames a second.
+        assert_eq!(fitted_audio_ctx(5 * 16_000), Some(300));
+        // Very short audio keeps a floor of 2 s.
+        assert_eq!(fitted_audio_ctx(1_600), Some(100));
+        // 10 s phrases (the live reader's longest) and anything near the 30 s window.
+        assert_eq!(fitted_audio_ctx(10 * 16_000), Some(550));
+        assert_eq!(fitted_audio_ctx(29 * 16_000), None);
+        assert_eq!(fitted_audio_ctx(40 * 16_000), None);
+    }
+
     #[test]
     fn system_info_text_never_panics_on_invalid_utf8() {
         assert_eq!(
