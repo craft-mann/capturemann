@@ -215,7 +215,19 @@ fn startup(ctx: &mut Ctx) -> R {
     for (base, args, want) in runs {
         let mut c = ctx.product_cmd(base);
         c.args(&args);
-        let out = ctx.run(c, 30)?;
+        let mut out = ctx.run(c, 30)?;
+        if out.timed_out {
+            // The first start of a program the system has not seen can wait for the system's
+            // own check of it (Gatekeeper on macOS) on a busy computer. A hang repeats; a
+            // slow first start does not. The slow one is written in the report, not hidden.
+            ctx.note(format!(
+                "{base} {}: no answer in 30 s on the first start; starting it once more",
+                args.join(" ")
+            ));
+            let mut again = ctx.product_cmd(base);
+            again.args(&args);
+            out = ctx.run(again, 30)?;
+        }
         ctx.note(format!(
             "{} {}: {} in {} ms",
             base,
