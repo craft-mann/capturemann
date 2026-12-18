@@ -34,6 +34,7 @@ Status: **scope agreed by the maintainer, Dec 15, 2026.** Opened Dec 7 with "Ask
 - Agent: `ask_library { question, kinds?, since? }` and `capturemann ai ask`. Needs the text model downloaded; says so when it is not. Local only, no network once models are downloaded.
 - Off by default as a Preview if the first measurements are weak; design starts from the existing Ask AI boards (A0 to A4 of the design canvas).
 - Moved from `release-0.4.0-plan.md` (id N5 kept).
+- **Design (Dec 18, 2026):** `specs/features/22-ask-library.md` (ASK-1 to ASK-4). Embedding model: bge-m3 Q8_0, MIT (`verification/benchmarks/ask-embedding-model-0.4.1-2026-12-18.md`; a small English proxy, Vietnamese not measured). Build order: index and embedding process, retrieval, answer with checked citations, action/CLI/MCP, screen.
 
 ## Not in 0.4.1
 Remembered voices, the Vietnamese meeting model, GPU transcription, echo removal and a system-audio live transcript are in the backlog (`docs/project/plan.md`). Items that need accounts or hardware we do not have (Zoom, Teams, Slack and Webex calls, Wayland, Windows 10, an Intel Mac) stay in Not run until they can be tested. winget and the plugin line are the maintainer's and are not release items.
