@@ -45,3 +45,7 @@ under their own open licences: pyannote segmentation 3.0 (MIT License, Copyright
 https://github.com/pyannote/pyannote-audio via the sherpa-onnx conversion) and the CAM++ Chinese-English
 speaker embedding model of 3D-Speaker (Apache License 2.0, https://github.com/modelscope/3D-Speaker).
 Their notices are in the LICENSES/ folder beside the models and in THIRD_PARTY_LICENSES.md.
+
+The citation and answer rules of "Ask your recordings" (crates/cm-ai/src/ask/answer.rs) are copied from
+WiseMann (https://github.com/craft-mann/wisemann, crate wm-answer, Apache License 2.0, by the same
+maintainers), with the passage type replaced; the file keeps its own tests.
