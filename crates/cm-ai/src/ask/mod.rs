@@ -7,6 +7,8 @@
 //! range ("12:30 to 13:10"), `file_id` the capture id and `id` the chunk id.
 
 pub mod answer;
+pub mod chunk;
+pub mod vector;
 
 /// A passage with where it came from: everything a citation needs.
 #[derive(Debug, Clone, PartialEq)]
