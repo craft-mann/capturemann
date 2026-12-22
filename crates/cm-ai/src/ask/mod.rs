@@ -9,6 +9,7 @@
 pub mod answer;
 pub mod chunk;
 pub mod embedding;
+pub mod index;
 pub mod vector;
 
 /// A passage with where it came from: everything a citation needs.
