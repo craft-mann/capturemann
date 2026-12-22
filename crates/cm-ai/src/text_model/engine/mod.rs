@@ -230,7 +230,15 @@ impl EngineManager {
     /// The real engine, with the thread that stops it when idle. `log_path` receives the helper's
     /// output (replaced at every start).
     pub fn system(log_path: PathBuf) -> Arc<EngineManager> {
-        let m = Arc::new(EngineManager::new(Arc::new(SystemPlatform { log_path })));
+        EngineManager::system_with_idle(log_path, DEFAULT_IDLE_MS)
+    }
+
+    /// [`EngineManager::system`] that stops the helper after `idle_ms` without a request (the
+    /// embedding helper of Ask your recordings uses 60 s).
+    pub fn system_with_idle(log_path: PathBuf, idle_ms: u64) -> Arc<EngineManager> {
+        let m = Arc::new(
+            EngineManager::new(Arc::new(SystemPlatform { log_path })).with_idle_ms(idle_ms),
+        );
         EngineManager::spawn_reaper(&m);
         m
     }

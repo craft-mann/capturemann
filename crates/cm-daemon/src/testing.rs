@@ -6,7 +6,7 @@ pub mod fake_sources;
 pub mod fake_text;
 
 pub use cm_render::ocr::{ScriptedRecognizer, TextLine};
-pub use fake_ai::FakeAi;
+pub use fake_ai::{FakeAi, FakeAsk};
 pub use fake_sources::{FakeSources, FakeTrackHandle, LastDevices};
 pub use fake_text::{FakeTextEngine, FakeTextModels};
 

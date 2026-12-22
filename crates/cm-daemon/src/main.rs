@@ -230,6 +230,9 @@ async fn run() -> ExitCode {
     if let Err(e) = daemon.start_library_watcher() {
         log::warn!("library watcher is unavailable: {e}");
     }
+    if let Err(e) = daemon.start_ask_indexer() {
+        log::warn!("the ask index is unavailable: {e}");
+    }
     let server = match IpcServer::bind(&endpoint) {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {

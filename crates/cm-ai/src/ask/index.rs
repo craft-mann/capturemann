@@ -3,6 +3,8 @@
 //! ([`cm_library::ask_store`]). A capture whose transcript, speaker names or embedding model
 //! changed is replaced; a capture that is gone is dropped.
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use cm_core::{CmError, MediaTime};
 use cm_library::ask_store::StoredChunk;
 use cm_library::index::{CaptureRecord, Library, ListQuery};
@@ -78,22 +80,29 @@ pub fn embed_texts(chunks: &[TextChunk]) -> Vec<String> {
     chunks.iter().map(|c| c.text.clone()).collect()
 }
 
-/// Indexes one capture from its transcript.
-pub fn index_transcript(
-    lib: &mut Library,
+/// The work to do for one capture, decided under the library lock and done without it.
+struct Plan {
+    capture_id: String,
+    hash: String,
+    model: String,
+    chunks: Vec<TextChunk>,
+}
+
+/// `None` when the capture is already indexed with the same text and model.
+fn plan(
+    lib: &Library,
     capture_id: &str,
     transcript: &Transcript,
     speakers: Option<&SpeakerState>,
-    embedder: &dyn Embedder,
-) -> Result<IndexOutcome, CmError> {
-    let model = embedder.model_id();
-    let hash = content_hash(transcript, speakers, &model);
+    model: &str,
+) -> Result<Option<Plan>, CmError> {
+    let hash = content_hash(transcript, speakers, model);
     if lib
         .ask_docs()?
         .iter()
         .any(|d| d.capture_id == capture_id && d.text_hash == hash && d.model == model)
     {
-        return Ok(IndexOutcome::Unchanged);
+        return Ok(None);
     }
     let lookup = speakers.map(speaker_lookup);
     let chunks = chunk_transcript(
@@ -102,84 +111,154 @@ pub fn index_transcript(
             .as_ref()
             .map(|f| f as &dyn Fn(MediaTime) -> Option<String>),
     );
-    let vectors = if chunks.is_empty() {
+    Ok(Some(Plan {
+        capture_id: capture_id.to_owned(),
+        hash,
+        model: model.to_owned(),
+        chunks,
+    }))
+}
+
+/// Embeds a plan's chunks (no library access: this is the slow part).
+fn embed_plan(p: Plan, embedder: &dyn Embedder) -> Result<(Plan, Vec<StoredChunk>), CmError> {
+    let vectors = if p.chunks.is_empty() {
         Vec::new()
     } else {
         embedder
-            .embed(&embed_texts(&chunks))
+            .embed(&embed_texts(&p.chunks))
             .map_err(|e| e.into_cm_error("ask-index"))?
     };
-    if vectors.len() != chunks.len() {
+    if vectors.len() != p.chunks.len() {
         return Err(CmError::internal(
             "the embedding model returned a different number of vectors than chunks",
         ));
     }
-    let stored: Vec<StoredChunk> = chunks
-        .into_iter()
+    let stored = p
+        .chunks
+        .iter()
         .zip(vectors)
         .map(|(c, v)| StoredChunk {
             idx: c.index,
             start_ticks: c.start.ticks(),
             end_ticks: c.end.ticks(),
-            text: c.text,
-            speakers: c.speakers,
+            text: c.text.clone(),
+            speakers: c.speakers.clone(),
             vector: normalized(&v),
         })
         .collect();
-    let n = stored.len();
-    lib.ask_replace(capture_id, &hash, &model, &stored)?;
-    Ok(IndexOutcome::Indexed { chunks: n })
+    Ok((p, stored))
 }
 
-/// Reads a capture's transcript and speaker names from its bundle and indexes it.
+/// Indexes one capture from its transcript.
+pub fn index_transcript(
+    lib: &mut Library,
+    capture_id: &str,
+    transcript: &Transcript,
+    speakers: Option<&SpeakerState>,
+    embedder: &dyn Embedder,
+) -> Result<IndexOutcome, CmError> {
+    let Some(p) = plan(lib, capture_id, transcript, speakers, &embedder.model_id())? else {
+        return Ok(IndexOutcome::Unchanged);
+    };
+    let (p, stored) = embed_plan(p, embedder)?;
+    lib.ask_replace(&p.capture_id, &p.hash, &p.model, &stored)?;
+    Ok(IndexOutcome::Indexed {
+        chunks: stored.len(),
+    })
+}
+
+fn lock(lib: &Mutex<Library>) -> MutexGuard<'_, Library> {
+    lib.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What a capture's transcript and speaker names are, read from its bundle.
+fn read_inputs(
+    lib: &Library,
+    rec: &CaptureRecord,
+) -> Result<Option<(Transcript, Option<SpeakerState>)>, CmError> {
+    let dir = lib.bundle_path(rec);
+    let Some(t) = crate::recording::read_transcript(&dir)? else {
+        return Ok(None);
+    };
+    let speakers = cm_library::rec::read_manifest(&dir)
+        .ok()
+        .and_then(|m| SpeakerState::from_manifest(&m));
+    Ok(Some((t, speakers)))
+}
+
+/// Reads a capture's transcript and speaker names from its bundle and indexes it. The library
+/// lock is held for the reads and the write, **not** while the chunks are embedded.
+pub fn index_capture_shared(
+    lib: &Mutex<Library>,
+    rec: &CaptureRecord,
+    embedder: &dyn Embedder,
+) -> Result<IndexOutcome, CmError> {
+    let model = embedder.model_id();
+    let planned = {
+        let l = lock(lib);
+        let Some((t, sp)) = read_inputs(&l, rec)? else {
+            return Ok(IndexOutcome::NoTranscript);
+        };
+        plan(&l, &rec.id, &t, sp.as_ref(), &model)?
+    };
+    let Some(p) = planned else {
+        return Ok(IndexOutcome::Unchanged);
+    };
+    let (p, stored) = embed_plan(p, embedder)?;
+    lock(lib).ask_replace(&p.capture_id, &p.hash, &p.model, &stored)?;
+    Ok(IndexOutcome::Indexed {
+        chunks: stored.len(),
+    })
+}
+
+/// [`index_capture_shared`] for a library the caller owns.
 pub fn index_capture(
     lib: &mut Library,
     rec: &CaptureRecord,
     embedder: &dyn Embedder,
 ) -> Result<IndexOutcome, CmError> {
-    let dir = lib.bundle_path(rec);
-    let Some(t) = crate::recording::read_transcript(&dir)? else {
+    let Some((t, sp)) = read_inputs(lib, rec)? else {
         return Ok(IndexOutcome::NoTranscript);
     };
-    let speakers = cm_library::rec::read_manifest(&dir)
-        .ok()
-        .and_then(|m| SpeakerState::from_manifest(&m));
-    index_transcript(lib, &rec.id, &t, speakers.as_ref(), embedder)
+    index_transcript(lib, &rec.id, &t, sp.as_ref(), embedder)
 }
 
 /// Brings the index in line with the library: indexes new and changed transcripts, drops what is
 /// gone. `progress(done, total)` is called after each capture; return `false` to stop (the work
-/// done so far stays).
+/// done so far stays). The library lock is never held while embedding, so other actions keep
+/// running.
 pub fn sync_library(
-    lib: &mut Library,
+    lib: &Mutex<Library>,
     embedder: &dyn Embedder,
     progress: &mut dyn FnMut(usize, usize) -> bool,
 ) -> Result<SyncReport, CmError> {
-    let recs: Vec<CaptureRecord> = lib
-        .list(&ListQuery::default())?
-        .into_iter()
-        .filter(|r| matches!(r.kind, CaptureKind::Recording | CaptureKind::Audio) && !r.broken)
-        .collect();
     let mut report = SyncReport::default();
-    let live: Vec<String> = recs.iter().map(|r| r.id.clone()).collect();
-    for d in lib.ask_docs()? {
-        if !live.contains(&d.capture_id) {
-            lib.ask_drop(&d.capture_id)?;
-            report.dropped += 1;
+    let with: Vec<CaptureRecord> = {
+        let mut l = lock(lib);
+        let recs: Vec<CaptureRecord> = l
+            .list(&ListQuery::default())?
+            .into_iter()
+            .filter(|r| matches!(r.kind, CaptureKind::Recording | CaptureKind::Audio) && !r.broken)
+            .collect();
+        for d in l.ask_docs()? {
+            if !recs.iter().any(|r| r.id == d.capture_id) {
+                l.ask_drop(&d.capture_id)?;
+                report.dropped += 1;
+            }
         }
-    }
-    // Which captures have a transcript, so "n of m" counts only those.
-    let mut with: Vec<&CaptureRecord> = Vec::new();
-    for r in &recs {
-        if crate::recording::transcript_path(&lib.bundle_path(r)).is_file() {
-            with.push(r);
-        } else if lib.ask_drop(&r.id)? {
-            report.dropped += 1;
+        let mut with = Vec::new();
+        for r in recs {
+            if crate::recording::transcript_path(&l.bundle_path(&r)).is_file() {
+                with.push(r);
+            } else if l.ask_drop(&r.id)? {
+                report.dropped += 1;
+            }
         }
-    }
+        with
+    };
     report.total = with.len();
     for (i, r) in with.iter().enumerate() {
-        match index_capture(lib, r, embedder)? {
+        match index_capture_shared(lib, r, embedder)? {
             IndexOutcome::Indexed { .. } => {
                 report.changed += 1;
                 report.indexed += 1;

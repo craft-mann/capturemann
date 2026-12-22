@@ -244,6 +244,7 @@ impl FakeAi {
             suggest: Arc::new(self.clone()),
             translate: Arc::new(self.clone()),
             speakers: Arc::new(self.clone()),
+            ask: Arc::new(FakeAsk::new(true)),
         }
     }
 
@@ -684,4 +685,60 @@ pub fn some_file(dir: &Path) -> PathBuf {
     let p = dir.join("ggml-small.bin");
     let _ = std::fs::write(&p, b"model bytes");
     p
+}
+
+/// The search model of Ask your recordings for tests: installed or not, and the deterministic
+/// [`cm_ai::ask::embedding::HashEmbedder`] when installed.
+#[derive(Clone)]
+pub struct FakeAsk {
+    installed: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl FakeAsk {
+    pub fn new(installed: bool) -> FakeAsk {
+        FakeAsk {
+            installed: Arc::new(std::sync::atomic::AtomicBool::new(installed)),
+        }
+    }
+
+    pub fn set_installed(&self, on: bool) {
+        self.installed
+            .store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+impl crate::ai::AskService for FakeAsk {
+    fn list(&self) -> Result<cm_ai::text_model::store::TextModelList, CmError> {
+        Ok(
+            cm_ai::ask::embedding::open(std::env::temp_dir().join("cm-fake-embedding-none"))
+                .0
+                .list(),
+        )
+    }
+
+    fn download(
+        &self,
+        _: &str,
+        _: &mut dyn FnMut(DownloadProgress) -> bool,
+    ) -> Result<bool, CmError> {
+        self.set_installed(true);
+        Ok(true)
+    }
+
+    fn remove(&self, _: &str) -> Result<(), CmError> {
+        self.set_installed(false);
+        Ok(())
+    }
+
+    fn installed(&self) -> bool {
+        self.installed.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn embedder(&self) -> Result<Arc<dyn cm_ai::ask::embedding::Embedder>, CmError> {
+        if self.installed() {
+            Ok(Arc::new(cm_ai::ask::embedding::HashEmbedder))
+        } else {
+            Err(cm_ai::ask::embedding::no_embedding_model())
+        }
+    }
 }

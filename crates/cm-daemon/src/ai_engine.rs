@@ -28,9 +28,9 @@ use cm_library::rec_edit::load_edits;
 use serde_json::Value;
 
 use crate::ai::{
-    AiServices, CaptionFormat, CaptionService, DiarizeRequest, ModelService, SpeakerService,
-    SuggestService, TextModelService, TranscribeRequest, TranscribeService, TranslateOutput,
-    TranslateRequest, TranslateService,
+    AiServices, AskService, CaptionFormat, CaptionService, DiarizeRequest, ModelService,
+    SpeakerService, SuggestService, TextModelService, TranscribeRequest, TranscribeService,
+    TranslateOutput, TranslateRequest, TranslateService,
 };
 
 /// The services backed by `cm-ai`. Plug into [`crate::DaemonBuilder::ai`].
@@ -70,6 +70,79 @@ fn services(root: Option<PathBuf>, engine: Option<Arc<dyn Transcriber>>) -> AiSe
         speakers: Arc::new(RealSpeakers {
             diarizer: Arc::new(cm_ai::speaker_engine::SherpaDiarizer::new(store(&root))),
         }),
+        ask: Arc::new(RealAsk::new(match &root {
+            Some(r) => r.join("embedding"),
+            None => cm_ai::ask::embedding::default_root(),
+        })),
+    }
+}
+
+/// The search model of Ask your recordings: the embedding catalogue and store, and a helper
+/// process of its own that stops after 60 s without a request (ASK-1).
+struct RealAsk {
+    root: PathBuf,
+    engine: Arc<cm_ai::text_model::engine::EngineManager>,
+}
+
+impl RealAsk {
+    fn new(root: PathBuf) -> RealAsk {
+        let engine = cm_ai::text_model::engine::EngineManager::system_with_idle(
+            root.join("engine.log"),
+            60_000,
+        );
+        RealAsk { root, engine }
+    }
+
+    fn store(&self) -> TextModelStore {
+        let (store, warning) = cm_ai::ask::embedding::open(self.root.clone());
+        if let Some(w) = warning {
+            log::warn!("{w}");
+        }
+        store
+    }
+}
+
+impl AskService for RealAsk {
+    fn list(&self) -> Result<TextModelList, CmError> {
+        Ok(self.store().list())
+    }
+
+    fn download(
+        &self,
+        model: &str,
+        progress: &mut dyn FnMut(DownloadProgress) -> bool,
+    ) -> Result<bool, CmError> {
+        match self.store().download(model, progress)? {
+            DownloadOutcome::Done(_) => Ok(true),
+            DownloadOutcome::Cancelled => Ok(false),
+        }
+    }
+
+    fn remove(&self, model: &str) -> Result<(), CmError> {
+        cm_ai::text_model::engine::TextEngine::stop(self.engine.as_ref());
+        self.store().remove(model).map(|_| ())
+    }
+
+    fn installed(&self) -> bool {
+        self.store().resolve(None).is_ok()
+    }
+
+    fn embedder(&self) -> Result<Arc<dyn cm_ai::ask::embedding::Embedder>, CmError> {
+        let r = self
+            .store()
+            .resolve(None)
+            .map_err(|_| cm_ai::ask::embedding::no_embedding_model())?;
+        Ok(Arc::new(cm_ai::ask::embedding::EngineEmbedder::new(
+            self.engine.clone(),
+            cm_ai::text_model::engine::EngineSpec {
+                model_id: r.id,
+                model_path: r.path,
+                ram_mb: r.ram_mb,
+                context_tokens: r.context_tokens.max(512),
+                embedding: true,
+            },
+            120,
+        )))
     }
 }
 

@@ -370,6 +370,51 @@ impl SuggestService for Unavailable {
     }
 }
 
+/// The search model of Ask your recordings (ASK-1): its download state and the embedder that
+/// runs it on its own helper process.
+pub trait AskService: Send + Sync {
+    fn available(&self) -> bool {
+        true
+    }
+    /// The embedding models (the catalogue entry and whether it is installed).
+    fn list(&self) -> Result<TextModelList, CmError>;
+    fn download(
+        &self,
+        model: &str,
+        progress: &mut dyn FnMut(DownloadProgress) -> bool,
+    ) -> Result<bool, CmError>;
+    fn remove(&self, model: &str) -> Result<(), CmError>;
+    /// Whether the embedding model is installed (no process is started).
+    fn installed(&self) -> bool;
+    /// The embedder; `invalid_input` when the model is not downloaded.
+    fn embedder(&self) -> Result<Arc<dyn cm_ai::ask::embedding::Embedder>, CmError>;
+}
+
+impl AskService for Unavailable {
+    fn available(&self) -> bool {
+        false
+    }
+    fn list(&self) -> Result<TextModelList, CmError> {
+        Err(not_built())
+    }
+    fn download(
+        &self,
+        _: &str,
+        _: &mut dyn FnMut(DownloadProgress) -> bool,
+    ) -> Result<bool, CmError> {
+        Err(not_built())
+    }
+    fn remove(&self, _: &str) -> Result<(), CmError> {
+        Err(not_built())
+    }
+    fn installed(&self) -> bool {
+        false
+    }
+    fn embedder(&self) -> Result<Arc<dyn cm_ai::ask::embedding::Embedder>, CmError> {
+        Err(cm_ai::ask::embedding::no_embedding_model())
+    }
+}
+
 /// The engines behind the AI actions ([`crate::DaemonBuilder::ai`]).
 #[derive(Clone)]
 pub struct AiServices {
@@ -385,6 +430,8 @@ pub struct AiServices {
     pub translate: Arc<dyn TranslateService>,
     /// Speaker labels (AI-8).
     pub speakers: Arc<dyn SpeakerService>,
+    /// The search model of Ask your recordings (ASK-1).
+    pub ask: Arc<dyn AskService>,
 }
 
 impl Default for AiServices {
@@ -398,6 +445,7 @@ impl Default for AiServices {
             suggest: Arc::new(Unavailable),
             translate: Arc::new(Unavailable),
             speakers: Arc::new(Unavailable),
+            ask: Arc::new(Unavailable),
         }
     }
 }

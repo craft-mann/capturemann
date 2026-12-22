@@ -206,6 +206,8 @@ pub(crate) struct Inner {
     pub(crate) youtube: cm_publish::YouTubeConfig,
     /// Keychain access and last test result of the AI-7 text model.
     pub(crate) text_model: crate::text_model_ops::TextModelState,
+    /// The background index of Ask your recordings (ASK-1).
+    pub(crate) ask: crate::ask_ops::AskRuntime,
     gate: ConfirmationGate,
     policies: ClientPolicies,
     activity: ActivityLog,
@@ -587,6 +589,7 @@ impl DaemonBuilder {
                 publish_accounts: self.publish_accounts,
                 youtube: self.youtube,
                 text_model: crate::text_model_ops::TextModelState::new(),
+                ask: crate::ask_ops::AskRuntime::new(),
                 gate: ConfirmationGate::new(self.confirmer, self.confirm_timeout, events.clone()),
                 events,
                 policies: ClientPolicies::default(),
@@ -786,6 +789,52 @@ impl Daemon {
             ));
         }
         Ok(())
+    }
+
+    /// Starts the background index of Ask your recordings (see [`crate::ask_ops`]). It does
+    /// nothing while `ai.ask_library` is off. Idempotent. Needs a tokio runtime.
+    pub fn start_ask_indexer(&self) -> Result<(), CmError> {
+        self.start_ask_indexer_with(crate::ask_ops::AskOptions::default())
+    }
+
+    /// [`Daemon::start_ask_indexer`] with explicit timing (tests).
+    pub fn start_ask_indexer_with(&self, opts: crate::ask_ops::AskOptions) -> Result<(), CmError> {
+        if tokio::runtime::Handle::try_current().is_err() {
+            return Err(CmError::internal("the ask indexer needs a tokio runtime"));
+        }
+        let mut slot = self
+            .inner
+            .ask
+            .guard
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if slot.is_none() {
+            *slot = Some(crate::ask_ops::spawn(
+                self.inner.library.clone(),
+                self.inner.settings.clone(),
+                self.inner.ai.ask.clone(),
+                self.inner.events.clone(),
+                &self.inner.ask,
+                opts,
+            ));
+        }
+        Ok(())
+    }
+
+    /// Runs the index pass now instead of waiting for quiet (tests, and the app after the model
+    /// download finished).
+    pub fn wake_ask_indexer(&self) {
+        self.inner.ask.wake.notify_one();
+    }
+
+    /// The index status: on or off, model installed, "indexed n of m".
+    pub fn ask_status(&self) -> crate::ask_ops::AskStatus {
+        self.inner
+            .ask
+            .status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// Stops the library watcher (it also stops when the last clone of the daemon is dropped).

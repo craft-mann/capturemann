@@ -343,6 +343,11 @@ impl Backend {
                 if let Err(e) = daemon.start_library_watcher() {
                     log::warn!("the library watcher is unavailable: {e}");
                 }
+                // ASK-1: keeps the search index of the transcripts up to date while
+                // `ai.ask_library` is on; idle otherwise.
+                if let Err(e) = daemon.start_ask_indexer() {
+                    log::warn!("the ask index is unavailable: {e}");
+                }
             }
             // REC-8: recover recordings a crash left behind, before any client is served.
             match daemon.recover_recordings() {
