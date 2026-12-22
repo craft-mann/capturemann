@@ -154,6 +154,9 @@ pub const ACTIONS: &[ActionSpec] = &[
     // AU-8: a title suggested by the built-in text model from the transcript. It only reads;
     // `rename_capture` applies it.
     spec("suggest_title", Tier::Free, false),
+    // ASK-2, ASK-1: questions across the library (read-only, local) and the index state.
+    spec("ask_library", Tier::Free, false),
+    spec("get_ask_status", Tier::Free, false),
     spec("export_captions", Tier::Free, true),
     // AI-5: a `translate` job writing `translations/<lang>.json`. Free with Whisper or the
     // built-in text model.

@@ -1,0 +1,300 @@
+//! ASK-2 and ASK-3 through the daemon: `ask_library` with the scripted hash embedder and a
+//! scripted text model (no model, no helper process).
+
+#![allow(clippy::unwrap_used)]
+
+mod common;
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use cm_ai::text_model::{JsonReply, JsonRequest, TextModel, TextModelError};
+use cm_ai::transcribe::{Transcript, Word};
+use cm_core::{Actor, ErrorCode, MediaTime, TrackInfo, TrackKind, TrackStats};
+use cm_daemon::ask_ops::AskOptions;
+use cm_daemon::testing::{FakeAi, FakeAsk, FakeTextModels};
+use cm_daemon::{Daemon, DaemonError};
+use common::{builder, desktop};
+use serde_json::{json, Map, Value};
+use time::macros::datetime;
+
+struct Says {
+    reply: Mutex<String>,
+    calls: Mutex<usize>,
+}
+
+impl TextModel for Says {
+    fn complete_json(&self, _: &JsonRequest) -> Result<JsonReply, TextModelError> {
+        *self.calls.lock().unwrap() += 1;
+        Ok(JsonReply {
+            value: json!({ "answer": *self.reply.lock().unwrap() }),
+            attempts: 1,
+        })
+    }
+}
+
+fn recording(tmp: &std::path::Path, title: &str, text: &str) -> String {
+    use cm_library::rec::{RecBundle, SessionInfo};
+    let now = datetime!(2026-12-20 10:00:00 UTC);
+    let session = SessionInfo {
+        clock_origin_ns: 1,
+        timebase: "uptime_raw_ns".into(),
+        displays: vec![],
+        devices: json!({}),
+        app_version: "0.0.1".into(),
+        extra: Map::new(),
+    };
+    let rec = RecBundle::create(tmp, title, now, json!({}), &session).unwrap();
+    std::fs::write(rec.dir().join("mic.wav"), b"audio").unwrap();
+    let tracks = vec![TrackInfo {
+        kind: TrackKind::Mic,
+        file: "mic.wav".into(),
+        start: MediaTime::ZERO,
+        end: MediaTime::from_secs(90),
+        details: json!({}),
+        stats: TrackStats::default(),
+    }];
+    let dir = rec.dir().to_path_buf();
+    let m = rec.finalize(&tracks, now).unwrap();
+    let t = Transcript {
+        version: 1,
+        language: "en".into(),
+        model: "small".into(),
+        words: text
+            .split_whitespace()
+            .enumerate()
+            .map(|(i, w)| Word {
+                text: w.into(),
+                start: MediaTime::from_secs_f64(60.0 + i as f64 * 0.5).unwrap(),
+                end: MediaTime::from_secs_f64(60.0 + i as f64 * 0.5 + 0.4).unwrap(),
+                confidence: 0.9,
+            })
+            .collect(),
+        note: None,
+        sounds: vec![],
+        segments: vec![],
+        dropped: vec![],
+    };
+    std::fs::write(dir.join("transcript.json"), serde_json::to_vec(&t).unwrap()).unwrap();
+    m.id
+}
+
+struct Rig {
+    daemon: Daemon,
+    model: Arc<Says>,
+    id: String,
+    ask: FakeAsk,
+    _tmp: tempfile::TempDir,
+}
+
+const PRICING: &str = "we agreed to raise the price of the pro plan by ten percent next month";
+
+async fn rig(installed: bool) -> Rig {
+    let (b, tmp) = builder(desktop());
+    let ask = FakeAsk::new(installed);
+    let services = cm_daemon::AiServices {
+        ask: Arc::new(ask.clone()),
+        text_models: Arc::new(FakeTextModels::new().with_installed(&["qwen3.5-4b"])),
+        ..FakeAi::new().services()
+    };
+    let daemon = b.ai(services).build();
+    let id = recording(tmp.path(), "Pricing call", PRICING);
+    recording(
+        tmp.path(),
+        "Office move",
+        "the office move is planned for january and the desks arrive on monday",
+    );
+    daemon
+        .execute_method(Actor::User, 0, "rescan_library", &json!({}))
+        .await
+        .unwrap();
+    let model = Arc::new(Says {
+        reply: Mutex::new(String::new()),
+        calls: Mutex::new(0),
+    });
+    daemon.set_text_model_override(Some(model.clone()));
+    daemon
+        .start_ask_indexer_with(AskOptions {
+            debounce: Duration::from_millis(20),
+        })
+        .unwrap();
+    Rig {
+        daemon,
+        model,
+        id,
+        ask,
+        _tmp: tmp,
+    }
+}
+
+async fn call(r: &Rig, method: &str, p: Value) -> Result<Value, DaemonError> {
+    r.daemon.execute_method(Actor::User, 0, method, &p).await
+}
+
+async fn enable(r: &Rig) {
+    call(
+        r,
+        "set_settings",
+        json!({ "values": { "ai.ask_library": true, "ai.text.provider": "embedded",
+                            "ai.text.model": "qwen3.5-4b" } }),
+    )
+    .await
+    .unwrap();
+}
+
+async fn indexed(r: &Rig) {
+    for _ in 0..200 {
+        r.daemon.wake_ask_indexer();
+        tokio::time::sleep(Duration::from_millis(25)).await;
+        let s = r.daemon.ask_status();
+        if s.indexed == 2 && !s.building {
+            return;
+        }
+    }
+    panic!("not indexed: {:?}", r.daemon.ask_status());
+}
+
+fn reason(e: &DaemonError) -> String {
+    match e {
+        DaemonError::WithData { data, .. } => data["reason"].as_str().unwrap_or("").to_owned(),
+        _ => String::new(),
+    }
+}
+
+fn code(e: &DaemonError) -> ErrorCode {
+    match e {
+        DaemonError::Cm(c) => c.code(),
+        DaemonError::WithData { error, .. } => error.code(),
+        other => panic!("unexpected {other:?}"),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn each_missing_piece_is_named() {
+    let r = rig(true).await;
+    let q = json!({ "question": "what did we decide about pricing" });
+    let e = call(&r, "ask_library", q.clone()).await.unwrap_err();
+    assert_eq!(reason(&e), "ask_library_off");
+    // On, but no text model chosen.
+    call(
+        &r,
+        "set_settings",
+        json!({ "values": { "ai.ask_library": true } }),
+    )
+    .await
+    .unwrap();
+    let e = call(&r, "ask_library", q.clone()).await.unwrap_err();
+    assert_eq!(reason(&e), "no_text_model");
+    // A text model, but no search model.
+    enable(&r).await;
+    r.ask.set_installed(false);
+    let e = call(&r, "ask_library", q).await.unwrap_err();
+    assert_eq!(reason(&e), "no_embedding_model");
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+    // Bad input.
+    let e = call(&r, "ask_library", json!({ "question": "  " }))
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+    let e = call(
+        &r,
+        "ask_library",
+        json!({ "question": "x", "kinds": ["pdf"] }),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_cites_the_recording_and_the_moment() {
+    // AC3
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    *r.model.reply.lock().unwrap() =
+        "They agreed to raise the price of the pro plan by ten percent [1].".into();
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": "what did we decide about the pro plan pricing" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], true);
+    assert_eq!(a["dropped"], 0);
+    let c = &a["citations"][0];
+    assert_eq!(c["capture_id"], r.id.as_str());
+    assert_eq!(c["title"], "Pricing call");
+    assert_eq!(c["start_ms"], 60_000);
+    assert!(PRICING.contains(c["quote"].as_str().unwrap().trim()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_question_nothing_answers_is_not_found() {
+    // AC4
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    *r.model.reply.lock().unwrap() = "Berlin [1].".into();
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": "quarterly revenue forecast for submarines" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], false);
+    assert_eq!(a["answer"], "Not found in your recordings");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_statement_the_chunk_does_not_support_is_dropped_and_counted() {
+    // AC5
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    *r.model.reply.lock().unwrap() =
+        "The company will open a new office in Berlin next spring [1].".into();
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": "what did we decide about the pro plan pricing" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], false);
+    assert_eq!(a["dropped"], 1);
+    assert_eq!(a["nearest"][0]["title"], "Pricing call");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn filters_narrow_the_search_and_the_status_reports_progress() {
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    *r.model.reply.lock().unwrap() = "They agreed to raise the price [1].".into();
+    // Audio only: both fixtures are screen+mic recordings, so nothing is searched.
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": "what did we decide about the pro plan pricing", "kinds": ["audio"] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], false);
+    // After the recordings' date: nothing either.
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": "what did we decide about the pro plan pricing",
+                "since": "2027-01-01" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], false);
+    let s = call(&r, "get_ask_status", json!({})).await.unwrap();
+    assert_eq!(s["status"]["indexed"], 2);
+    assert_eq!(s["status"]["total"], 2);
+    assert_eq!(s["status"]["enabled"], true);
+}

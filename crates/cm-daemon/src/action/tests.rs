@@ -190,6 +190,11 @@ fn samples() -> Vec<(&'static str, Value)> {
         ),
         ("suggest_title", json!({"capture_id": "rec_1"})),
         (
+            "ask_library",
+            json!({"question": "what did we decide?", "kinds": ["audio"], "since": "2026-11-01", "limit": 5}),
+        ),
+        ("get_ask_status", json!({})),
+        (
             "export_captions",
             json!({"capture_id": "rec_1", "format": "vtt"}),
         ),

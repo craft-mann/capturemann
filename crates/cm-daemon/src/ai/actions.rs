@@ -95,6 +95,16 @@ pub enum AiOp {
         occurrence: Option<usize>,
         language: Option<String>,
     },
+    /// ASK-2: a question across the library (changes nothing).
+    AskLibrary {
+        question: String,
+        kinds: Vec<String>,
+        since: Option<String>,
+        until: Option<String>,
+        limit: Option<usize>,
+    },
+    /// ASK-1: the setting, the search model and the index progress.
+    GetAskStatus,
     /// AU-8: a title for the recording from its transcript (changes nothing).
     SuggestTitle {
         capture_id: String,
@@ -207,6 +217,8 @@ impl AiOp {
             AiOp::CutTranscriptWords { .. } => "cut_transcript_words",
             AiOp::ReplaceInTranscript { .. } => "replace_in_transcript",
             AiOp::SuggestTitle { .. } => "suggest_title",
+            AiOp::AskLibrary { .. } => "ask_library",
+            AiOp::GetAskStatus => "get_ask_status",
             AiOp::ExportCaptions { .. } => "export_captions",
             AiOp::Diarize { .. } => "diarize",
             AiOp::SetSpeakers { .. } => "set_speakers",
@@ -410,6 +422,28 @@ impl AiParams {
                 o.insert("capture_id".into(), json!(capture_id));
                 insert_language(&mut o, language);
             }
+            AiOp::AskLibrary {
+                question,
+                kinds,
+                since,
+                until,
+                limit,
+            } => {
+                o.insert("question".into(), json!(question));
+                if !kinds.is_empty() {
+                    o.insert("kinds".into(), json!(kinds));
+                }
+                if let Some(s) = since {
+                    o.insert("since".into(), json!(s));
+                }
+                if let Some(u) = until {
+                    o.insert("until".into(), json!(u));
+                }
+                if let Some(n) = limit {
+                    o.insert("limit".into(), json!(n));
+                }
+            }
+            AiOp::GetAskStatus => {}
             AiOp::ExportCaptions {
                 capture_id,
                 format,
@@ -630,6 +664,8 @@ pub(crate) fn summary(p: &AiParams) -> String {
         AiOp::SuggestTitle { capture_id, .. } => {
             format!("Suggest a title for {capture_id} from its transcript")
         }
+        AiOp::AskLibrary { .. } => "Ask your recordings a question".to_owned(),
+        AiOp::GetAskStatus => "Show the state of Ask your recordings".to_owned(),
         AiOp::ExportCaptions {
             capture_id, format, ..
         } => {
@@ -1258,6 +1294,46 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
                 occurrence,
                 language: translation_language(f)?,
             }
+        }
+        "ask_library" => {
+            f.only(&["question", "kinds", "since", "until", "limit", "request_id"])?;
+            let kinds = match f.obj.get("kinds") {
+                None | Some(Value::Null) => Vec::new(),
+                Some(Value::Array(a)) => a
+                    .iter()
+                    .map(|v| {
+                        v.as_str().map(str::to_owned).ok_or_else(|| {
+                            CmError::invalid_field("kinds", "must be a list of `audio` or `video`")
+                        })
+                    })
+                    .collect::<Result<_, _>>()?,
+                Some(_) => {
+                    return Err(CmError::invalid_field(
+                        "kinds",
+                        "must be a list of `audio` or `video`",
+                    ))
+                }
+            };
+            let limit = match f.obj.get("limit") {
+                None | Some(Value::Null) => None,
+                Some(v) => Some(
+                    v.as_u64()
+                        .filter(|n| (1..=50).contains(n))
+                        .ok_or_else(|| CmError::invalid_field("limit", "must be 1 to 50"))?
+                        as usize,
+                ),
+            };
+            AiOp::AskLibrary {
+                question: f.str_req("question")?,
+                kinds,
+                since: f.str_opt("since")?,
+                until: f.str_opt("until")?,
+                limit,
+            }
+        }
+        "get_ask_status" => {
+            f.only(&["request_id"])?;
+            AiOp::GetAskStatus
         }
         "suggest_title" => {
             f.only(&["capture_id", "language", "request_id"])?;

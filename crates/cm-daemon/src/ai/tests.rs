@@ -112,10 +112,16 @@ fn ai_methods_parse_to_themselves() {
             "cut_transcript_words",
             json!({"capture_id": "rec_1", "from": 59.14, "to": 59.84}),
         ),
+        (
+            "ask_library",
+            json!({"question": "what did we decide about pricing?", "kinds": ["audio", "video"],
+                   "since": "2026-11-01", "until": "2026-12-01", "limit": 5}),
+        ),
+        ("get_ask_status", json!({})),
     ] {
         assert_eq!(parse_ok(m, p).op.method(), m);
     }
-    assert_eq!(AI_METHODS.len(), 35);
+    assert_eq!(AI_METHODS.len(), 37);
 }
 
 /// AU-7: the arguments of the two transcript edits are checked.

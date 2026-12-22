@@ -451,6 +451,14 @@ impl Inner {
                 capture_id,
                 language,
             } => self.suggest_title(capture_id, language).await,
+            AiOp::AskLibrary {
+                question,
+                kinds,
+                since,
+                until,
+                limit,
+            } => self.ask_library(question, kinds, since, until, limit).await,
+            AiOp::GetAskStatus => self.get_ask_status().await,
             AiOp::ExportCaptions {
                 capture_id,
                 format,

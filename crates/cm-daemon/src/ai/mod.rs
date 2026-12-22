@@ -16,6 +16,8 @@
 //! | `replace_in_captions { capture_id, replacements }` | Free | find and replace over the caption lines (AI-6a): one revision, one undo step |
 //! | `cut_transcript_words { capture_id, from, to }` | Free | AU-9: cut the words that start from `from` to `to` out of the audio (one `cut_segments` revision, one undo step) |
 //! | `fix_transcript_words { capture_id, word, replacement, at? }`, `replace_in_transcript { capture_id, find, replace, occurrence? }` | Free | AU-7: fix one occurrence of a word (by its time) or all of them, or find and replace with one match or all; one revision, one undo step |
+//! | `ask_library { question, kinds?, since?, until?, limit? }` | Free (read-only) | ASK-2: an answer from your recordings with checked citations; local only |
+//! | `get_ask_status` | Free (read-only) | ASK-1: the setting, the search model and "indexed n of m" |
 //! | `suggest_title { capture_id }` | Free (read-only) | AU-8: a title from the transcript made by the built-in text model; nothing is renamed |
 //! | `export_captions { capture_id, format }` | Free | SRT or VTT in `exports/`, mapped through the edit list |
 //! | `translate_captions { capture_id, target_language, engine? }` | Free | a `translate` job; `translations/<lang>.json` (AI-5); `get_captions`, `set_captions`, `replace_in_captions` and `export_captions` take an optional `language` |
@@ -130,6 +132,8 @@ pub const AI_METHODS: &[&str] = &[
     "cut_transcript_words",
     "replace_in_transcript",
     "suggest_title",
+    "ask_library",
+    "get_ask_status",
     "export_captions",
     "suggest_zooms",
     "suggest_cuts",
@@ -214,6 +218,7 @@ pub(crate) fn recording_bundle(
 }
 
 mod actions;
+mod ask_library;
 mod captions;
 mod dispatch;
 mod jobs;
