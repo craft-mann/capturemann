@@ -130,6 +130,7 @@ fn spec(dir: &tempfile::TempDir, id: &str) -> EngineSpec {
         model_path: p,
         ram_mb: 6_000,
         context_tokens: 8192,
+        embedding: false,
     }
 }
 
@@ -237,6 +238,7 @@ fn a_model_file_that_is_gone_is_no_text_model() {
             model_path: PathBuf::from("/nonexistent/gone.gguf"),
             ram_mb: 0,
             context_tokens: 4096,
+            embedding: false,
         })
         .unwrap_err();
     assert_eq!(e.kind, ErrorKind::NoTextModel);
@@ -514,4 +516,19 @@ fn the_helper_is_found_by_its_exe_name_in_each_place() {
     );
     std::fs::write(beside.join(&name), b"x").unwrap();
     assert_eq!(locate_helper(&paths).unwrap(), beside.join(&name));
+}
+
+#[test]
+fn embedding_mode_adds_the_embedding_flags_and_no_reasoning_flag() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = spec(&dir, "bge");
+    let chat = engine_args(&s, 9000);
+    assert!(chat.contains(&"--reasoning".to_string()));
+    assert!(!chat.contains(&"--embedding".to_string()));
+    s.embedding = true;
+    let emb = engine_args(&s, 9000);
+    assert!(emb.contains(&"--embedding".to_string()));
+    assert!(!emb.contains(&"--reasoning".to_string()));
+    let i = emb.iter().position(|a| a == "--ubatch-size").unwrap();
+    assert_eq!(emb[i + 1], "8192");
 }

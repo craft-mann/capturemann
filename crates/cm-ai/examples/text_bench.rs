@@ -157,6 +157,7 @@ fn main() {
         model_path,
         ram_mb: 0,
         context_tokens: ctx,
+        embedding: false,
     };
     let config = TextModelConfig::default();
     let embedded = EmbeddedTextModel::new(engine.clone(), spec.clone(), &config);

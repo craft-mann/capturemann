@@ -27,7 +27,7 @@ use cm_core::CmError;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
-pub use self::http::HttpTextModel;
+pub use self::http::{parse_embeddings, HttpTextModel};
 
 /// Settings keys.
 pub const KEY_PROVIDER: &str = "ai.text.provider";

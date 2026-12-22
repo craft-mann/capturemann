@@ -163,6 +163,7 @@ impl Inner {
                     model_path: r.path,
                     ram_mb: r.ram_mb,
                     context_tokens: r.context_tokens.max(512),
+                    embedding: false,
                 },
                 config,
             )),

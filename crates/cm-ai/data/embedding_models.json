@@ -1,0 +1,18 @@
+{
+  "_comment": "Embedding models for Ask your recordings (ASK-1): GGUF files run by the bundled llama-server with --embedding. Same shape and rules as text_models.json (pinned URL at a commit, SHA-256, bytes, licence Apache-2.0 or MIT, exactly one recommended). Pinned Dec 18, 2026 from verification/benchmarks/ask-embedding-model-0.4.1-2026-12-18.md. To use another mirror, put a file of this shape at <config dir>/ai/embedding/catalog.json or point CAPTUREMANN_EMBEDDING_CATALOG at one.",
+  "models": [
+    {
+      "id": "bge-m3-q8",
+      "label": "BGE-M3 (search)",
+      "hint": "Finds the moments in your recordings that match a question. English, Vietnamese and 100 more languages.",
+      "file": "bge-m3-q8_0.gguf",
+      "url": "https://huggingface.co/ggml-org/bge-m3-Q8_0-GGUF/resolve/9eba04c5d75ba5a1595e45de734d36bef4e5cb98/bge-m3-q8_0.gguf",
+      "sha256": "aa473d51f451a22f0fcf39ba3330c14bed38a385712b1113440f69df4047a173",
+      "bytes": 634553760,
+      "ram_mb": 900,
+      "recommended": true,
+      "license": "MIT",
+      "context_tokens": 8192
+    }
+  ]
+}

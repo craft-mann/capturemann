@@ -507,6 +507,62 @@ impl HttpTextModel {
     }
 }
 
+/// Reads an OpenAI `/embeddings` reply: one vector per input, in input order.
+pub fn parse_embeddings(body: &str, expected: usize) -> Result<Vec<Vec<f32>>, String> {
+    let v: Value = serde_json::from_str(body).map_err(|e| format!("not JSON: {e}"))?;
+    let data = v["data"].as_array().ok_or("no `data` array")?;
+    let mut rows: Vec<(usize, Vec<f32>)> = Vec::with_capacity(data.len());
+    for (pos, item) in data.iter().enumerate() {
+        let idx = item["index"].as_u64().map_or(pos, |i| i as usize);
+        let vec: Vec<f32> = item["embedding"]
+            .as_array()
+            .ok_or("an item has no `embedding`")?
+            .iter()
+            .map(|x| x.as_f64().map(|f| f as f32))
+            .collect::<Option<_>>()
+            .ok_or("a vector holds a non-number")?;
+        if vec.is_empty() {
+            return Err("an empty vector".into());
+        }
+        rows.push((idx, vec));
+    }
+    rows.sort_by_key(|r| r.0);
+    if rows.len() != expected {
+        return Err(format!("{} vectors for {expected} inputs", rows.len()));
+    }
+    let dim = rows[0].1.len();
+    if rows.iter().any(|r| r.1.len() != dim) {
+        return Err("vectors of different lengths".into());
+    }
+    Ok(rows.into_iter().map(|r| r.1).collect())
+}
+
+impl HttpTextModel {
+    /// `POST {base_url}/embeddings`: one vector per input text, in order. Loopback only
+    /// ([`check_loopback`]).
+    pub fn embed(&self, inputs: &[String]) -> Result<Vec<Vec<f32>>, TextModelError> {
+        check_loopback(&self.base_url)?;
+        if inputs.is_empty() {
+            return Ok(Vec::new());
+        }
+        let url = format!("{}/embeddings", self.base_url);
+        let body = json!({ "model": self.model, "input": inputs });
+        let headers: [(String, String); 0] = [];
+        let out =
+            post_outcome(&url, &headers, &body, self.timeout(), None).map_err(|f| self.fail(f))?;
+        let Outcome::Reply(r) = out else {
+            return Err(self.unreachable());
+        };
+        if !(200..300).contains(&r.status) {
+            return Err(self.server_error(&r));
+        }
+        parse_embeddings(&r.body, inputs.len()).map_err(|m| TextModelError {
+            kind: ErrorKind::InvalidOutput,
+            message: format!("The search model sent an unusable reply: {m}"),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -523,5 +579,31 @@ mod tests {
             json!({"a": 3})
         );
         assert!(extract_json("no json").is_err());
+    }
+
+    #[test]
+    fn parses_embeddings_in_index_order() {
+        let body =
+            r#"{"data":[{"index":1,"embedding":[0.0,1.0]},{"index":0,"embedding":[1.0,0.0]}]}"#;
+        let v = parse_embeddings(body, 2).unwrap();
+        assert_eq!(v, vec![vec![1.0, 0.0], vec![0.0, 1.0]]);
+    }
+
+    #[test]
+    fn rejects_wrong_count_ragged_and_empty_vectors() {
+        assert!(parse_embeddings(r#"{"data":[{"embedding":[1.0]}]}"#, 2).is_err());
+        assert!(parse_embeddings(
+            r#"{"data":[{"embedding":[1.0]},{"embedding":[1.0,2.0]}]}"#,
+            2
+        )
+        .is_err());
+        assert!(parse_embeddings(r#"{"data":[{"embedding":[]}]}"#, 1).is_err());
+        assert!(parse_embeddings("nope", 1).is_err());
+    }
+
+    #[test]
+    fn embed_refuses_a_remote_host() {
+        let m = HttpTextModel::new("http://example.com/v1", "m", 5);
+        assert!(m.embed(&["a".to_string()]).is_err());
     }
 }

@@ -54,11 +54,14 @@ pub struct EngineSpec {
     pub ram_mb: u32,
     /// `--ctx-size`.
     pub context_tokens: u32,
+    /// Run as an embedding server (`--embedding`, for Ask your recordings) instead of a chat
+    /// model.
+    pub embedding: bool,
 }
 
 /// The helper's command line for `spec` on `port`.
 pub fn engine_args(spec: &EngineSpec, port: u16) -> Vec<String> {
-    vec![
+    let mut args = vec![
         "--host".into(),
         "127.0.0.1".into(),
         "--port".into(),
@@ -77,12 +80,23 @@ pub fn engine_args(spec: &EngineSpec, port: u16) -> Vec<String> {
         "--parallel".into(),
         "1".into(),
         "--no-webui".into(),
+    ];
+    if spec.embedding {
+        // An embedding model has no chat template and no reasoning; the batch must hold a whole
+        // chunk (physical batch size = context) or a long chunk is refused.
+        args.push("--embedding".into());
+        args.push("--batch-size".into());
+        args.push(spec.context_tokens.to_string());
+        args.push("--ubatch-size".into());
+        args.push(spec.context_tokens.to_string());
+    } else {
         // No thinking: a reasoning model (Qwen3.5) otherwise reasons without end at temperature 0
         // and spends the whole token budget before the JSON starts (seen on Oct 27, 2026: two
         // 4096-token requests, no report). Notes need the answer, not the reasoning.
-        "--reasoning".into(),
-        "off".into(),
-    ]
+        args.push("--reasoning".into());
+        args.push("off".into());
+    }
+    args
 }
 
 /// The state the AI page and `get_text_model` show.

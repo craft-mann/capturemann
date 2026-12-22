@@ -211,6 +211,7 @@ fn main() {
         model_path,
         ram_mb: 0,
         context_tokens: ctx,
+        embedding: false,
     };
     let embedded = EmbeddedTextModel::new(engine.clone(), spec, &TextModelConfig::default());
     let started = Instant::now();

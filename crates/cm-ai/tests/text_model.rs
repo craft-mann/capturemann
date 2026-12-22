@@ -343,6 +343,7 @@ fn embedded(engine: Arc<FakeEngine>) -> EmbeddedTextModel {
             model_path: "/models/built-in.gguf".into(),
             ram_mb: 0,
             context_tokens: 8192,
+            embedding: false,
         },
         &TextModelConfig {
             timeout_s: 5,
