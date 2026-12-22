@@ -301,6 +301,9 @@ pub(crate) struct Imported {
 pub struct RecordingEditor {
     app: Entity<AppModel>,
     id: Option<String>,
+    /// A moment to move the playhead to once the recording has loaded (a citation of Ask your
+    /// recordings opens the recording there), in milliseconds of recorded time.
+    pending_seek_ms: Option<i64>,
     load: Load,
     focus: FocusHandle,
     /// The timeline's track area in window px, as painted last frame.
@@ -535,6 +538,7 @@ impl RecordingEditor {
             tab: tabs::Inspector::Speed,
             last_selection: None,
             last_zoom: None,
+            pending_seek_ms: None,
             voice_ui: audio_view::VoiceUi::new(),
             vp: voice_fields::VoicePanels::new(cx),
             rleft: report_left::ReportLeft::default(),
@@ -555,6 +559,19 @@ impl RecordingEditor {
         }
     }
 
+    /// Moves the playhead to `ms` (recorded time): at once when the recording is open, else when
+    /// it has loaded.
+    pub fn seek_ms(&mut self, ms: i64, cx: &mut Context<Self>) {
+        let t = MediaTime::from_ticks(ms.saturating_mul(cm_core::TICKS_PER_SECOND) / 1000);
+        match self.session() {
+            Some(s) => {
+                s.model.seek(t);
+                cx.notify();
+            }
+            None => self.pending_seek_ms = Some(ms),
+        }
+    }
+
     /// Opens recording `id` (a no-op while it is open).
     pub fn set_capture(&mut self, id: &str, cx: &mut Context<Self>) {
         if self.id.as_deref() == Some(id) {
@@ -562,6 +579,7 @@ impl RecordingEditor {
         }
         self.close(cx);
         self.id = Some(id.to_owned());
+        self.pending_seek_ms = None;
         self.tab = tabs::Inspector::Speed;
         self.last_selection = None;
         self.last_zoom = None;
@@ -587,7 +605,13 @@ impl RecordingEditor {
                 this.load = match loaded {
                     Ok(l) => {
                         this.ai.revision = Some(l.revision);
-                        Load::Ready(Box::new(Session::new(&key, l)))
+                        let mut session = Session::new(&key, l);
+                        if let Some(ms) = this.pending_seek_ms.take() {
+                            session.model.seek(MediaTime::from_ticks(
+                                ms.saturating_mul(cm_core::TICKS_PER_SECOND) / 1000,
+                            ));
+                        }
+                        Load::Ready(Box::new(session))
                     }
                     Err(e) => {
                         app::note_open_failed(&e.to_string(), cx);

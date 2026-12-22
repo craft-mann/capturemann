@@ -9,6 +9,7 @@ use gpui::{
 
 use cm_i18n::{tr, tr_ctx};
 
+mod ask;
 mod voice;
 use voice::VoiceField;
 
@@ -809,6 +810,7 @@ impl Render for AiPage {
         let glossary = self.glossary_section(&t, cx);
         let speakers = self.speakers_section(&t, cx);
         let text_model = self.text_model_section(&t, window, cx);
+        let ask_section = self.ask_section(&t, cx);
         let models: AnyElement = if let Some(e) = &load_error {
             card(&t)
                 .flex()
@@ -999,6 +1001,7 @@ impl Render for AiPage {
                                 .flex_col()
                                 .gap(px(24.))
                                 .child(text_model)
+                                .child(ask_section)
                                 .child(glossary)
                                 .child(ignore),
                         ),

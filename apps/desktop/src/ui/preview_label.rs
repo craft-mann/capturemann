@@ -39,16 +39,19 @@ pub enum PreviewFeature {
     MeetingNotice,
     /// The text of an audio recording while it runs (VOC-3).
     LiveTranscript,
+    /// Questions across the transcripts of your recordings (ASK-4).
+    AskLibrary,
 }
 
 impl PreviewFeature {
-    pub const ALL: [PreviewFeature; 6] = [
+    pub const ALL: [PreviewFeature; 7] = [
         PreviewFeature::LongShot,
         PreviewFeature::ClickGuide,
         PreviewFeature::Boards,
         PreviewFeature::QuickCapture,
         PreviewFeature::MeetingNotice,
         PreviewFeature::LiveTranscript,
+        PreviewFeature::AskLibrary,
     ];
 
     /// The stable key: `ui.preview_intro.<key>` is its flag.
@@ -60,6 +63,7 @@ impl PreviewFeature {
             PreviewFeature::QuickCapture => "quick_capture",
             PreviewFeature::MeetingNotice => "meeting_notice",
             PreviewFeature::LiveTranscript => "live_transcript",
+            PreviewFeature::AskLibrary => "ask_library",
         }
     }
 
@@ -72,6 +76,7 @@ impl PreviewFeature {
             PreviewFeature::QuickCapture => tr_ctx!("feature name", "Quick Capture"),
             PreviewFeature::MeetingNotice => tr_ctx!("feature name", "Meeting notice"),
             PreviewFeature::LiveTranscript => tr_ctx!("feature name", "Live transcript"),
+            PreviewFeature::AskLibrary => tr_ctx!("feature name", "Ask your recordings"),
         }
     }
 
@@ -309,6 +314,7 @@ pub fn send_feedback(feature: PreviewFeature, cx: &mut App) {
         PreviewFeature::QuickCapture => "Quick Capture",
         PreviewFeature::MeetingNotice => "Meeting notice",
         PreviewFeature::LiveTranscript => "Live transcript",
+        PreviewFeature::AskLibrary => "Ask your recordings",
     };
     cx.open_url(&feedback_url(name, env!("CARGO_PKG_VERSION")));
 }
@@ -396,6 +402,9 @@ fn popover_lines(feature: PreviewFeature) -> [String; 3] {
             PreviewFeature::LiveTranscript => {
                 tr!("The live text is a draft; the transcript after you stop replaces it.")
             }
+            PreviewFeature::AskLibrary => {
+                tr!("It only reads your transcripts, on this computer; nothing in your library changes.")
+            }
         },
         tr!("Tell us what works and what doesn\u{2019}t."),
     ]
@@ -421,6 +430,9 @@ fn intro_line(feature: PreviewFeature) -> String {
         PreviewFeature::LiveTranscript => {
             tr!("The words of an audio recording appear while it runs.")
         }
+        PreviewFeature::AskLibrary => tr!(
+            "Ask a question and get an answer from your recordings, with the moment of each statement."
+        ),
     }
 }
 

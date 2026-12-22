@@ -140,7 +140,7 @@ impl NavItem {
     /// the permissions setup screen under Settings).
     pub fn of_route(route: &Route) -> NavItem {
         match route {
-            Route::Library => NavItem::AllCaptures,
+            Route::Library | Route::Ask => NavItem::AllCaptures,
             Route::Audio => NavItem::Audio,
             Route::Screenshots | Route::Editor(_) => NavItem::Screenshots,
             Route::Guides | Route::Guide(_) => NavItem::Guides,
@@ -279,6 +279,7 @@ impl SidebarMode {
             | Route::Audio
             | Route::Guides
             | Route::Ai
+            | Route::Ask
             | Route::Agents
             | Route::Permissions => SidebarMode::App,
         }
@@ -911,6 +912,10 @@ pub fn page_heading(route: &Route) -> (String, String) {
         ),
         Route::Agents => (tr_ctx!("breadcrumb", "Intelligence /"), tr!("Agents & CLI")),
         Route::Ai => (tr_ctx!("breadcrumb", "Intelligence /"), tr!("AI models")),
+        Route::Ask => (
+            tr_ctx!("breadcrumb", "Library /"),
+            tr_ctx!("page title", "Ask your recordings"),
+        ),
         Route::Settings => (
             tr_ctx!("breadcrumb", "Studio /"),
             tr_ctx!("navigation", "Settings"),
@@ -941,6 +946,7 @@ mod tests {
             Route::Publish("rec_1".into()),
             Route::Settings,
             Route::Ai,
+            Route::Ask,
             Route::Permissions,
         ]
     }

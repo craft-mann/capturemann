@@ -1,5 +1,5 @@
 # Vietnamese (Tiếng Việt) catalogue of the CaptureMann UI.
-# Entries marked `#, fuzzy` are drafts the app shows anyway. None are left: the 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`).
+# Entries marked `#, fuzzy` are drafts the app shows anyway. The 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`). The 35 strings of Ask your recordings (0.4.1, Dec 22, 2026) are drafts until a native reader has been through them.
 # Everything else was reviewed by the maintainer (native reading: 0.2.0 strings Oct 27, 2026; the remaining draft sheet Nov 6, 2026).
 # Entries with `# FACT: owner review required` state what the app really does (privacy, permissions,
 # deletion, confirmations): read each one. Terms follow locales/vi-glossary.md.
@@ -12846,3 +12846,145 @@ msgstr "Đã tạm dừng"
 
 msgid "Only the sound of {name}"
 msgstr "Chỉ âm thanh của {name}"
+
+#, fuzzy
+msgid "Answer a question from your recordings"
+msgstr "Trả lời câu hỏi từ các bản ghi của bạn"
+
+#, fuzzy
+msgid "Answers need a text model. Download one in AI models, then ask again."
+msgstr "Câu trả lời cần một mô hình văn bản. Hãy tải một mô hình trong Mô hình AI, rồi hỏi lại."
+
+#, fuzzy
+msgid "Ask"
+msgstr "Hỏi"
+
+#, fuzzy
+msgid "Ask a question"
+msgstr "Đặt câu hỏi"
+
+#, fuzzy
+msgid "Ask a question and get an answer from your recordings, with the moment of each statement."
+msgstr "Đặt câu hỏi và nhận câu trả lời từ các bản ghi của bạn, kèm thời điểm của từng ý."
+
+#, fuzzy
+msgid "Ask a question and get an answer from your transcripts, with the moment of each statement. Everything runs on this computer."
+msgstr "Đặt câu hỏi và nhận câu trả lời từ các bản chép lời của bạn, kèm thời điểm của từng ý. Mọi thứ chạy ngay trên máy này."
+
+#, fuzzy
+msgid "Ask in your own words. The answer comes from your transcripts, on this computer, and every statement links to the moment it was said."
+msgstr "Hãy hỏi theo cách của bạn. Câu trả lời lấy từ các bản chép lời, ngay trên máy này, và mỗi ý đều dẫn đến thời điểm được nói."
+
+#, fuzzy
+msgid "Ask your recordings"
+msgstr "Hỏi các bản ghi của bạn"
+
+#, fuzzy
+msgctxt "feature name"
+msgid "Ask your recordings"
+msgstr "Hỏi các bản ghi của bạn"
+
+#, fuzzy
+msgctxt "page title"
+msgid "Ask your recordings"
+msgstr "Hỏi các bản ghi của bạn"
+
+#, fuzzy
+msgid "Ask your recordings is off. Turn it on in AI models."
+msgstr "Tính năng Hỏi các bản ghi đang tắt. Hãy bật trong Mô hình AI."
+
+#, fuzzy
+msgid "Download the search model"
+msgstr "Tải mô hình tìm kiếm"
+
+#, fuzzy
+msgid "Download the search model ({size} MB)"
+msgstr "Tải mô hình tìm kiếm ({size} MB)"
+
+#, fuzzy
+msgid "Download the search model to start."
+msgstr "Hãy tải mô hình tìm kiếm để bắt đầu."
+
+#, fuzzy
+msgid "Downloading the search model…"
+msgstr "Đang tải mô hình tìm kiếm…"
+
+#, fuzzy
+msgid "Indexing your recordings: {done} of {total}"
+msgstr "Đang lập chỉ mục các bản ghi: {done}/{total}"
+
+#, fuzzy
+msgid "It only reads your transcripts, on this computer; nothing in your library changes."
+msgstr "Tính năng này chỉ đọc các bản chép lời, ngay trên máy này; thư viện của bạn không thay đổi."
+
+#, fuzzy
+msgid "No transcribed recordings yet."
+msgstr "Chưa có bản ghi nào được chép lời."
+
+#, fuzzy
+msgid "Not found in your recordings"
+msgstr "Không tìm thấy trong các bản ghi của bạn"
+
+#, fuzzy
+msgid "Off. Nothing is indexed while it is off."
+msgstr "Đang tắt. Khi tắt, không có gì được lập chỉ mục."
+
+#, fuzzy
+msgid "Open {title} at {moment}"
+msgstr "Mở {title} tại {moment}"
+
+#, fuzzy
+msgid "Questions across your transcripts"
+msgstr "Câu hỏi trên các bản chép lời của bạn"
+
+#, fuzzy
+msgid "Reading your recordings…"
+msgstr "Đang đọc các bản ghi của bạn…"
+
+#, fuzzy
+msgid "Remove the search model"
+msgstr "Gỡ mô hình tìm kiếm"
+
+#, fuzzy
+msgid "Search needs its model. Download the search model in AI models, then ask again."
+msgstr "Tìm kiếm cần mô hình riêng. Hãy tải mô hình tìm kiếm trong Mô hình AI, rồi hỏi lại."
+
+#, fuzzy
+msgid "Show the state of Ask your recordings"
+msgstr "Xem trạng thái của Hỏi các bản ghi"
+
+#, fuzzy
+msgid "Sources"
+msgstr "Nguồn"
+
+#, fuzzy
+msgid "The answer could not be read."
+msgstr "Không đọc được câu trả lời."
+
+#, fuzzy
+msgid "The closest recordings:"
+msgstr "Các bản ghi gần nhất:"
+
+#, fuzzy
+msgid "The download did not finish. Try again."
+msgstr "Việc tải chưa hoàn tất. Hãy thử lại."
+
+#, fuzzy
+msgid "What did we decide about pricing last month?"
+msgstr "Tháng trước chúng ta đã quyết định gì về giá?"
+
+#, fuzzy
+msgid "Your question"
+msgstr "Câu hỏi của bạn"
+
+#, fuzzy
+msgid "Your recordings are still being indexed. Ask again in a moment."
+msgstr "Các bản ghi của bạn vẫn đang được lập chỉ mục. Hãy hỏi lại sau giây lát."
+
+#, fuzzy
+msgid "{done} of {total} recordings are indexed."
+msgstr "Đã lập chỉ mục {done}/{total} bản ghi."
+
+#, fuzzy
+msgid "{n} statement(s) were left out because their source did not check out."
+msgstr "{n} ý đã bị bỏ vì nguồn của chúng không khớp."

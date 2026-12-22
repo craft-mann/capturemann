@@ -2,9 +2,11 @@
 //! display-free modules of this crate.
 
 pub mod ai;
+pub mod ai_ask;
 pub mod ai_view;
 pub mod ai_voice;
 pub mod app;
+pub mod ask_view;
 pub mod audio_cache;
 pub mod bar_layout;
 pub mod board_sheet;

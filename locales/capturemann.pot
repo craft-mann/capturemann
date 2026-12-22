@@ -504,7 +504,13 @@ msgstr ""
 msgid "Another speaker already has that name."
 msgstr ""
 
+msgid "Answer a question from your recordings"
+msgstr ""
+
 msgid "Answer “Is this video made for kids?” to publish."
+msgstr ""
+
+msgid "Answers need a text model. Download one in AI models, then ask again."
 msgstr ""
 
 msgid "Any language; each line keeps its start and end."
@@ -552,7 +558,28 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
+msgid "Ask"
+msgstr ""
+
+msgid "Ask a question"
+msgstr ""
+
+msgid "Ask a question and get an answer from your recordings, with the moment of each statement."
+msgstr ""
+
+msgid "Ask a question and get an answer from your transcripts, with the moment of each statement. Everything runs on this computer."
+msgstr ""
+
+msgid "Ask in your own words. The answer comes from your transcripts, on this computer, and every statement links to the moment it was said."
+msgstr ""
+
 msgid "Ask to record when a meeting starts"
+msgstr ""
+
+msgid "Ask your recordings"
+msgstr ""
+
+msgid "Ask your recordings is off. Turn it on in AI models."
 msgstr ""
 
 msgid "Attendees"
@@ -2000,6 +2027,15 @@ msgstr ""
 msgid "Download the recommended model ({size})"
 msgstr ""
 
+msgid "Download the search model"
+msgstr ""
+
+msgid "Download the search model ({size} MB)"
+msgstr ""
+
+msgid "Download the search model to start."
+msgstr ""
+
 msgid "Download the speech model \"{name}\" (about {mb} MB) from the internet"
 msgstr ""
 
@@ -2007,6 +2043,9 @@ msgid "Download {size}"
 msgstr ""
 
 msgid "Downloading and deleting speech models always ask first."
+msgstr ""
+
+msgid "Downloading the search model…"
 msgstr ""
 
 msgid "Downloading {percent}%"
@@ -2815,6 +2854,9 @@ msgstr ""
 msgid "Increase zoom scale"
 msgstr ""
 
+msgid "Indexing your recordings: {done} of {total}"
+msgstr ""
+
 msgid "Inspector"
 msgstr ""
 
@@ -2852,6 +2894,9 @@ msgid "It never records what you type."
 msgstr ""
 
 msgid "It only asks; your recordings are normal recordings."
+msgstr ""
+
+msgid "It only reads your transcripts, on this computer; nothing in your library changes."
 msgstr ""
 
 msgid "It reached the size limit of 50 megapixels. Everything up to there is kept."
@@ -3799,6 +3844,9 @@ msgstr ""
 msgid "No text was found in this image, so there is nothing to turn into bars."
 msgstr ""
 
+msgid "No transcribed recordings yet."
+msgstr ""
+
 msgid "No transcript yet. Transcribe the microphone to get captions; it runs on {this_computer}."
 msgstr ""
 
@@ -3887,6 +3935,9 @@ msgid "Not deleted online: {items}."
 msgstr ""
 
 msgid "Not enough room to move"
+msgstr ""
+
+msgid "Not found in your recordings"
 msgstr ""
 
 msgid "Not granted"
@@ -3981,6 +4032,9 @@ msgid "Numbering {text}"
 msgstr ""
 
 msgid "Off"
+msgstr ""
+
+msgid "Off. Nothing is indexed while it is off."
 msgstr ""
 
 msgid "Off: every recording starts bottom-left."
@@ -4155,6 +4209,9 @@ msgid "Open the sheet"
 msgstr ""
 
 msgid "Open the window you want, then try again, or use Pick on screen."
+msgstr ""
+
+msgid "Open {title} at {moment}"
 msgstr ""
 
 msgid "Opening the capture…"
@@ -4583,6 +4640,9 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
+msgid "Questions across your transcripts"
+msgstr ""
+
 msgid "Quick Capture"
 msgstr ""
 
@@ -4674,6 +4734,9 @@ msgid "Reading the transcript…"
 msgstr ""
 
 msgid "Reading while you record uses more power. The recording is not affected either way."
+msgstr ""
+
+msgid "Reading your recordings…"
 msgstr ""
 
 msgid "Reading…"
@@ -4987,6 +5050,9 @@ msgid "Remove model"
 msgstr ""
 
 msgid "Remove the originals after importing"
+msgstr ""
+
+msgid "Remove the search model"
 msgstr ""
 
 msgid "Remove the selected zoom"
@@ -5434,6 +5500,9 @@ msgstr ""
 msgid "Search commands…"
 msgstr ""
 
+msgid "Search needs its model. Download the search model in AI models, then ask again."
+msgstr ""
+
 msgid "Search recordings"
 msgstr ""
 
@@ -5577,6 +5646,9 @@ msgstr ""
 msgid "Show the picture at full size"
 msgstr ""
 
+msgid "Show the state of Ask your recordings"
+msgstr ""
+
 msgid "Show webcam bubble"
 msgstr ""
 
@@ -5667,6 +5739,9 @@ msgid "Sound settings"
 msgstr ""
 
 msgid "Sounds from apps, without your own"
+msgstr ""
+
+msgid "Sources"
 msgstr ""
 
 msgid "Space skips it, Esc cancels it."
@@ -6176,6 +6251,9 @@ msgstr ""
 msgid "The accounts file could not be read: {error}"
 msgstr ""
 
+msgid "The answer could not be read."
+msgstr ""
+
 msgid "The app credentials of this account are missing. Connect it again in Settings → Destinations."
 msgstr ""
 
@@ -6267,6 +6345,9 @@ msgstr ""
 msgid "The clipboard wasn’t available"
 msgstr ""
 
+msgid "The closest recordings:"
+msgstr ""
+
 msgid "The confirmation dialog timed out, so nothing was sent to YouTube."
 msgstr ""
 
@@ -6295,6 +6376,9 @@ msgid "The destinations file could not be read, so none are listed: {error}"
 msgstr ""
 
 msgid "The displays could not be listed."
+msgstr ""
+
+msgid "The download did not finish. Try again."
 msgstr ""
 
 msgid "The empty guide was not kept."
@@ -7307,6 +7391,9 @@ msgstr ""
 msgid "What are you recording?"
 msgstr ""
 
+msgid "What did we decide about pricing last month?"
+msgstr ""
+
 msgid "What happens before a screenshot is taken."
 msgstr ""
 
@@ -7562,6 +7649,12 @@ msgstr ""
 
 #. FACT: owner review required (every permission note states what macOS does)
 msgid "Your organization or Screen Time blocks this. Only an administrator can allow it."
+msgstr ""
+
+msgid "Your question"
+msgstr ""
+
+msgid "Your recordings are still being indexed. Ask again in a moment."
 msgstr ""
 
 msgid "Your screenshots and recordings will show up here."
@@ -8029,6 +8122,9 @@ msgstr ""
 msgid "{done} of {total}"
 msgstr ""
 
+msgid "{done} of {total} recordings are indexed."
+msgstr ""
+
 msgid "{error} Use Reconnect to sign in again."
 msgstr ""
 
@@ -8471,6 +8567,9 @@ msgid "{n} speaker"
 msgid_plural "{n} speakers"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "{n} statement(s) were left out because their source did not check out."
+msgstr ""
 
 msgid "{n} step"
 msgid_plural "{n} steps"
@@ -10096,6 +10195,10 @@ msgid "recording"
 msgstr ""
 
 msgctxt "feature name"
+msgid "Ask your recordings"
+msgstr ""
+
+msgctxt "feature name"
 msgid "Boards"
 msgstr ""
 
@@ -10809,6 +10912,10 @@ msgstr ""
 
 msgctxt "output"
 msgid "Length"
+msgstr ""
+
+msgctxt "page title"
+msgid "Ask your recordings"
 msgstr ""
 
 msgctxt "page title"

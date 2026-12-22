@@ -115,6 +115,7 @@ fn corpus() -> Vec<(String, String)> {
         Route::Publish(id()),
         Route::Settings,
         Route::Ai,
+        Route::Ask,
         Route::Permissions,
     ] {
         let (crumb, title) = page_heading(&r);

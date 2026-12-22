@@ -82,6 +82,9 @@ pub enum Route {
     /// AI: the speech-model manager and the AI switches (M5, `specs/features/07-ai.md`). Its own
     /// sidebar section, not a page of Settings.
     Ai,
+    /// Ask your recordings (ASK-4): a question across the transcripts, answered with citations.
+    /// A page of the library group, reached from the AI page and the library.
+    Ask,
     /// The permissions setup screen (PRM-1): first run, and "Reopen setup" in Settings. A screen
     /// of the main window, not a separate window.
     Permissions,
@@ -185,6 +188,11 @@ pub struct AppModel {
     pub ai: crate::ai::models::ModelsVm,
     /// The built-in text models of the AI page (AI-7): the list by memory tier and its downloads.
     pub builtin: crate::ai::builtin::BuiltInVm,
+    /// Ask your recordings (ASK-4): the index status, the search-model download and the answer.
+    pub ask: crate::ai::ask::AskVm,
+    /// A recording to open at a moment: set by a citation of Ask your recordings, taken by the
+    /// recording editor (`(capture id, milliseconds)`).
+    pub open_seek: Option<(String, i64)>,
     /// Transcriptions in flight (the details card and the recording editor read them).
     pub transcribe: crate::ai::jobs::TranscribeVm,
     /// How many agent activity entries were already handled (toasts, sidebar card).
@@ -338,6 +346,8 @@ impl AppModel {
                 ..Default::default()
             },
             builtin: crate::ai::builtin::BuiltInVm::default(),
+            ask: crate::ai::ask::AskVm::default(),
+            open_seek: None,
             transcribe: crate::ai::jobs::TranscribeVm::with_regen_original_audio(
                 settings
                     .get(cm_ai::pipeline::KEY_RAW_MIC)

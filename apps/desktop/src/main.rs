@@ -211,6 +211,7 @@ fn main() {
         "destinations" => Some(Route::Destinations),
         "agents" => Some(Route::Agents),
         "ai" => Some(Route::Ai),
+        "ask" => Some(Route::Ask),
         "settings" => Some(Route::Settings),
         _ => None,
     });

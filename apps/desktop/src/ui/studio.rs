@@ -224,6 +224,7 @@ pub struct Studio {
     rec_editor: Entity<RecordingEditor>,
     publish: Entity<PublishPage>,
     ai: Entity<AiPage>,
+    ask: Entity<crate::ui::ask_view::AskPage>,
     /// The import sheet (IMP-5), drawn over the window while it is open.
     import_sheet: Entity<crate::ui::import_sheet::ImportSheetView>,
     /// The Export selected sheet (BLK-1) and the Make a board sheet (BRD-1).
@@ -271,6 +272,7 @@ impl Studio {
         let rec_editor = cx.new(|cx| RecordingEditor::new(app.clone(), cx));
         let publish = cx.new(|cx| PublishPage::new(app.clone(), cx));
         let ai = cx.new(|cx| AiPage::new(app.clone(), cx));
+        let ask = cx.new(|cx| crate::ui::ask_view::AskPage::new(app.clone(), cx));
         let import_sheet =
             cx.new(|cx| crate::ui::import_sheet::ImportSheetView::new(app.clone(), cx));
         let bulk_sheet = cx.new(|cx| crate::ui::bulk_sheet::BulkSheetView::new(app.clone(), cx));
@@ -311,6 +313,7 @@ impl Studio {
             rec_editor,
             publish,
             ai,
+            ask,
             import_sheet,
             bulk_sheet,
             board_sheet,
@@ -440,6 +443,17 @@ impl Render for Studio {
             }
             Route::RecordingEditor(id) => {
                 self.rec_editor.update(cx, |e, cx| e.set_capture(id, cx));
+                // A citation of Ask your recordings opens the recording at its moment.
+                let seek = self.app.update(cx, |m, _| match m.open_seek.take() {
+                    Some((cid, ms)) if &cid == id => Some(ms),
+                    other => {
+                        m.open_seek = other;
+                        None
+                    }
+                });
+                if let Some(ms) = seek {
+                    self.rec_editor.update(cx, |e, cx| e.seek_ms(ms, cx));
+                }
                 self.rec_editor.clone().into_any_element()
             }
             Route::Publish(id) => {
@@ -450,6 +464,7 @@ impl Render for Studio {
                 self.settings.clone().into_any_element()
             }
             Route::Ai => self.ai.clone().into_any_element(),
+            Route::Ask => self.ask.clone().into_any_element(),
             Route::Permissions => self.permissions.clone().into_any_element(),
             Route::Editor(id) => {
                 self.editor.update(cx, |e, cx| e.set_capture(id, cx));

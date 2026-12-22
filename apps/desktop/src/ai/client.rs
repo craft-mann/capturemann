@@ -665,6 +665,32 @@ impl AiClient {
             .ok_or_else(|| AiError::message("suggest_title: the answer has no title"))
     }
 
+    /// `ask_library` (ASK-2): the answer with its checked citations. Read-only.
+    pub async fn ask_library(&self, question: &str) -> Result<Value, AiError> {
+        self.transport
+            .call("ask_library", json!({ "question": question }))
+            .await
+    }
+
+    /// `get_ask_status` (ASK-1): the switch, the search model and the index progress.
+    pub async fn get_ask_status(&self) -> Result<Value, AiError> {
+        self.transport.call("get_ask_status", json!({})).await
+    }
+
+    /// Starts a user-requested search-model download; returns the job id (progress arrives as
+    /// `model.download.progress` events with `kind: "ask"`).
+    pub async fn download_ask_model(&self) -> Result<String, AiError> {
+        let v = self.transport.call("download_ask_model", json!({})).await?;
+        job_id("download_ask_model", &v)
+    }
+
+    pub async fn remove_ask_model(&self) -> Result<(), AiError> {
+        self.transport
+            .call("remove_ask_model", json!({}))
+            .await
+            .map(|_| ())
+    }
+
     /// `diarize` (AI-8): starts the speaker job. `num_speakers` is the "How many people?" answer
     /// (`None`: not sure); `headset` is "My microphone only hears me". The result arrives as
     /// `speakers.ready`. Without a speaker model the daemon answers `no_speaker_model`.
