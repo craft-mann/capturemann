@@ -157,6 +157,10 @@ pub const ACTIONS: &[ActionSpec] = &[
     // ASK-2, ASK-1: questions across the library (read-only, local) and the index state.
     spec("ask_library", Tier::Free, false),
     spec("get_ask_status", Tier::Free, false),
+    // The search model is network traffic (download) and a deleted file (remove): Confirm, like
+    // the text models.
+    spec("download_ask_model", Tier::Confirm, true),
+    spec("remove_ask_model", Tier::Confirm, true),
     spec("export_captions", Tier::Free, true),
     // AI-5: a `translate` job writing `translations/<lang>.json`. Free with Whisper or the
     // built-in text model.

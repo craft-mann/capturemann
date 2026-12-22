@@ -298,3 +298,43 @@ async fn filters_narrow_the_search_and_the_status_reports_progress() {
     assert_eq!(s["status"]["total"], 2);
     assert_eq!(s["status"]["enabled"], true);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_search_model_downloads_as_a_job_and_can_be_removed() {
+    let (b, tmp) = builder(desktop());
+    let queue = cm_daemon::library_job_queue(tmp.path()).unwrap();
+    let ask = FakeAsk::new(false);
+    let services = cm_daemon::AiServices {
+        ask: Arc::new(ask.clone()),
+        ..FakeAi::new().services()
+    };
+    let confirmer = Arc::new(cm_daemon::testing::FixedConfirmer::new(
+        cm_daemon::Decision::Approve,
+    ));
+    let daemon = b.jobs(queue).confirmer(confirmer).ai(services).build();
+    daemon.register_ai_handlers().unwrap();
+    daemon.start_jobs().unwrap();
+    let go = |m: &'static str| {
+        let d = daemon.clone();
+        async move { d.execute_method(Actor::User, 0, m, &json!({})).await }
+    };
+    let started = go("download_ask_model").await.unwrap();
+    let job = started["job_id"].as_str().unwrap().to_owned();
+    for _ in 0..200 {
+        let j = daemon
+            .execute_method(Actor::User, 0, "get_job", &json!({ "job_id": job }))
+            .await
+            .unwrap();
+        if j["state"] == "done" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(ask.installed_now());
+    // Already there: a second download is refused; removal works once.
+    let again = go("download_ask_model").await;
+    assert!(again.is_err(), "{again:?}");
+    assert_eq!(go("remove_ask_model").await.unwrap()["removed"], true);
+    assert!(!ask.installed_now());
+    assert!(go("remove_ask_model").await.is_err());
+}

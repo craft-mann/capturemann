@@ -15,7 +15,7 @@ impl Daemon {
             Arc::new(ModelDownloadHandler {
                 events: inner.events.clone(),
                 download: Arc::new(move |m, p| speech.download(m, p)),
-                text: false,
+                kind: None,
             }),
         )?;
         let text_models = inner.ai.text_models.clone();
@@ -24,7 +24,16 @@ impl Daemon {
             Arc::new(ModelDownloadHandler {
                 events: inner.events.clone(),
                 download: Arc::new(move |m, p| text_models.download(m, p)),
-                text: true,
+                kind: Some("text"),
+            }),
+        )?;
+        let ask = inner.ai.ask.clone();
+        self.register_job_handler(
+            JOB_ASK_MODEL_DOWNLOAD,
+            Arc::new(ModelDownloadHandler {
+                events: inner.events.clone(),
+                download: Arc::new(move |m, p| ask.download(m, p)),
+                kind: Some("ask"),
             }),
         )?;
         self.register_job_handler(
@@ -226,6 +235,9 @@ impl Inner {
         ) {
             return self.plan_text_model(p).await;
         }
+        if matches!(p.op, AiOp::DownloadAskModel | AiOp::RemoveAskModel) {
+            return self.plan_ask_model(p).await;
+        }
         let list = self.model_list().await?;
         let (model, download) = match &p.op {
             AiOp::DownloadModel { model } => (model, true),
@@ -360,6 +372,8 @@ impl Inner {
             AiOp::DownloadTextModel { model } => self.download_text_model(actor, model).await,
             AiOp::SelectTextModel { model } => self.select_text_model(model).await,
             AiOp::RemoveTextModel { model } => self.remove_text_model(model).await,
+            AiOp::DownloadAskModel => self.download_ask_model(actor).await,
+            AiOp::RemoveAskModel => self.remove_ask_model().await,
             AiOp::Transcribe {
                 capture_id,
                 language,

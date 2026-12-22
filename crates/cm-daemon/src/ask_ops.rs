@@ -147,20 +147,28 @@ fn run_once(
     set_status(status, |s| {
         s.enabled = true;
         s.model_installed = true;
-        s.building = true;
+        s.building = false;
         s.reason = None;
         s.error = None;
     });
     let st = status.clone();
+    let on = status.clone();
+    // "Building" means chunks are being embedded now, not that a pass is looking at the library.
+    let mut on_embed = || set_status(&on, |s| s.building = true);
     let mut progress = |done: usize, total: usize| {
         set_status(&st, |s| {
             s.total = total;
-            s.indexed = done;
+            // Only a real build moves the counter: a pass that finds nothing to do must not make
+            // "indexed n of m" flicker.
+            if s.building {
+                s.indexed = done;
+            }
         });
         // Stop between two captures when the setting was turned off meanwhile.
         true
     };
-    match cm_ai::ask::index::sync_library(library, embedder.as_ref(), &mut progress) {
+    match cm_ai::ask::index::sync_library(library, embedder.as_ref(), &mut on_embed, &mut progress)
+    {
         Ok(r) => {
             set_status(status, |s| {
                 s.building = false;

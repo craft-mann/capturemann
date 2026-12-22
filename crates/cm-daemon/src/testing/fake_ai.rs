@@ -701,6 +701,11 @@ impl FakeAsk {
         }
     }
 
+    /// Whether the fake search model is installed right now.
+    pub fn installed_now(&self) -> bool {
+        self.installed.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     pub fn set_installed(&self, on: bool) {
         self.installed
             .store(on, std::sync::atomic::Ordering::SeqCst);
@@ -709,11 +714,14 @@ impl FakeAsk {
 
 impl crate::ai::AskService for FakeAsk {
     fn list(&self) -> Result<cm_ai::text_model::store::TextModelList, CmError> {
-        Ok(
+        let mut l =
             cm_ai::ask::embedding::open(std::env::temp_dir().join("cm-fake-embedding-none"))
                 .0
-                .list(),
-        )
+                .list();
+        for m in &mut l.models {
+            m.info.installed = self.installed_now();
+        }
+        Ok(l)
     }
 
     fn download(

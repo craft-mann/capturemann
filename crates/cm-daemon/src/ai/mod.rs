@@ -17,6 +17,7 @@
 //! | `cut_transcript_words { capture_id, from, to }` | Free | AU-9: cut the words that start from `from` to `to` out of the audio (one `cut_segments` revision, one undo step) |
 //! | `fix_transcript_words { capture_id, word, replacement, at? }`, `replace_in_transcript { capture_id, find, replace, occurrence? }` | Free | AU-7: fix one occurrence of a word (by its time) or all of them, or find and replace with one match or all; one revision, one undo step |
 //! | `ask_library { question, kinds?, since?, until?, limit? }` | Free (read-only) | ASK-2: an answer from your recordings with checked citations; local only |
+//! | `download_ask_model`, `remove_ask_model` | **Confirm** | ASK-1: the search model (BGE-M3, MIT) of Ask your recordings; job type `ask_model_download` |
 //! | `get_ask_status` | Free (read-only) | ASK-1: the setting, the search model and "indexed n of m" |
 //! | `suggest_title { capture_id }` | Free (read-only) | AU-8: a title from the transcript made by the built-in text model; nothing is renamed |
 //! | `export_captions { capture_id, format }` | Free | SRT or VTT in `exports/`, mapped through the edit list |
@@ -79,6 +80,8 @@ use crate::events::{self, EventBus};
 pub const JOB_MODEL_DOWNLOAD: &str = "model_download";
 /// Job type of a user-started text-model download (AI-7, the built-in engine).
 pub const JOB_TEXT_MODEL_DOWNLOAD: &str = "text_model_download";
+/// The download of the search model of Ask your recordings (ASK-1).
+pub const JOB_ASK_MODEL_DOWNLOAD: &str = "ask_model_download";
 /// The transcript in the bundle folder.
 pub const TRANSCRIPT_FILE: &str = "transcript.json";
 /// Setting: transcribe after every recording (default on only with at least [`AUTO_MIN_RAM_GB`]).
@@ -133,6 +136,8 @@ pub const AI_METHODS: &[&str] = &[
     "replace_in_transcript",
     "suggest_title",
     "ask_library",
+    "download_ask_model",
+    "remove_ask_model",
     "get_ask_status",
     "export_captions",
     "suggest_zooms",
@@ -219,6 +224,7 @@ pub(crate) fn recording_bundle(
 
 mod actions;
 mod ask_library;
+mod ask_model;
 mod captions;
 mod dispatch;
 mod jobs;

@@ -118,10 +118,12 @@ fn ai_methods_parse_to_themselves() {
                    "since": "2026-11-01", "until": "2026-12-01", "limit": 5}),
         ),
         ("get_ask_status", json!({})),
+        ("download_ask_model", json!({})),
+        ("remove_ask_model", json!({})),
     ] {
         assert_eq!(parse_ok(m, p).op.method(), m);
     }
-    assert_eq!(AI_METHODS.len(), 37);
+    assert_eq!(AI_METHODS.len(), 39);
 }
 
 /// AU-7: the arguments of the two transcript edits are checked.

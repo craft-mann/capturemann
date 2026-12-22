@@ -105,6 +105,10 @@ pub enum AiOp {
     },
     /// ASK-1: the setting, the search model and the index progress.
     GetAskStatus,
+    /// ASK-1: downloads the search model (network).
+    DownloadAskModel,
+    /// ASK-1: deletes the search model.
+    RemoveAskModel,
     /// AU-8: a title for the recording from its transcript (changes nothing).
     SuggestTitle {
         capture_id: String,
@@ -219,6 +223,8 @@ impl AiOp {
             AiOp::SuggestTitle { .. } => "suggest_title",
             AiOp::AskLibrary { .. } => "ask_library",
             AiOp::GetAskStatus => "get_ask_status",
+            AiOp::DownloadAskModel => "download_ask_model",
+            AiOp::RemoveAskModel => "remove_ask_model",
             AiOp::ExportCaptions { .. } => "export_captions",
             AiOp::Diarize { .. } => "diarize",
             AiOp::SetSpeakers { .. } => "set_speakers",
@@ -443,7 +449,7 @@ impl AiParams {
                     o.insert("limit".into(), json!(n));
                 }
             }
-            AiOp::GetAskStatus => {}
+            AiOp::GetAskStatus | AiOp::DownloadAskModel | AiOp::RemoveAskModel => {}
             AiOp::ExportCaptions {
                 capture_id,
                 format,
@@ -666,6 +672,12 @@ pub(crate) fn summary(p: &AiParams) -> String {
         }
         AiOp::AskLibrary { .. } => "Ask your recordings a question".to_owned(),
         AiOp::GetAskStatus => "Show the state of Ask your recordings".to_owned(),
+        AiOp::DownloadAskModel => {
+            "Download the search model of Ask your recordings from the internet".to_owned()
+        }
+        AiOp::RemoveAskModel => {
+            "Delete the search model of Ask your recordings from this computer".to_owned()
+        }
         AiOp::ExportCaptions {
             capture_id, format, ..
         } => {
@@ -1334,6 +1346,14 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
         "get_ask_status" => {
             f.only(&["request_id"])?;
             AiOp::GetAskStatus
+        }
+        "download_ask_model" => {
+            f.only(&["request_id"])?;
+            AiOp::DownloadAskModel
+        }
+        "remove_ask_model" => {
+            f.only(&["request_id"])?;
+            AiOp::RemoveAskModel
         }
         "suggest_title" => {
             f.only(&["capture_id", "language", "request_id"])?;

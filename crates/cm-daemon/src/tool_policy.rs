@@ -314,6 +314,8 @@ mod tests {
             "remove_model",
             "download_text_model",
             "remove_text_model",
+            "download_ask_model",
+            "remove_ask_model",
         ] {
             assert_eq!(
                 effective_tier(&ss(locked), &allow(locked)),

@@ -201,14 +201,16 @@ pub(super) type DownloadFn = Arc<
 pub(super) struct ModelDownloadHandler {
     pub(super) events: EventBus,
     pub(super) download: DownloadFn,
-    pub(super) text: bool,
+    /// What the events say the model is for: `None` for speech models, `Some("text")` for the
+    /// built-in text models, `Some("ask")` for the search model of Ask your recordings.
+    pub(super) kind: Option<&'static str>,
 }
 
 impl ModelDownloadHandler {
     fn tag(&self, mut v: Value) -> Value {
-        if self.text {
+        if let Some(k) = self.kind {
             if let Some(o) = v.as_object_mut() {
-                o.insert("kind".into(), json!("text"));
+                o.insert("kind".into(), json!(k));
             }
         }
         v
@@ -226,13 +228,13 @@ impl JobHandler for ModelDownloadHandler {
             .ok_or_else(|| CmError::invalid_field("model", "is required"))?
             .to_owned();
         let (flag, watcher) = interrupt_flag(&ctx);
-        let (download, events, reporter, run_flag, id, text) = (
+        let (download, events, reporter, run_flag, id, kind) = (
             self.download.clone(),
             self.events.clone(),
             ctx.reporter.clone(),
             flag.clone(),
             model.clone(),
-            self.text,
+            self.kind,
         );
         let joined = tokio::task::spawn_blocking(move || {
             let mut last = -1.0_f64;
@@ -254,8 +256,8 @@ impl JobHandler for ModelDownloadHandler {
                     );
                     let mut ev = json!({ "model": p.model, "bytes_done": p.bytes_done,
                                 "bytes_total": p.bytes_total, "fraction": fraction });
-                    if text {
-                        ev["kind"] = json!("text");
+                    if let Some(k) = kind {
+                        ev["kind"] = json!(k);
                     }
                     events.publish(events::MODEL_DOWNLOAD_PROGRESS, ev);
                 }

@@ -192,6 +192,7 @@ pub fn index_capture_shared(
     lib: &Mutex<Library>,
     rec: &CaptureRecord,
     embedder: &dyn Embedder,
+    on_embed: &mut dyn FnMut(),
 ) -> Result<IndexOutcome, CmError> {
     let model = embedder.model_id();
     let planned = {
@@ -204,6 +205,7 @@ pub fn index_capture_shared(
     let Some(p) = planned else {
         return Ok(IndexOutcome::Unchanged);
     };
+    on_embed();
     let (p, stored) = embed_plan(p, embedder)?;
     lock(lib).ask_replace(&p.capture_id, &p.hash, &p.model, &stored)?;
     Ok(IndexOutcome::Indexed {
@@ -225,11 +227,13 @@ pub fn index_capture(
 
 /// Brings the index in line with the library: indexes new and changed transcripts, drops what is
 /// gone. `progress(done, total)` is called after each capture; return `false` to stop (the work
-/// done so far stays). The library lock is never held while embedding, so other actions keep
-/// running.
+/// done so far stays). `on_embed` is called before a capture's chunks are embedded, so a caller
+/// can say "building" only when there is real work. The library lock is never held while
+/// embedding, so other actions keep running.
 pub fn sync_library(
     lib: &Mutex<Library>,
     embedder: &dyn Embedder,
+    on_embed: &mut dyn FnMut(),
     progress: &mut dyn FnMut(usize, usize) -> bool,
 ) -> Result<SyncReport, CmError> {
     let mut report = SyncReport::default();
@@ -258,7 +262,7 @@ pub fn sync_library(
     };
     report.total = with.len();
     for (i, r) in with.iter().enumerate() {
-        match index_capture_shared(lib, r, embedder)? {
+        match index_capture_shared(lib, r, embedder, on_embed)? {
             IndexOutcome::Indexed { .. } => {
                 report.changed += 1;
                 report.indexed += 1;
