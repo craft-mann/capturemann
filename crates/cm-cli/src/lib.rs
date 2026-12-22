@@ -112,6 +112,10 @@ pub const CLI_COMMANDS: &[(&str, Option<&str>)] = &[
     ("cut_transcript_words", Some("ai captions cut")),
     ("replace_in_transcript", Some("ai captions find-replace")),
     ("suggest_title", Some("ai suggest title")),
+    ("ask_library", Some("ai ask")),
+    ("get_ask_status", Some("ai ask-model")),
+    ("download_ask_model", Some("ai ask-model download")),
+    ("remove_ask_model", Some("ai ask-model rm")),
     ("set_caption_options", Some("ai captions options")),
     ("export_captions", Some("export")),
     ("translate_captions", Some("ai translate")),
@@ -191,7 +195,9 @@ pub fn command() -> clap::Command {
     let mut cmd = Cli::command();
     for f in cm_core::features::previews() {
         for name in f.cli_commands {
-            cmd = mark_preview(cmd, &[name], None, true);
+            // A name may be a path (`ai ask`).
+            let path: Vec<&str> = name.split(' ').collect();
+            cmd = mark_preview(cmd, &path, None, true);
         }
         for (path, arg) in f.cli_args {
             let path: Vec<&str> = path.split(' ').collect();

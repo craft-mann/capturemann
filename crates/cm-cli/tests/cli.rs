@@ -389,7 +389,10 @@ async fn help_marks_the_preview_features() {
     let cmd = cm_cli::command();
     for f in cm_core::features::FEATURES {
         for c in f.cli_commands {
-            assert!(cmd.find_subcommand(c).is_some(), "{c}");
+            let mut cur = &cmd;
+            for part in c.split(' ') {
+                cur = cur.find_subcommand(part).unwrap_or_else(|| panic!("{c}"));
+            }
         }
         for (path, arg) in f.cli_args {
             let mut c = &cmd;

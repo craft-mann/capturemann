@@ -2303,6 +2303,8 @@ Subcommands:
 
 - `capturemann ai models`: List the speech models, or manage them: `models download|import|use|rm` (`list_models`, `download_model`, `import_model`, `select_model`, `remove_model`)
 - `capturemann ai text-models`: List the text models of the engine built into CaptureMann, or manage them: `text-models download|use|rm` (`list_text_models`, `download_text_model`, `select_text_model`, `remove_text_model`). `use`...
+- `capturemann ai ask`: Ask a question across your recordings (`ask_library`): the answer comes from their transcripts, on this computer, with the recording and moment of every statement. [preview]
+- `capturemann ai ask-model`: Show how Ask your recordings is set up (`get_ask_status`), or manage its search model: `ask-model download|rm`. [preview]
 - `capturemann ai transcribe`: Transcribe a recording with an installed model (`transcribe`); without a model it tells you how to get one (exit 2, `no_model`)
 - `capturemann ai transcript`: Print a recording's transcript and caption lines (`get_transcript`)
 - `capturemann ai normalize`: Add punctuation, capital letters and paragraph breaks to a transcript with the local text model, without changing a word (`normalize_transcript`). Writes a separate file; the transcript itself is not...
@@ -3109,6 +3111,97 @@ Not run here (needs a recording with a transcript and a text model):
 
 ```sh
 capturemann ai suggest title rec_06GYEVMCKZSRHR46
+```
+
+#### `capturemann ai ask`
+
+Ask a question across your recordings (`ask_library`): the answer comes from their transcripts, on this computer, with the recording and moment of every statement. Prints "Not found in your recordings" instead of guessing. Needs Ask your recordings turned on in the app, a text model and the search model (`ai ask-model`); exit 2 with the reason otherwise (`ask_library_off`, `no_text_model`, `no_embedding_model`, `index_building`). [preview]
+
+- **MCP tool:** `ask_library`, Free, read-only
+- **Asks on screen:** No.
+
+Synopsis:
+
+```text
+capturemann ai ask [OPTIONS] <QUESTION>
+```
+
+Options (plus the [global flags](#global-flags)):
+
+| Flag | Value | Allowed values | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--kind` | `<KIND>` | `audio`, `video` |  | Search only this kind of recording (repeat for both; default both) |
+| `--since` | `<DATE>` |  |  | Only recordings made on or after this date (`2026-11-01`) |
+| `--until` | `<DATE>` |  |  | Only recordings made before this date |
+| `--limit` | `<N>` |  |  | At most this many passages go to the model (1 to 8) |
+
+Not run here (needs transcribed recordings, a text model and the search model):
+
+```sh
+capturemann ai ask "What did we decide about pricing?" --since 2026-11-01
+```
+
+#### `capturemann ai ask-model`
+
+Show how Ask your recordings is set up (`get_ask_status`): on or off, the search model, how many recordings are indexed. `ask-model download` and `ask-model rm` manage the search model (`download_ask_model`, `remove_ask_model`); the switch is in the app. [preview]
+
+- **MCP tool:** `get_ask_status`, Free, read-only
+- **Asks on screen:** No.
+
+Subcommands:
+
+- `capturemann ai ask-model download`: Download the search model (about 635 MB) from the internet (asks you to confirm in the app). Resumes if it was interrupted; the file is checked against its pinned checksum
+- `capturemann ai ask-model rm`: Delete the search model (asks you to confirm in the app)
+
+Synopsis:
+
+```text
+capturemann ai ask-model [COMMAND]
+```
+
+#### `capturemann ai ask-model download`
+
+Download the search model (about 635 MB) from the internet (asks you to confirm in the app). Resumes if it was interrupted; the file is checked against its pinned checksum [preview]
+
+- **MCP tool:** `download_ask_model`, Confirm
+- **Asks on screen:** Yes.
+
+Synopsis:
+
+```text
+capturemann ai ask-model download [OPTIONS]
+```
+
+Options (plus the [global flags](#global-flags)):
+
+| Flag | Value | Allowed values | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--wait` |  |  |  | Wait for the download to finish (exit 6 if it fails) |
+| `--timeout` | `<SECS>` |  |  | With `--wait`: give up after this many seconds (the download keeps running) |
+
+Not run here (downloads about 635 MB and asks for a confirmation):
+
+```sh
+capturemann ai ask-model download --wait
+```
+
+#### `capturemann ai ask-model rm`
+
+Delete the search model (asks you to confirm in the app) [preview]
+
+- **MCP tool:** `remove_ask_model`, Confirm
+- **Asks on screen:** Yes.
+
+Synopsis:
+
+```text
+capturemann ai ask-model rm [OPTIONS]
+```
+
+Not run here (asks for a confirmation):
+
+```sh
+capturemann ai ask-model rm
 ```
 
 #### `capturemann ai text-model`

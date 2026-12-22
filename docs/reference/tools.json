@@ -3,7 +3,7 @@
     "name": "capturemann",
     "version": "0.4.0"
   },
-  "toolCount": 95,
+  "toolCount": 99,
   "policyValues": {
     "locked_allow": "read-only: always allowed, no setting",
     "default_allow": "runs at once; the user can set it to Ask first",
@@ -8635,6 +8635,319 @@
           "capture_id",
           "title",
           "applied"
+        ]
+      }
+    },
+    {
+      "name": "ask_library",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "free",
+      "policy": "locked_allow",
+      "readOnly": true,
+      "destructive": false,
+      "acceptsRequestId": false,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "ASK-2",
+      "cli": "ai ask",
+      "description": "Answer a question from the transcripts of your recordings, on this computer: the best-matching passages go to the built-in text model with the rule \"answer only from these excerpts, cite each statement\", and every citation is checked against the transcript (a statement whose citation fails is dropped and counted in `dropped`). When nothing answers, `found` is false and `answer` is \"Not found in your recordings\" with the nearest recordings in `nearest`; it never guesses. Each citation has the recording, the time range in milliseconds (seek there) and the quoted words. Read-only. Fails with `invalid_input` and `data.reason` = `ask_library_off` (turn it on in Settings), `no_text_model`, `no_embedding_model` (`download_ask_model`) or `index_building` (with `indexed` and `total`; try again). Tier: Free (runs immediately; read-only, never asks). Spec: ASK-2. (preview) Part of Ask your recordings, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "The question, in the language of the recordings or any other."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "audio",
+                "video"
+              ]
+            },
+            "description": "Search only these kinds of recording; default both."
+          },
+          "since": {
+            "type": "string",
+            "description": "Only recordings made on or after this date (`2026-11-01` or an RFC 3339 time)."
+          },
+          "until": {
+            "type": "string",
+            "description": "Only recordings made before this date."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "At most this many passages go to the model (never more than 8)."
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Markdown with [n] markers, or \"Not found in your recordings\"."
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "dropped": {
+            "type": "integer",
+            "description": "Statements removed because their citation failed."
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer"
+                },
+                "capture_id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "start_ms": {
+                  "type": "integer"
+                },
+                "end_ms": {
+                  "type": "integer"
+                },
+                "speaker": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "n",
+                "capture_id",
+                "title",
+                "start_ms",
+                "end_ms",
+                "quote"
+              ]
+            }
+          },
+          "nearest": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "capture_id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "start_ms": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "capture_id",
+                "title",
+                "start_ms"
+              ]
+            }
+          }
+        },
+        "required": [
+          "answer",
+          "found",
+          "dropped",
+          "citations"
+        ]
+      }
+    },
+    {
+      "name": "get_ask_status",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "free",
+      "policy": "locked_allow",
+      "readOnly": true,
+      "destructive": false,
+      "acceptsRequestId": false,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "ASK-1",
+      "cli": "ai ask-model",
+      "description": "The state of Ask your recordings: whether it is on (`ai.ask_library`, changed in Settings only), whether its search model is downloaded, and how many of the transcribed recordings are indexed (`indexed` of `total`). Nothing is built while it is off. Tier: Free (runs immediately; read-only, never asks). Spec: ASK-1. (preview) Part of Ask your recordings, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "setting": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "model_installed": {
+                "type": "boolean"
+              },
+              "building": {
+                "type": "boolean"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "indexed": {
+                "type": "integer"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "`ask_library_off`, `no_embedding_model` or null."
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "model_installed",
+              "building",
+              "total",
+              "indexed"
+            ]
+          },
+          "models": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "setting",
+          "status"
+        ]
+      }
+    },
+    {
+      "name": "download_ask_model",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "confirm",
+      "policy": "locked_ask",
+      "readOnly": false,
+      "destructive": false,
+      "acceptsRequestId": true,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "ASK-1",
+      "cli": "ai ask-model download",
+      "description": "Download the search model of Ask your recordings (BGE-M3, MIT licence, about 635 MB) from the internet, in the background. It only runs when asked: the user sees a confirmation with the model, its size, its licence and where it is saved. Returns a `job_id`; progress arrives as `job.progress` and `model.download.progress` events (with `kind: \"ask\"`), an interrupted download resumes, the file is checked against its pinned SHA-256, and `cancel_job` stops it. Fails with `invalid_input` when it is already downloaded. Tier: Confirm (the user must approve on screen; the call waits up to 5 minutes, then fails with `user_declined` or `confirmation_timeout`; the app may also not support it, then it fails with `not_implemented`). Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: ASK-1. (preview) Part of Ask your recordings, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Idempotency key; a repeat within 24 h returns the first result."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "Watch it with get_job or the `job.*` events."
+          },
+          "state": {
+            "type": "string"
+          },
+          "reused": {
+            "type": "boolean",
+            "description": "true when an equal job was already queued or running."
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "state"
+        ]
+      }
+    },
+    {
+      "name": "remove_ask_model",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "confirm",
+      "policy": "locked_ask",
+      "readOnly": false,
+      "destructive": true,
+      "acceptsRequestId": true,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "ASK-1",
+      "cli": "ai ask-model rm",
+      "description": "Delete the search model of Ask your recordings from this computer. The user sees a confirmation. Refused with `busy` while it is being downloaded or the index is being built. Tier: Confirm (the user must approve on screen; the call waits up to 5 minutes, then fails with `user_declined` or `confirmation_timeout`; the app may also not support it, then it fails with `not_implemented`). Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: ASK-1. (preview) Part of Ask your recordings, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Idempotency key; a repeat within 24 h returns the first result."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model",
+          "removed"
         ]
       }
     },

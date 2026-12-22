@@ -9,8 +9,9 @@ use serde_json::{json, Value};
 
 use super::{plain, Ctx};
 use crate::args::{
-    AiCmd, CaptionsCmd, ModelsCmd, NormalizeArgs, ReportArgs, ReportCmd, SpeakersArgs, SpeakersCmd,
-    SuggestCmd, TextModelCmd, TextModelsCmd, TranscribeArgs, TranslateArgs,
+    AiCmd, AskArgs, AskModelCmd, CaptionsCmd, ModelsCmd, NormalizeArgs, ReportArgs, ReportCmd,
+    SpeakersArgs, SpeakersCmd, SuggestCmd, TextModelCmd, TextModelsCmd, TranscribeArgs,
+    TranslateArgs,
 };
 use crate::client::Client;
 use crate::error::CliError;
@@ -123,6 +124,20 @@ pub(super) async fn ai(cx: &mut Ctx<'_>, cmd: AiCmd) -> Result<(), CliError> {
             cx.emit(&r, |r| {
                 format!("Deleted the text model `{}`", plain(&r["model"]))
             });
+            Ok(())
+        }
+        AiCmd::Ask(a) => ask(cx, a).await,
+        AiCmd::AskModel { cmd: None } => ask_status(cx).await,
+        AiCmd::AskModel {
+            cmd: Some(AskModelCmd::Download { wait, timeout }),
+        } => ask_model_download(cx, wait, timeout).await,
+        AiCmd::AskModel {
+            cmd: Some(AskModelCmd::Rm),
+        } => {
+            let params = cx.mutating(json!({}), "");
+            let mut c = cx.client().await?;
+            let r = c.call("remove_ask_model", params).await?;
+            cx.emit(&r, |_| "Deleted the search model".to_owned());
             Ok(())
         }
         AiCmd::Report(a) => report(cx, a).await,
@@ -734,6 +749,135 @@ fn text_model_table(r: &Value) -> String {
         );
     }
     s
+}
+
+/// `ai ask`: `ask_library`. Prints the answer and where each statement comes from.
+async fn ask(cx: &mut Ctx<'_>, a: AskArgs) -> Result<(), CliError> {
+    let mut p = json!({ "question": a.question });
+    if !a.kinds.is_empty() {
+        p["kinds"] = json!(a.kinds);
+    }
+    if let Some(s) = &a.since {
+        p["since"] = json!(s);
+    }
+    if let Some(u) = &a.until {
+        p["until"] = json!(u);
+    }
+    if let Some(n) = a.limit {
+        p["limit"] = json!(n);
+    }
+    let mut c = cx.client().await?;
+    let r = c.call("ask_library", p).await?;
+    cx.emit(&r, |r| {
+        let clock = |ms: &Value| {
+            let s = ms.as_i64().unwrap_or(0) / 1000;
+            if s >= 3600 {
+                format!("{}:{:02}:{:02}", s / 3600, (s / 60) % 60, s % 60)
+            } else {
+                format!("{}:{:02}", s / 60, s % 60)
+            }
+        };
+        let mut out = plain(&r["answer"]);
+        if let Some(cs) = r["citations"].as_array().filter(|c| !c.is_empty()) {
+            out.push_str("\n\nSources:");
+            for c in cs {
+                out.push_str(&format!(
+                    "\n  [{}] {} at {} ({})  \"{}\"",
+                    plain(&c["n"]),
+                    plain(&c["title"]),
+                    clock(&c["start_ms"]),
+                    plain(&c["capture_id"]),
+                    plain(&c["quote"]).trim(),
+                ));
+            }
+        }
+        if let Some(ns) = r["nearest"].as_array().filter(|n| !n.is_empty()) {
+            out.push_str("\n\nClosest recordings:");
+            for n in ns {
+                out.push_str(&format!(
+                    "\n  {} at {} ({})",
+                    plain(&n["title"]),
+                    clock(&n["start_ms"]),
+                    plain(&n["capture_id"]),
+                ));
+            }
+        }
+        if r["dropped"].as_i64().unwrap_or(0) > 0 {
+            out.push_str(&format!(
+                "\n\n{} statement(s) left out because their source did not check out.",
+                plain(&r["dropped"])
+            ));
+        }
+        out
+    });
+    Ok(())
+}
+
+/// `ai ask-model`: `get_ask_status`.
+async fn ask_status(cx: &mut Ctx<'_>) -> Result<(), CliError> {
+    let mut c = cx.client().await?;
+    let r = c.call("get_ask_status", json!({})).await?;
+    cx.emit(&r, |r| {
+        let s = &r["status"];
+        let yes = |k: &str| if s[k] == json!(true) { "yes" } else { "no" };
+        let mut out = format!(
+            "Ask your recordings: {}\nSearch model downloaded: {}\nIndexed: {} of {}{}",
+            if s["enabled"] == json!(true) {
+                "on"
+            } else {
+                "off (turn it on in the app: Settings, AI models)"
+            },
+            yes("model_installed"),
+            plain(&s["indexed"]),
+            plain(&s["total"]),
+            if s["building"] == json!(true) {
+                " (building now)"
+            } else {
+                ""
+            },
+        );
+        if s["model_installed"] != json!(true) {
+            out.push_str("\nDownload the search model with `capturemann ai ask-model download`.");
+        }
+        out
+    });
+    Ok(())
+}
+
+/// `ai ask-model download`: `download_ask_model`.
+async fn ask_model_download(
+    cx: &mut Ctx<'_>,
+    wait: bool,
+    timeout: Option<f64>,
+) -> Result<(), CliError> {
+    let params = cx.mutating(json!({}), "");
+    let mut c = cx.client().await?;
+    let started = c.call("download_ask_model", params).await?;
+    if !wait {
+        cx.emit(&started, |r| {
+            format!(
+                "Downloading the search model: job {}{}\n  watch it with `capturemann jobs get {}`",
+                plain(&r["job_id"]),
+                if r["reused"] == json!(true) {
+                    " (already running)"
+                } else {
+                    ""
+                },
+                plain(&r["job_id"]),
+            )
+        });
+        return Ok(());
+    }
+    let job = wait_job(
+        cx,
+        &mut c,
+        &plain(&started["job_id"]),
+        "downloading",
+        timeout,
+    )
+    .await?;
+    cx.emit(&job, |_| "Downloaded the search model".to_owned());
+    Ok(())
 }
 
 async fn text_model_download(

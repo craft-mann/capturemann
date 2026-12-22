@@ -123,6 +123,21 @@ pub const FEATURES: &[Feature] = &[
         cli_args: &[("ai transcript", "live"), ("ai transcript", "since")],
         tool_params: &[],
     },
+    // ASK-1 to ASK-4: the switch is app-only (`ai.ask_library`); agents ask and read the status.
+    Feature {
+        id: "ask_library",
+        name: "Ask your recordings",
+        stage: Stage::Preview,
+        tools: &[
+            "ask_library",
+            "get_ask_status",
+            "download_ask_model",
+            "remove_ask_model",
+        ],
+        cli_commands: &["ai ask", "ai ask-model"],
+        cli_args: &[],
+        tool_params: &[],
+    },
 ];
 
 /// The feature with this id.
@@ -170,7 +185,8 @@ mod tests {
                 "boards",
                 "quick_capture",
                 "meeting_notice",
-                "live_transcript"
+                "live_transcript",
+                "ask_library"
             ]
         );
     }

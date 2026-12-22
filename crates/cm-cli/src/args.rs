@@ -189,6 +189,19 @@ pub enum AiCmd {
         #[command(subcommand)]
         cmd: Option<TextModelsCmd>,
     },
+    /// Ask a question across your recordings (`ask_library`): the answer comes from their
+    /// transcripts, on this computer, with the recording and moment of every statement. Prints
+    /// "Not found in your recordings" instead of guessing. Needs Ask your recordings turned on
+    /// in the app, a text model and the search model (`ai ask-model`); exit 2 with the reason
+    /// otherwise (`ask_library_off`, `no_text_model`, `no_embedding_model`, `index_building`).
+    Ask(AskArgs),
+    /// Show how Ask your recordings is set up (`get_ask_status`): on or off, the search model,
+    /// how many recordings are indexed. `ask-model download` and `ask-model rm` manage the
+    /// search model (`download_ask_model`, `remove_ask_model`); the switch is in the app.
+    AskModel {
+        #[command(subcommand)]
+        cmd: Option<AskModelCmd>,
+    },
     /// Transcribe a recording with an installed model (`transcribe`); without a model it tells you
     /// how to get one (exit 2, `no_model`).
     Transcribe(TranscribeArgs),
@@ -421,6 +434,40 @@ pub enum SpeakersCmd {
         /// Capture id of a recording.
         id: String,
     },
+}
+
+#[derive(Debug, clap::Args)]
+pub struct AskArgs {
+    /// The question, in any language.
+    pub question: String,
+    /// Search only this kind of recording (repeat for both; default both).
+    #[arg(long = "kind", value_name = "KIND", value_parser = ["audio", "video"])]
+    pub kinds: Vec<String>,
+    /// Only recordings made on or after this date (`2026-11-01`).
+    #[arg(long, value_name = "DATE")]
+    pub since: Option<String>,
+    /// Only recordings made before this date.
+    #[arg(long, value_name = "DATE")]
+    pub until: Option<String>,
+    /// At most this many passages go to the model (1 to 8).
+    #[arg(long, value_name = "N")]
+    pub limit: Option<u32>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum AskModelCmd {
+    /// Download the search model (about 635 MB) from the internet (asks you to confirm in the
+    /// app). Resumes if it was interrupted; the file is checked against its pinned checksum.
+    Download {
+        /// Wait for the download to finish (exit 6 if it fails).
+        #[arg(long)]
+        wait: bool,
+        /// With `--wait`: give up after this many seconds (the download keeps running).
+        #[arg(long, value_name = "SECS", requires = "wait", value_parser = positive_secs)]
+        timeout: Option<f64>,
+    },
+    /// Delete the search model (asks you to confirm in the app).
+    Rm,
 }
 
 #[derive(Debug, Subcommand)]

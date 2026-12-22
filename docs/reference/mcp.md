@@ -1,6 +1,6 @@
 # CaptureMann MCP reference
 
-CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 95 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8, `cut_transcript_words`, added for 0.3.9, and `get_live_transcript`, added for 0.4.0), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
+CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 99 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8, `cut_transcript_words`, added for 0.3.9, `get_live_transcript`, added for 0.4.0, and `ask_library`, `get_ask_status`, `download_ask_model` and `remove_ask_model`, added for 0.4.1), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
 
 Wording: nothing here is "verified" in the sense of the repository's `verification/` reports. The examples marked as run were run against a headless daemon with an empty library in a throw-away folder; the rest are calls shown for their shape only.
 
@@ -63,8 +63,8 @@ Each tool is in one tier. The server writes the tier into every tool description
 
 | Tier | Behaviour | Tools |
 | --- | --- | --- |
-| **Free** | Runs at once. A tool that changes something is one undo step and is logged as a revision by `agent:<client name>`. | 79 tools |
-| **Confirm** | Waits for the user to approve in an on-screen dialog that shows exactly what will run. The call waits up to 5 minutes, then fails with `user_declined` (the user cancelled) or `confirmation_timeout`. | `delete_capture`, `move_library`, `start_recording`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `start_guide`, `publish_video` |
+| **Free** | Runs at once. A tool that changes something is one undo step and is logged as a revision by `agent:<client name>`. | 87 tools |
+| **Confirm** | Waits for the user to approve in an on-screen dialog that shows exactly what will run. The call waits up to 5 minutes, then fails with `user_declined` (the user cancelled) or `confirmation_timeout`. | `delete_capture`, `move_library`, `start_recording`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `download_ask_model`, `remove_ask_model`, `start_guide`, `publish_video` |
 | **Never** | Not exposed: reading or exporting tokens and API keys, changing the privacy of an existing remote post, turning off the recording indicator. No tool exists; a call to one of those reserved names is `method not found`. | none |
 
 **Parameter-dependent tiers.** `import_media` is Free, but a call with `remove_originals: true` (and not `dry_run: true`) is Confirm. `capture_screenshot` is Free, but `mode: "long"` with `scroll: "auto"` (Long Shot, Preview) is Confirm because the screen moves, and `scroll: "hand"` is refused for agents with `invalid_input`.
@@ -73,10 +73,10 @@ Each tool is in one tier. The server writes the tier into every tool description
 
 | `policy` | Meaning | Tools |
 | --- | --- | --- |
-| `locked_allow` | Read-only tools: always allowed, locked ("Reading never needs asking"). | 29 |
-| `default_allow` | Free tools that change something: Allow by default; the user can set Ask first, which makes an agent's call wait for a generic on-screen confirmation (up to 8 key and value lines of the parameters, secrets never shown). | 50 |
+| `locked_allow` | Read-only tools: always allowed, locked ("Reading never needs asking"). | 34 |
+| `default_allow` | Free tools that change something: Allow by default; the user can set Ask first, which makes an agent's call wait for a generic on-screen confirmation (up to 8 key and value lines of the parameters, secrets never shown). | 53 |
 | `default_ask` | `start_recording` only: Ask first by default; the user can set it to Allow (the recording border, timer and Stop button and the "Started by <agent>" toast still appear). | 1 |
-| `locked_ask` | Always asks and cannot be changed: `delete_capture`, `move_library`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `start_guide`, `publish_video`. | 9 |
+| `locked_ask` | Always asks and cannot be changed: `delete_capture`, `move_library`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `download_ask_model`, `remove_ask_model`, `start_guide`, `publish_video`. | 11 |
 
 The setting is stored in the app-only key `agents.tool_policy`, a JSON object `{"<tool>": "allow" | "ask"}` that lists only the tools whose value differs from the default. An agent cannot change it (`set_settings` refuses `agents.*` and the other app-only keys with `user_declined`, `data.reason` `app_only_setting`), and a hand-edited file can tighten a tool but never loosen anything except `start_recording`. A call that is asked first and cancelled fails with `user_declined` and `data.reason` `ask_first`.
 
@@ -160,7 +160,7 @@ Prompts (`prompts/list`, `prompts/get`): text templates that name the real tools
 
 ## Tool index
 
-The server lists 95 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
+The server lists 99 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
 
 | Tool | Area | Tier | Policy | Read-only | CLI | Preview |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -232,6 +232,10 @@ The server lists 95 tools. Tier: F = Free, C = Confirm. Policy as in the table a
 | [`cut_transcript_words`](#cut_transcript_words) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions cut` |  |
 | [`replace_in_transcript`](#replace_in_transcript) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions find-replace` |  |
 | [`suggest_title`](#suggest_title) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai suggest title` |  |
+| [`ask_library`](#ask_library) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai ask` | preview |
+| [`get_ask_status`](#get_ask_status) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai ask-model` | preview |
+| [`download_ask_model`](#download_ask_model) | Transcript and captions | C | `locked_ask` | no | `capturemann ai ask-model download` | preview |
+| [`remove_ask_model`](#remove_ask_model) | Transcript and captions | C | `locked_ask` | no | `capturemann ai ask-model rm` | preview |
 | [`set_caption_options`](#set_caption_options) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions options` |  |
 | [`export_captions`](#export_captions) | Transcript and captions | F | `default_allow` | no | `capturemann export --captions <srt|vtt|txt|md>` |  |
 | [`translate_captions`](#translate_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai translate` |  |
@@ -1907,6 +1911,91 @@ Errors: `invalid_input` with `data.reason = "no_text_model"` when no text model 
 
 ```json
 {"name": "suggest_title", "arguments": {"capture_id": "rec_06GYEVMCKZSRHR46"}}
+```
+
+#### `ask_library`
+
+Answer a question from the transcripts of your recordings, on this computer. The best-matching passages go to the built-in text model with the rule "answer only from these excerpts, cite each statement", and every citation is checked against the transcript: a statement whose citation fails is dropped and counted in `dropped`. When nothing answers, `found` is false and `answer` is "Not found in your recordings", with the nearest recordings in `nearest`; it never guesses. (Preview.)
+
+- **Tier:** Free, read-only: runs at once and never asks.
+- **Read-only:** yes
+- **CLI:** `capturemann ai ask`
+- **Spec:** ASK-2
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `question` | string | yes |  | The question, in the language of the recordings or any other. (min length 1, max length 2000) |
+| `kinds` | array of `audio` or `video` | no | both | Search only these kinds of recording. |
+| `since` | string | no |  | Only recordings made on or after this date (`2026-11-01` or an RFC 3339 time). |
+| `until` | string | no |  | Only recordings made before this date. |
+| `limit` | integer | no | 8 | At most this many passages go to the model (1 to 50, never more than 8). |
+
+Returns: `answer` (Markdown with `[n]` markers), `found`, `dropped` (statements removed because their citation failed), `citations` (`n`, `capture_id`, `title`, `start_ms`, `end_ms`, `speaker`, `quote`: the recording, the time range in milliseconds to seek to, and the transcript words the statement rests on) and, when nothing answers, `nearest` (`capture_id`, `title`, `start_ms`).
+
+Errors: `invalid_input` with `data.reason` `ask_library_off` (turn it on in Settings, AI models; the switch is app-only), `no_text_model`, `no_embedding_model` (call `download_ask_model`) or `index_building` (with `indexed` and `total`: try again in a moment), plus the common errors above.
+
+```json
+{"name": "ask_library", "arguments": {"question": "What did we decide about pricing last month?", "since": "2026-11-01"}}
+```
+
+#### `get_ask_status`
+
+The state of Ask your recordings: whether it is on (`ai.ask_library`, changed in the app only), whether its search model is downloaded and how many of the transcribed recordings are indexed. Nothing is built while it is off. (Preview.)
+
+- **Tier:** Free, read-only: runs at once and never asks.
+- **Read-only:** yes
+- **CLI:** `capturemann ai ask-model`
+- **Spec:** ASK-1
+
+No parameters.
+
+Returns: `setting`, `status` (`enabled`, `model_installed`, `building`, `indexed`, `total`, `reason`, `error`) and `models` (the search model and whether it is installed).
+
+```json
+{"name": "get_ask_status", "arguments": {}}
+```
+
+#### `download_ask_model`
+
+Download the search model of Ask your recordings (BGE-M3, MIT licence, about 635 MB) from the internet, in the background. It only runs when asked: the user sees a confirmation with the model, its size, its licence and where it is saved. (Preview.)
+
+- **Tier:** Confirm: waits for the user to approve; locked, it cannot be set to Allow.
+- **Read-only:** no
+- **CLI:** `capturemann ai ask-model download`
+- **Spec:** ASK-1
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `job_id`, `model`, `state`, `reused`. Progress arrives as `job.progress` and `model.download.progress` events (with `kind: "ask"`); an interrupted download resumes, the file is checked against its pinned SHA-256 and `cancel_job` stops it.
+
+Errors: `user_declined`, `invalid_input` when it is already downloaded (plus the common errors above).
+
+```json
+{"name": "download_ask_model", "arguments": {}}
+```
+
+#### `remove_ask_model`
+
+Delete the search model of Ask your recordings from this computer. The user sees a confirmation. Refused with `busy` while it is being downloaded or the index is being built. (Preview.)
+
+- **Tier:** Confirm: waits for the user to approve; locked, it cannot be set to Allow.
+- **Read-only:** no
+- **Destructive:** yes
+- **CLI:** `capturemann ai ask-model rm`
+- **Spec:** ASK-1
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `model`, `removed`.
+
+Errors: `user_declined`, `busy`, `not_found` when it is not installed (plus the common errors above).
+
+```json
+{"name": "remove_ask_model", "arguments": {}}
 ```
 
 #### `set_caption_options`
