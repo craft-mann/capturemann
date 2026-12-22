@@ -104,6 +104,7 @@
 //! * File watching; callers call [`Library::rescan`].
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
+pub mod ask_store;
 pub mod audio;
 pub mod board;
 pub mod bundle;

@@ -353,6 +353,7 @@ impl Library {
         } else if version != INDEX_SCHEMA_VERSION {
             return Err(InitError::Unusable);
         }
+        crate::ask_store::ensure(&conn).map_err(InitError::from_sql)?;
         let check: String = conn
             .query_row("PRAGMA quick_check", [], |r| r.get(0))
             .map_err(InitError::from_sql)?;
@@ -360,6 +361,14 @@ impl Library {
             return Err(InitError::Unusable);
         }
         Ok(conn)
+    }
+
+    pub(crate) fn conn_mut(&mut self) -> &mut Connection {
+        &mut self.conn
+    }
+
+    pub(crate) fn conn_ref(&self) -> &Connection {
+        &self.conn
     }
 
     pub fn root(&self) -> &Path {
@@ -635,6 +644,10 @@ impl Library {
     pub fn remove(&mut self, id: &str) -> Result<bool, CmError> {
         let tx = self.conn.transaction().map_err(|e| sql_err(&e))?;
         tx.execute("DELETE FROM transcripts_fts WHERE capture_id = ?1", [id])
+            .map_err(|e| sql_err(&e))?;
+        tx.execute("DELETE FROM ask_chunks WHERE capture_id = ?1", [id])
+            .map_err(|e| sql_err(&e))?;
+        tx.execute("DELETE FROM ask_docs WHERE capture_id = ?1", [id])
             .map_err(|e| sql_err(&e))?;
         let n = tx
             .execute("DELETE FROM captures WHERE id = ?1", [id])
