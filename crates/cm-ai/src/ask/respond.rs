@@ -11,7 +11,10 @@ use cm_core::{CmError, TICKS_PER_SECOND};
 use serde::Serialize;
 use serde_json::json;
 
-use super::answer::{build_messages, verify_ranked, Lexical, Status};
+use super::answer::{
+    build_messages, split_sentences, verify_ranked, without_markers, Lexical, Scorer, Status,
+    NOT_FOUND,
+};
 use super::retrieve::Candidate;
 use super::PassageRef;
 use crate::text_model::{JsonRequest, Message, TextModel};
@@ -115,6 +118,35 @@ fn not_found(
     }
 }
 
+/// A small model often writes a correct sentence and forgets its `[n]`. A sentence with **no
+/// marker at all** gets the number of the passage that supports it best, when that support
+/// reaches [`SUPPORT_THRESHOLD`] (the same word check the verification uses, so nothing becomes
+/// easier to cite than a marked sentence). A sentence with a marker, valid or not, is left as it
+/// is: a citation of a passage that was not given is still removed (ASK-2.AC5).
+fn attach_missing_markers(reply: &str, passages: &[PassageRef]) -> String {
+    let sentences = split_sentences(reply, passages.len());
+    let multiline = reply.trim().contains('\n');
+    let fixed: Vec<String> = sentences
+        .into_iter()
+        .map(|s| {
+            let has_marker = without_markers(&s.text).len() != s.text.len();
+            if has_marker || s.text.contains(NOT_FOUND) {
+                return s.text;
+            }
+            let best = passages
+                .iter()
+                .enumerate()
+                .map(|(i, p)| (i + 1, Lexical.support(&s.text, &p.text)))
+                .max_by(|a, b| a.1.total_cmp(&b.1));
+            match best {
+                Some((n, sc)) if sc >= SUPPORT_THRESHOLD => format!("{} [{n}]", s.text),
+                _ => s.text,
+            }
+        })
+        .collect();
+    fixed.join(if multiline { "\n" } else { " " })
+}
+
 /// Asks `model` and checks what it says. `candidates` come from [`super::retrieve::rank`];
 /// `titles` maps capture ids to their titles. With no candidates the model is not called.
 pub fn answer(
@@ -166,9 +198,10 @@ pub fn answer(
         .complete_json(&req)
         .map_err(|e| e.into_cm_error("ask-answer"))?;
     let text = reply.value["answer"].as_str().unwrap_or_default();
+    let text = attach_missing_markers(text, &passages);
     let v = verify_ranked(
         question,
-        text,
+        &text,
         &passages,
         &[],
         &Lexical,
@@ -313,6 +346,35 @@ mod tests {
         assert_eq!(a.dropped, 1);
         assert_eq!(a.nearest.len(), 1);
         assert_eq!(a.nearest[0].title, "Pricing call");
+    }
+
+    #[test]
+    fn a_supported_sentence_without_a_marker_gets_its_passage() {
+        let m = Says::new("They agreed to raise the price of the pro plan by ten percent.");
+        let a = answer(
+            &m,
+            "what did we decide about pricing",
+            &[cand("r1", 0, CHUNK)],
+            &titles(),
+        )
+        .unwrap();
+        assert!(a.found);
+        assert_eq!(a.citations.len(), 1);
+        assert!(a.answer.contains("[1]"));
+    }
+
+    #[test]
+    fn an_unsupported_sentence_without_a_marker_is_still_dropped() {
+        let m = Says::new("The company will open a new office in Berlin next spring.");
+        let a = answer(
+            &m,
+            "what did we decide about pricing",
+            &[cand("r1", 0, CHUNK)],
+            &titles(),
+        )
+        .unwrap();
+        assert!(!a.found);
+        assert_eq!(a.dropped, 1);
     }
 
     #[test]
