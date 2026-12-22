@@ -346,7 +346,16 @@ impl AppModel {
                 ..Default::default()
             },
             builtin: crate::ai::builtin::BuiltInVm::default(),
-            ask: crate::ai::ask::AskVm::default(),
+            ask: crate::ai::ask::AskVm {
+                status: crate::ai::ask::AskStatus {
+                    enabled: settings
+                        .get(crate::ai::ask::KEY_ASK_LIBRARY)
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
             open_seek: None,
             transcribe: crate::ai::jobs::TranscribeVm::with_regen_original_audio(
                 settings

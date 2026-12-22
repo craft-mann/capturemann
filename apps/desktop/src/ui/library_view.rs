@@ -2200,6 +2200,18 @@ impl Render for LibraryView {
                     })),
             )
             .child(crate::ui::import_cards::header_button(&t, &self.app))
+            // ASK-4: the way into Ask your recordings, only while it is turned on.
+            .children(self.app.read(cx).ask.status.enabled.then(|| {
+                let app = self.app.clone();
+                crate::ui::components::button_with_icon(
+                    &t,
+                    "library-ask",
+                    tr!("Ask"),
+                    crate::ui::components::ButtonKind::Secondary,
+                    Some("sparkles"),
+                )
+                .on_click(move |_, _, cx| app::set_route(&app, Route::Ask, cx))
+            }))
             .children((route == Route::Audio).then(|| {
                 record_audio_header_button(
                     &t,
