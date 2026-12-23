@@ -25,6 +25,17 @@ pub fn cases() -> Vec<Case> {
             run: no_model,
         },
         Case {
+            id: "ai.ask_setup",
+            title: "Ask your recordings with its switch off answers exit 2 ask_library_off by CLI and MCP, reports its status and starts no helper",
+            area: "ai",
+            specs: &["ASK-2", "ASK-3.AC7"],
+            tier: Tier::Standard,
+            needs: &[],
+            platforms: ALL,
+            timeout_s: 120,
+            run: ask_setup,
+        },
+        Case {
             id: "ai.llama_version",
             title: "the bundled llama-server runs --version and is not started by the daemon",
             area: "ai",
@@ -96,6 +107,61 @@ fn llama_version(ctx: &mut Ctx) -> R {
     check!(
         !running,
         "llama-server runs although no text model was asked for"
+    );
+    Ok(())
+}
+
+fn ask_setup(ctx: &mut Ctx) -> R {
+    ctx.start_daemon()?;
+    let reason_of = |r: &crate::ctx::CliOut| (r.code(), r.error_reason());
+    // 1. The switch is off by default.
+    let r = ctx.cli(&["ai", "ask", "what did we decide about pricing"])?;
+    ctx.note(format!(
+        "ask, switch off: {} {:?}",
+        exit_text(r.code()),
+        r.error_reason()
+    ));
+    check!(
+        reason_of(&r) == (Some(2), Some("ask_library_off".into())),
+        "expected exit 2 ask_library_off, got {} {:?}",
+        exit_text(r.code()),
+        r.error_reason()
+    );
+    // The status answers, says nothing is indexed and starts no helper process.
+    let st = ctx.cli_ok(&["ai", "ask-model"])?;
+    ctx.note(format!(
+        "ask status: {}",
+        crate::util::cut(&st.to_string(), 200)
+    ));
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    let running = sys::list_processes()
+        .iter()
+        .any(|(_, n)| n.to_lowercase().starts_with("llama-server"));
+    check!(
+        !running,
+        "llama-server runs although no question could be answered"
+    );
+    // MCP gives the same named error. (The switch is app-only: `set_settings` refuses it, so the
+    // order after it, no text model then no search model, is covered by the daemon tests.)
+    let mut mc = McpClient::spawn(ctx, &[])?;
+    mc.initialize().map_err(Stop::Fail)?;
+    let res = mc
+        .call(
+            "ask_library",
+            json!({"question": "what did we decide about pricing"}),
+        )
+        .map_err(Stop::Fail)?
+        .map_err(|(c, m)| Stop::Fail(format!("JSON-RPC error {c}: {m}")))?;
+    let s = res.structured.clone().unwrap_or(Value::Null);
+    mc.close();
+    check!(
+        res.is_error,
+        "MCP ask_library without a text model did not report an error"
+    );
+    check!(
+        s.to_string().contains("ask_library_off"),
+        "MCP error does not name ask_library_off: {}",
+        crate::util::cut(&s.to_string(), 200)
     );
     Ok(())
 }

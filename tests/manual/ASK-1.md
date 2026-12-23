@@ -1,0 +1,36 @@
+# ASK-1 manual script: Ask your recordings (Preview)
+
+Needs a person at a computer, a build that includes `llama-server` (`make llama`, then `make bundle-dev` on a Mac), a downloaded text model (AI-7) and room for the search model (about 635 MB). Everything runs on this computer; the checks below include a network look. Record the result in `verification/` (template in its README). Nothing here is "verified" without that report.
+
+## Setup
+- Own instance: separate `CAPTUREMANN_SOCKET`, `CAPTUREMANN_LIBRARY`, `CAPTUREMANN_CONFIG_DIR` (never your daily copy).
+- Put 6 or more transcribed recordings in the library (record short ones, or import audio and press Transcribe): at least two on different topics, and if you test Vietnamese, one in Vietnamese. Write down one fact from each recording (a number, a name, a decision) before you start; these are your questions.
+
+## 1. Off by default (ASK-1)
+1. Fresh library: Settings -> AI models -> "Ask your recordings" shows the switch off, **Preview**, and the search model not downloaded. The library has no Ask button. `capturemann ai ask "x"` exits 2 with `ask_library_off`. No `llama-server` process runs.
+
+## 2. Set up (ASK-1)
+1. Turn the switch on without a text model: the page says what is missing (text model), nothing hangs. Download a text model (AI-7).
+2. Press Download for the search model. Expected: the size and licence first; nothing downloads before you confirm; progress; the download can be cancelled and resumes. `capturemann ai ask-model` agrees.
+3. Remove the search model and download again: the removal asks for confirmation.
+4. With both models present: the status reads "indexed n of m" and reaches m of m; the library shows an Ask button. While it indexes, asking says it is still indexing and how far.
+
+## 3. Ask (ASK-2, ASK-4)
+1. For each fact you wrote down, ask it in your own words. Expected: an answer with numbered sources; each source opens the recording at that moment (the player is at the right second); the quoted words are in the transcript.
+2. Ask something no recording mentions. Expected: "Not found in your recordings", with the nearest recordings listed, never a guess.
+3. Ask about something that assumes a fact that is not there ("what did X say about Y" when X never spoke). Expected: not found, or an answer that says so; note any answer that names the wrong person.
+4. Ask in Vietnamese about the Vietnamese recording (if any). Expected: the answer is in Vietnamese and cites the right moment.
+5. Edit a word in a transcript, wait for the status, ask for that word: the new word is found, the old one is not.
+6. Delete a recording: its facts are no longer found.
+7. The same question through `capturemann ai ask "..." --json` and the MCP tool `ask_library` gives the same answer and sources.
+
+## 4. Privacy and resources (ASK-1, AC6)
+1. With a network monitor (Little Snitch, `lsof -i`, Resource Monitor): during indexing and asking, only loopback traffic; none when the switch is off. The only outside traffic is the search-model download you confirmed.
+2. Memory: note the peak of the two `llama-server` processes while an answer is written (the M4 Pro measured 5.9 GB). Both processes end about a minute after the last question.
+3. Turn the switch off: no process runs, no indexing.
+
+## 5. Screen and words
+- Ask page, AI-page section, the library button: nothing cut off at the default size and at 960 pt; keyboard reachable (the box, Ask, each source); screen reader names; the pseudo-locale (`CAPTUREMANN_PSEUDO_LOCALE=1`) shows no overlap. The Preview tag is shown. Vietnamese texts are drafts: read them.
+
+## Pass
+Every fact found at the right moment, every unknown question "Not found", no wrong source opened, loopback only. Write down wrong answers (question, what it said) as findings, with counts, not recordings' content.
