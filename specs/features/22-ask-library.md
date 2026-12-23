@@ -1,6 +1,6 @@
 # Ask your recordings (ASK)
 
-**0.4.1, maintainer scope of Dec 15, 2026** (`specs/plans/release-0.4.1-plan.md`, N5; moved from 0.4.0). **Status:** designed, not built (Dec 18, 2026). Embedding model chosen: `verification/benchmarks/ask-embedding-model-0.4.1-2026-12-18.md`.
+**0.4.1, maintainer scope of Dec 15, 2026** (`specs/plans/release-0.4.1-plan.md`, N5; moved from 0.4.0). **Status:** built as a Preview and tested with fakes and one real-model run (Dec 23, 2026): `verification/benchmarks/ask-retrieval-0.4.1-2026-12-23.md` (PARTIAL; one Mac, reference transcripts). Not done: the reranker (bge-reranker-v2-m3 is not pinned; ASK-2 retrieves by cosine and word match fused, then two model checks), runs on Windows and Linux, the screens by eye. Embedding model chosen: `verification/benchmarks/ask-embedding-model-0.4.1-2026-12-18.md`.
 
 **Rules for the whole file**
 - **Local only.** Embeddings and answers come from `llama-server` (AI-7) on this computer; no network once the models are downloaded; no telemetry. The question, the chunks and the answer never leave the computer.
