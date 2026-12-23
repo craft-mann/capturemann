@@ -119,6 +119,34 @@ Reply with exactly YES or NO.",
     ]
 }
 
+/// The messages for the relevance check of a verified answer: does it give what the question asks
+/// for? A supported sentence can still answer another question (a statement about a different
+/// person, a "no information" remark that kept its marker). The reply is YES or NO.
+pub fn build_relevance_messages(
+    question: &str,
+    answer: &str,
+    cited: &[(usize, &PassageRef)],
+) -> Vec<(String, String)> {
+    let mut user = String::from("Passages:\n");
+    for (n, p) in cited {
+        user.push_str(&format!("[{}] {}\n{}\n\n", n, label(p), p.text));
+    }
+    user.push_str(&format!(
+        "Question: {question}\nAnswer: {}\n\nDoes the answer give the specific thing the question \
+asks for about the very subject it names, as stated in the passages? An answer that says the \
+information is missing, or that is about something else, is NO. Reply with exactly YES or NO.",
+        without_markers(answer)
+    ));
+    vec![
+        (
+            "system".to_owned(),
+            "You check whether an answer really answers the question. Reply with exactly YES or NO. /no_think"
+                .to_owned(),
+        ),
+        ("user".to_owned(), user),
+    ]
+}
+
 /// True unless the checker said NO. An unclear reply keeps the answer: the check may only remove answers it
 /// clearly rejects, never invent a rejection from noise.
 pub fn check_passes(reply: &str) -> bool {

@@ -18,6 +18,10 @@ const POOL: usize = 20;
 /// measurements the spec asks for before shipping.
 pub const MIN_COSINE: f32 = 0.35;
 
+/// The IDF a question word needs to count as shared with a chunk (a word in under about a third
+/// of the chunks).
+const INFORMATIVE_IDF: f32 = 1.0;
+
 /// A chunk with the numbers that ranked it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Candidate {
@@ -72,8 +76,13 @@ pub fn rank(question: &str, qvec: &[f32], rows: &[ChunkRow], k: usize) -> Vec<Ca
             let mut shared = 0;
             for t in &q_tokens {
                 if set.contains(t) {
-                    lexical += idf[t.as_str()];
-                    shared += 1;
+                    let w = idf[t.as_str()];
+                    lexical += w;
+                    // A word found in most chunks ("the", "is", "của") says nothing: only words
+                    // that tell chunks apart count as shared (no stopword list needed).
+                    if w >= INFORMATIVE_IDF {
+                        shared += 1;
+                    }
                 }
             }
             Candidate {

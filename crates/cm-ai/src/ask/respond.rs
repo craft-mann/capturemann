@@ -12,8 +12,8 @@ use serde::Serialize;
 use serde_json::json;
 
 use super::answer::{
-    build_messages, split_sentences, verify_ranked, without_markers, Lexical, Scorer, Status,
-    NOT_FOUND,
+    build_messages, build_relevance_messages, check_passes, split_sentences, verify_ranked,
+    without_markers, Lexical, Scorer, Status, NOT_FOUND,
 };
 use super::retrieve::Candidate;
 use super::PassageRef;
@@ -147,6 +147,53 @@ fn attach_missing_markers(reply: &str, passages: &[PassageRef]) -> String {
     fixed.join(if multiline { "\n" } else { " " })
 }
 
+/// One more question to the model: does the checked answer give what was asked? Only a clear NO
+/// removes it; a failed call or an unclear reply keeps the answer (the check never invents a
+/// rejection from noise, as [`check_passes`]).
+fn answers_the_question(
+    model: &dyn TextModel,
+    question: &str,
+    text: &str,
+    cites: &[crate::ask::answer::Citation],
+    passages: &[PassageRef],
+) -> bool {
+    let cited: Vec<(usize, &PassageRef)> = cites
+        .iter()
+        .filter_map(|c| {
+            passages
+                .iter()
+                .find(|p| p.id == c.passage_id)
+                .map(|p| (c.n, p))
+        })
+        .collect();
+    let mut msgs = build_relevance_messages(question, text, &cited);
+    let system = msgs.remove(0).1;
+    let mut req = JsonRequest::new(
+        String::new(),
+        json!({
+            "type": "object",
+            "properties": { "verdict": { "type": "string", "enum": ["YES", "NO"] } },
+            "required": ["verdict"],
+            "additionalProperties": false
+        }),
+    );
+    req.system = Some(system);
+    req.messages = msgs
+        .into_iter()
+        .map(|(_, content)| Message {
+            role: "user",
+            content,
+        })
+        .collect();
+    req.schema_name = "ask_relevance".into();
+    req.max_tokens = 48;
+    let res = model.complete_json(&req);
+    match res {
+        Ok(r) => r.value["verdict"].as_str().is_none_or(check_passes),
+        Err(_) => true,
+    }
+}
+
 /// Asks `model` and checks what it says. `candidates` come from [`super::retrieve::rank`];
 /// `titles` maps capture ids to their titles. With no candidates the model is not called.
 pub fn answer(
@@ -210,6 +257,9 @@ pub fn answer(
     );
     if v.status == Status::NotFound || v.text.trim().is_empty() || v.citations.is_empty() {
         return Ok(not_found(candidates, titles, v.removed_sentences));
+    }
+    if !answers_the_question(model, question, &v.text, &v.citations, &passages) {
+        return Ok(not_found(candidates, titles, v.removed_sentences + 1));
     }
     let citations = v
         .citations
@@ -290,6 +340,31 @@ mod tests {
     }
 
     const CHUNK: &str = "we agreed to raise the price of the pro plan by ten percent next month";
+
+    /// Says the same supported answer, and `verdict` to the relevance question.
+    struct Judge(&'static str);
+    impl TextModel for Judge {
+        fn complete_json(&self, _: &JsonRequest) -> Result<JsonReply, TextModelError> {
+            Ok(JsonReply {
+                value: json!({
+                    "answer": "They agreed to raise the price of the pro plan by ten percent [1].",
+                    "verdict": self.0
+                }),
+                attempts: 1,
+            })
+        }
+    }
+
+    #[test]
+    fn a_supported_answer_to_another_question_is_removed_by_the_relevance_check() {
+        let c = [cand("r1", 0, CHUNK)];
+        let no = answer(&Judge("NO"), "who is the ceo", &c, &titles()).unwrap();
+        assert!(!no.found);
+        assert_eq!(no.answer, NOT_FOUND_TEXT);
+        assert_eq!(no.dropped, 1);
+        let yes = answer(&Judge("YES"), "what did we decide", &c, &titles()).unwrap();
+        assert!(yes.found);
+    }
 
     #[test]
     fn a_supported_cited_statement_is_kept_with_its_moment_and_quote() {
