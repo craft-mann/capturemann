@@ -5,6 +5,19 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 
 ## [Unreleased]
 
+0.4.1 (plan `specs/plans/release-0.4.1-plan.md`). **99 MCP tools** (95 in 0.4.0).
+
+### Added
+- **Ask your recordings (Preview, ASK-1 to ASK-4):** questions across the library answered by the built-in text model; transcripts are indexed on this computer with bge-m3 (MIT, downloaded on request), every citation is checked against its passage and opens the recording at the moment, and nothing found gives "Not found in your recordings"; off by default (`ai.ask_library`, Settings -> AI models); `ask_library`, `get_ask_status`, `download_ask_model`, `remove_ask_model`; `capturemann ai ask`, `ai ask-model`; an Ask page and a library button.
+
+### Fixed
+- The live transcript reads phrases sooner (the speech engine's window fits the phrase; the language is kept once found): ThinkPad mean delay 2.0 to 3.3 s, was about 8 s.
+- A recording of one app's sound on macOS follows a process of that app that starts later, and says when the chosen app plays nothing (`app_silent`).
+- The CLI no longer says it waits for a confirmation when `start_recording` is set to Allow.
+
+### Known limits
+- Ask answers can name the wrong person when recordings look alike; Vietnamese texts of the Ask screens are drafts; the helpers need about 6 GB together.
+
 ## [0.4.0] - 2026-12-14
 
 0.4.0 (plan `specs/plans/release-0.4.0-plan.md`): meetings. **95 MCP tools** (94 in 0.3.9).
