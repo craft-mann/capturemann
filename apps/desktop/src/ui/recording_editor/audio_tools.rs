@@ -40,7 +40,7 @@ pub(super) const SIDE_TABS: [Inspector; 3] =
 pub(super) fn side_tab_label(tab: Inspector) -> String {
     match tab {
         Inspector::Report => tr_ctx!("audio panel tab", "Minutes"),
-        Inspector::Ask => tr_ctx!("audio panel tab", "Ask"),
+        Inspector::Ask => tr_ctx!("audio panel tab", "Ask AI"),
         _ => tr_ctx!("audio panel tab", "Speakers"),
     }
 }
@@ -48,7 +48,7 @@ pub(super) fn side_tab_label(tab: Inspector) -> String {
 fn side_tab_icon(tab: Inspector) -> &'static str {
     match tab {
         Inspector::Report => "file-text",
-        Inspector::Ask => "message-square",
+        Inspector::Ask => "cm-ask",
         _ => "users",
     }
 }
@@ -233,7 +233,7 @@ impl RecordingEditor {
             }));
         let body = super::tabs::flat_panels(|| match tab {
             Inspector::Report => self.report_panel(t, s, cx),
-            Inspector::Ask => self.ask_panel(t, cx),
+            Inspector::Ask => self.ask_panel(t, s, cx),
             _ => self.speakers_panel(t, s, cx),
         });
         div()

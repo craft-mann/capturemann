@@ -516,6 +516,9 @@ msgstr ""
 msgid "Answers need a text model. Download one in AI models, then ask again."
 msgstr ""
 
+msgid "Answers only from this recording"
+msgstr ""
+
 msgid "Any language; each line keeps its start and end."
 msgstr ""
 
@@ -526,6 +529,9 @@ msgid "Anyone with the link"
 msgstr ""
 
 msgid "Anyone with the link can watch. It won’t appear in search or on your channel."
+msgstr ""
+
+msgid "Anything still open?"
 msgstr ""
 
 msgid "App key"
@@ -577,6 +583,9 @@ msgid "Ask about this recording"
 msgstr ""
 
 msgid "Ask about this recording…"
+msgstr ""
+
+msgid "Ask again"
 msgstr ""
 
 msgid "Ask in your own words. The answer comes from your transcripts, on this computer, and every statement links to the moment it was said."
@@ -3634,6 +3643,9 @@ msgstr ""
 msgid "New captures are saved to a folder on this computer until it is back."
 msgstr ""
 
+msgid "New chat"
+msgstr ""
+
 msgid "New files are written; the originals are never changed. Annotations and redactions are drawn into every file."
 msgstr ""
 
@@ -4655,9 +4667,6 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-msgid "Questions about this recording"
-msgstr ""
-
 msgid "Questions across your transcripts"
 msgstr ""
 
@@ -5586,6 +5595,9 @@ msgstr ""
 msgid "Selection"
 msgstr ""
 
+msgid "Send"
+msgstr ""
+
 msgid "Send feedback"
 msgstr ""
 
@@ -5937,6 +5949,9 @@ msgid "States are read without asking the system."
 msgstr ""
 
 msgid "States are read without asking the system. Granting only happens when you press “Grant access…”."
+msgstr ""
+
+msgid "Stays on this computer"
 msgstr ""
 
 msgid "Step 1 · Title"
@@ -9247,7 +9262,7 @@ msgid "Markers"
 msgstr ""
 
 msgctxt "audio panel tab"
-msgid "Ask"
+msgid "Ask AI"
 msgstr ""
 
 msgctxt "audio panel tab"
@@ -9452,10 +9467,6 @@ msgstr ""
 
 msgctxt "button"
 msgid "Annotate"
-msgstr ""
-
-msgctxt "button"
-msgid "Ask"
 msgstr ""
 
 msgctxt "button"
@@ -10423,7 +10434,7 @@ msgid "Image"
 msgstr ""
 
 msgctxt "inspector tab"
-msgid "Ask"
+msgid "Ask AI"
 msgstr ""
 
 msgctxt "inspector tab"

@@ -395,6 +395,30 @@ pub(crate) const ASSETS: &[(&str, &str)] = &[
         include_str!("../../assets/icons/cm-split.svg"),
     ),
     (
+        "icons/cm-ask.svg",
+        include_str!("../../assets/icons/cm-ask.svg"),
+    ),
+    (
+        "icons/history.svg",
+        include_str!("../../assets/icons/history.svg"),
+    ),
+    (
+        "icons/text-search.svg",
+        include_str!("../../assets/icons/text-search.svg"),
+    ),
+    (
+        "icons/message-square-plus.svg",
+        include_str!("../../assets/icons/message-square-plus.svg"),
+    ),
+    (
+        "icons/circle-help.svg",
+        include_str!("../../assets/icons/circle-help.svg"),
+    ),
+    (
+        "icons/user-round.svg",
+        include_str!("../../assets/icons/user-round.svg"),
+    ),
+    (
         "icons/cm-import.svg",
         include_str!("../../assets/icons/cm-import.svg"),
     ),

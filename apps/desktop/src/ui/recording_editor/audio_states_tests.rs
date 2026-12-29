@@ -246,7 +246,7 @@ fn the_panel_says_what_board_a1_says() {
         use super::audio_tools::{side_tab_label, SIDE_TABS, SIDE_W};
         let tabs: Vec<String> = SIDE_TABS.iter().map(|t| side_tab_label(*t)).collect();
         // Ask is the third tab (0.4.1, a Preview).
-        assert_eq!(tabs, ["Speakers", "Minutes", "Ask"]);
+        assert_eq!(tabs, ["Speakers", "Minutes", "Ask AI"]);
         assert_eq!(SIDE_W, 330.0);
         assert_eq!(cm_i18n::tr_ctx!("audio panel", "MARKERS"), "MARKERS");
         assert_eq!(cm_i18n::tr_ctx!("audio panel", "M to add"), "M to add");

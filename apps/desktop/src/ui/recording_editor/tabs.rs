@@ -109,7 +109,7 @@ impl Inspector {
             Inspector::Transcript => tr_ctx!("inspector tab", "Transcript"),
             Inspector::Speakers => tr_ctx!("inspector tab", "Speakers"),
             Inspector::Report => tr_ctx!("inspector tab", "Report"),
-            Inspector::Ask => tr_ctx!("inspector tab", "Ask"),
+            Inspector::Ask => tr_ctx!("inspector tab", "Ask AI"),
             Inspector::Suggestions => tr_ctx!("inspector tab", "Suggestions"),
             Inspector::Output => tr_ctx!("inspector tab", "Output"),
         }
@@ -128,7 +128,7 @@ impl Inspector {
             Inspector::Transcript => "captions",
             Inspector::Speakers => "users",
             Inspector::Report => "file-text",
-            Inspector::Ask => "message-square",
+            Inspector::Ask => "cm-ask",
             Inspector::Suggestions => "sparkles",
             Inspector::Output => "file-output",
         }
@@ -785,7 +785,7 @@ mod tests {
                 "Captions",
                 "Speakers",
                 "Report",
-                "Ask",
+                "Ask AI",
                 "Suggestions",
                 "Output"
             ]
@@ -799,12 +799,12 @@ mod tests {
     #[test]
     fn two_audio_tabs_and_the_transcript_is_the_page() {
         let names: Vec<_> = Inspector::AUDIO.iter().map(|t| t.label()).collect();
-        assert_eq!(names, ["Speakers", "Report", "Ask"]);
+        assert_eq!(names, ["Speakers", "Report", "Ask AI"]);
         let shown: Vec<_> = Inspector::AUDIO
             .iter()
             .map(|t| super::super::audio_tools::side_tab_label(*t))
             .collect();
-        assert_eq!(shown, ["Speakers", "Minutes", "Ask"]);
+        assert_eq!(shown, ["Speakers", "Minutes", "Ask AI"]);
         assert!(!Inspector::AUDIO.contains(&Inspector::Transcript));
         assert_distinct(&Inspector::AUDIO);
         assert_eq!(Inspector::set(true), &Inspector::AUDIO);

@@ -3,29 +3,31 @@
 //! recording with `capture_ids`; each source seeks the playhead to its moment. The thread lives
 //! in the editor and is dropped when another recording opens (saved chats are a later release).
 
-use cm_i18n::{tr, tr_ctx};
+use cm_i18n::tr;
 use gpui::{
     div, prelude::*, px, AnyElement, Context, Entity, FontWeight, Role, SharedString, Subscription,
 };
 
 use crate::ai::ask::{self, AnswerView, AskState, CitationView};
-use crate::theme::{type_scale, Theme};
+use crate::recedit::voice;
+use crate::theme::{type_scale, Color, Theme};
 use crate::ui::app::{self, Route};
-use crate::ui::components::{button_with_icon, icon, ButtonKind};
+use crate::ui::components::{icon, shrink_text};
 use crate::ui::paint::rgba_of;
 use crate::ui::preview_label::{self, PreviewFeature};
 use crate::ui::settings::widgets::{caption, small_button};
 use crate::ui::text_field::{TextField, TextFieldEvent};
 
 use super::tabs::{panel, Inspector};
-use super::RecordingEditor;
+use super::{RecordingEditor, Session};
 
-/// Starter questions on an empty thread: plain sentences that fill the box and ask.
-fn starters() -> [String; 3] {
+/// Starter questions on an empty thread (board A1: pills with a glyph): they fill the box and ask.
+fn starters() -> [(&'static str, String); 4] {
     [
-        tr!("What did we decide?"),
-        tr!("Who owns each next step?"),
-        tr!("Summarize this recording."),
+        ("check", tr!("What did we decide?")),
+        ("user-round", tr!("Who owns each next step?")),
+        ("circle-help", tr!("Anything still open?")),
+        ("file-text", tr!("Summarize this recording.")),
     ]
 }
 
@@ -131,14 +133,73 @@ impl RecordingEditor {
         .detach();
     }
 
-    fn ask_source(&self, t: &Theme, c: &CitationView, cx: &mut Context<Self>) -> AnyElement {
+    /// A 32 px bordered icon button of the panel header (board A1: history, new chat).
+    fn ask_head_button(
+        &self,
+        t: &Theme,
+        id: &'static str,
+        glyph: &'static str,
+        label: String,
+    ) -> gpui::Stateful<gpui::Div> {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        div()
+            .id(id)
+            .role(Role::Button)
+            .aria_label(SharedString::from(label))
+            .focusable()
+            .tab_stop(true)
+            .size(px(32.))
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(8.))
+            .border_1()
+            .border_color(rgba_of(t.line))
+            .bg(rgba_of(t.surface))
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+            .focus_visible(move |s| s.border_color(focus))
+            .child(icon(glyph, 14., t.text_2))
+    }
+
+    /// The speaker's dot (their colour, their initial) on a source chip; none when the
+    /// recording has no speaker of that name.
+    fn ask_speaker_dot(&self, s: &Session, name: &str) -> Option<AnyElement> {
+        let ix = s.voice.speakers.iter().position(|sp| sp.name == name)?;
+        let colour: Color = voice::speaker_colour(ix);
+        Some(
+            div()
+                .size(px(16.))
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_full()
+                .bg(rgba_of(colour))
+                .text_color(rgba_of(Theme::DARK.ink))
+                .text_size(px(9.))
+                .font_weight(FontWeight::BOLD)
+                .child(SharedString::from(voice::initial(name)))
+                .into_any_element(),
+        )
+    }
+
+    /// One source chip (board A1): speaker dot, play glyph, the time in mono; a click moves the
+    /// playhead there. The quote is the tooltip text of the chip's accessible name.
+    fn ask_source(
+        &self,
+        t: &Theme,
+        s: &Session,
+        c: &CitationView,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let ms = c.start_ms;
-        let who = c
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        let dot = c
             .speaker
-            .as_ref()
-            .map(|s| format!(" \u{b7} {s}"))
-            .unwrap_or_default();
-        let hover = rgba_of(t.raised);
+            .as_deref()
+            .and_then(|name| self.ask_speaker_dot(s, name));
         div()
             .id(SharedString::from(format!("re-ask-source-{}-{}", c.n, ms)))
             .role(Role::Button)
@@ -146,130 +207,299 @@ impl RecordingEditor {
                 "Go to {moment} in this recording",
                 moment = c.moment()
             )))
+            .aria_description(SharedString::from(c.quote.clone()))
             .focusable()
             .tab_stop(true)
-            .cursor_pointer()
-            .p(px(8.))
-            .rounded(px(8.))
-            .border_1()
-            .border_color(rgba_of(t.border))
-            .hover(move |s| s.bg(hover))
+            .h(px(24.))
             .flex()
-            .flex_col()
-            .gap(px(3.))
+            .items_center()
+            .gap(px(5.))
+            .pl(px(if dot.is_some() { 4. } else { 8. }))
+            .pr(px(8.))
+            .rounded(px(7.))
+            .border_1()
+            .border_color(rgba_of(t.line))
+            .text_size(px(11.5))
+            .cursor_pointer()
+            .hover(move |st| st.bg(hover))
+            .focus_visible(move |st| st.border_color(focus))
+            .children(dot)
+            .child(icon("play", 9., t.text))
             .child(
                 div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .text_size(px(type_scale::UI))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(SharedString::from(format!("[{}]", c.n))),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.))
-                            .truncate()
-                            .child(SharedString::from(format!("{}{}", c.moment(), who))),
-                    )
-                    .child(icon("play", 13., t.mist)),
+                    .font_family("Geist Mono")
+                    .child(SharedString::from(c.moment())),
             )
-            .child(caption(
-                t,
-                SharedString::from(format!("\u{201c}{}\u{201d}", c.quote)),
-            ))
             .on_click(cx.listener(move |this, _, _, cx| this.seek_ms(ms, cx)))
             .into_any_element()
     }
 
-    fn ask_turn(&self, t: &Theme, i: usize, turn: &Turn, cx: &mut Context<Self>) -> AnyElement {
-        let mut col = div()
-            .id(SharedString::from(format!("re-ask-turn-{i}")))
+    /// A quiet text button under an answer (Copy, Ask again).
+    fn ask_action(
+        &self,
+        t: &Theme,
+        id: SharedString,
+        glyph: &'static str,
+        label: String,
+    ) -> gpui::Stateful<gpui::Div> {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        div()
+            .id(id)
+            .role(Role::Button)
+            .aria_label(SharedString::from(label.clone()))
+            .focusable()
+            .tab_stop(true)
+            .h(px(26.))
+            .px(px(7.))
             .flex()
-            .flex_col()
-            .gap(px(8.))
-            .child(
-                div()
-                    .text_size(px(type_scale::UI))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(SharedString::from(turn.question.clone())),
-            );
-        match &turn.state {
-            AskState::Idle => {}
-            AskState::Asking(_) => {
-                col = col.child(
+            .items_center()
+            .gap(px(5.))
+            .rounded(px(7.))
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .text_size(px(11.5))
+            .text_color(rgba_of(t.mist))
+            .cursor_pointer()
+            .hover(move |s| s.bg(hover))
+            .focus_visible(move |s| s.border_color(focus))
+            .child(icon(glyph, 13., t.mist))
+    }
+
+    /// The assistant's mark beside an answer: a 26 px chip in the agent tint with the glyph.
+    fn ask_mark(&self, t: &Theme) -> AnyElement {
+        div()
+            .size(px(26.))
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(8.))
+            .bg(rgba_of(t.agent.with_alpha(31)))
+            .child(icon("cm-ask", 14., t.agent_text))
+            .into_any_element()
+    }
+
+    fn ask_turn(
+        &self,
+        t: &Theme,
+        s: &Session,
+        i: usize,
+        turn: &Turn,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        // The question: a bubble at the right, its lower right corner square.
+        let bubble = div()
+            .id(SharedString::from(format!("re-ask-q-{i}")))
+            .self_end()
+            .max_w(gpui::relative(0.8))
+            .px(px(14.))
+            .py(px(10.))
+            .rounded_tl(px(14.))
+            .rounded_tr(px(14.))
+            .rounded_bl(px(14.))
+            .rounded_br(px(4.))
+            .bg(rgba_of(t.raised))
+            .text_size(px(14.))
+            .child(SharedString::from(turn.question.clone()));
+        // The answer: the mark and a card, its upper left corner square.
+        let card = |border: Color, inner: Vec<AnyElement>| {
+            div()
+                .flex()
+                .gap(px(10.))
+                .child(self.ask_mark(t))
+                .child(
                     div()
-                        .id(SharedString::from(format!("re-ask-working-{i}")))
-                        .role(Role::Status)
-                        .child(caption(t, tr!("Reading this recording\u{2026}"))),
-                );
-            }
+                        .flex_1()
+                        .min_w(px(0.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(8.))
+                        .px(px(14.))
+                        .py(px(12.))
+                        .rounded_tl(px(4.))
+                        .rounded_tr(px(14.))
+                        .rounded_bl(px(14.))
+                        .rounded_br(px(14.))
+                        .bg(rgba_of(t.ground))
+                        .border_1()
+                        .border_color(rgba_of(border))
+                        .children(inner),
+                )
+                .into_any_element()
+        };
+        let answer = match &turn.state {
+            AskState::Idle => None,
+            AskState::Asking(_) => Some(card(
+                t.border,
+                vec![div()
+                    .id(SharedString::from(format!("re-ask-working-{i}")))
+                    .role(Role::Status)
+                    .child(caption(t, tr!("Reading this recording\u{2026}")))
+                    .into_any_element()],
+            )),
             AskState::Failed { reason, text } => {
                 let needs_setup = matches!(
                     reason.as_deref(),
                     Some("ask_library_off" | "no_text_model" | "no_embedding_model")
                 );
                 let app = self.app.clone();
-                col = col
-                    .child(
-                        div()
-                            .id(SharedString::from(format!("re-ask-failed-{i}")))
-                            .role(Role::Alert)
-                            .text_size(px(type_scale::UI))
-                            .text_color(rgba_of(t.warning))
-                            .child(SharedString::from(text.clone())),
-                    )
-                    .children(needs_setup.then(|| {
-                        small_button(t, "re-ask-open-ai", &tr!("Open AI models")).on_click(
-                            cx.listener(move |_, _, _, cx| app::set_route(&app, Route::Ai, cx)),
-                        )
-                    }));
+                let mut inner = vec![div()
+                    .id(SharedString::from(format!("re-ask-failed-{i}")))
+                    .role(Role::Alert)
+                    .text_size(px(type_scale::UI))
+                    .text_color(rgba_of(t.warning))
+                    .child(SharedString::from(text.clone()))
+                    .into_any_element()];
+                if needs_setup {
+                    inner.push(
+                        small_button(t, "re-ask-open-ai", &tr!("Open AI models"))
+                            .on_click(
+                                cx.listener(move |_, _, _, cx| app::set_route(&app, Route::Ai, cx)),
+                            )
+                            .into_any_element(),
+                    );
+                }
+                Some(card(t.warning.with_alpha(89), inner))
             }
             AskState::Answered(a) => {
-                if a.found {
-                    col = col.child(
+                let q = turn.question.clone();
+                let mut inner: Vec<AnyElement> = Vec::new();
+                let border = if a.found {
+                    t.border
+                } else {
+                    t.warning.with_alpha(89)
+                };
+                if !a.found {
+                    inner.push(
+                        div()
+                            .id(SharedString::from(format!("re-ask-notfound-{i}")))
+                            .role(Role::Status)
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .text_size(px(12.))
+                            .text_color(rgba_of(t.warning))
+                            .child(icon("text-search", 13., t.warning))
+                            .child(tr!("Not found in this recording"))
+                            .into_any_element(),
+                    );
+                } else {
+                    inner.push(
                         div()
                             .id(SharedString::from(format!("re-ask-answer-{i}")))
                             .role(Role::Status)
-                            .text_size(px(type_scale::BODY))
-                            .child(SharedString::from(a.plain_text())),
+                            .text_size(px(14.))
+                            .line_height(px(22.))
+                            .child(SharedString::from(a.plain_text()))
+                            .into_any_element(),
                     );
-                    if !a.citations.is_empty() {
-                        col =
-                            col.child(
-                                div().flex().flex_col().gap(px(6.)).children(
-                                    a.citations.iter().map(|c| self.ask_source(t, c, cx)),
+                }
+                let text_to_copy = a.plain_text();
+                let mut row = div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(6.))
+                    .children(a.citations.iter().map(|c| self.ask_source(t, s, c, cx)));
+                if a.found {
+                    row = row.child(
+                        div()
+                            .ml_auto()
+                            .flex()
+                            .gap(px(2.))
+                            .child(
+                                self.ask_action(
+                                    t,
+                                    SharedString::from(format!("re-ask-copy-{i}")),
+                                    "copy",
+                                    tr!("Copy"),
+                                )
+                                .on_click(cx.listener(
+                                    move |_, _, _, cx| {
+                                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                            text_to_copy.clone(),
+                                        ))
+                                    },
+                                )),
+                            )
+                            .child(
+                                self.ask_action(
+                                    t,
+                                    SharedString::from(format!("re-ask-again-{i}")),
+                                    "refresh-cw",
+                                    tr!("Ask again"),
+                                )
+                                .on_click(
+                                    cx.listener(move |this, _, _, cx| this.ask_here(q.clone(), cx)),
                                 ),
-                            );
-                    }
-                    if a.dropped > 0 {
-                        col = col.child(caption(
+                            ),
+                    );
+                }
+                inner.push(row.into_any_element());
+                if a.dropped > 0 {
+                    inner.push(
+                        caption(
                             t,
                             tr!(
                                 "{n} statement(s) were left out because their source did not check out.",
                                 n = a.dropped
                             ),
-                        ));
-                    }
-                } else {
-                    col = col.child(
-                        div()
-                            .id(SharedString::from(format!("re-ask-notfound-{i}")))
-                            .role(Role::Status)
-                            .text_size(px(type_scale::BODY))
-                            .child(tr!("Not found in this recording")),
+                        )
+                        .into_any_element(),
                     );
                 }
+                Some(card(border, inner))
             }
-        }
-        col.into_any_element()
+        };
+        div()
+            .id(SharedString::from(format!("re-ask-turn-{i}")))
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .child(bubble)
+            .children(answer)
+            .into_any_element()
     }
 
-    /// The Ask tab's panel.
-    pub(super) fn ask_panel(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+    /// A starter question (board A1): a 28 px pill with a 12 px glyph.
+    fn ask_starter(
+        &self,
+        t: &Theme,
+        i: usize,
+        glyph: &'static str,
+        text: String,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        let q = text.clone();
+        div()
+            .id(SharedString::from(format!("re-ask-starter-{i}")))
+            .role(Role::Button)
+            .aria_label(SharedString::from(text.clone()))
+            .focusable()
+            .tab_stop(true)
+            .h(px(28.))
+            .px(px(10.))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .rounded_full()
+            .border_1()
+            .border_color(rgba_of(t.line))
+            .bg(rgba_of(t.surface))
+            .text_size(px(12.))
+            .text_color(rgba_of(t.text_2))
+            .cursor_pointer()
+            .hover(move |st| st.bg(hover))
+            .focus_visible(move |st| st.border_color(focus))
+            .child(icon(glyph, 12., t.text_2))
+            .child(shrink_text(SharedString::from(text)))
+            .on_click(cx.listener(move |this, _, _, cx| this.ask_here(q.clone(), cx)))
+            .into_any_element()
+    }
+
+    /// The Ask AI tab's panel (board A1).
+    pub(super) fn ask_panel(&self, t: &Theme, s: &Session, cx: &mut Context<Self>) -> AnyElement {
         if !self.ask.status_asked.get() {
             self.ask.status_asked.set(true);
             let app = self.app.clone();
@@ -283,13 +513,44 @@ impl RecordingEditor {
             .is_some_and(|t| matches!(t.state, AskState::Asking(_)));
         let ready = status.enabled && status.model_installed;
         let mut body: Vec<AnyElement> = Vec::new();
-        body.push(preview_label::label(
-            t,
-            preview_label::Size::S,
-            PreviewFeature::AskLibrary,
-            None,
-            Some(self.app.clone()),
-        ));
+        // The tag, "Stays on this computer" (green) and New chat, in one row.
+        body.push(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(preview_label::label(
+                    t,
+                    preview_label::Size::S,
+                    PreviewFeature::AskLibrary,
+                    None,
+                    Some(self.app.clone()),
+                ))
+                .child(
+                    div()
+                        .h(px(22.))
+                        .px(px(8.))
+                        .flex()
+                        .items_center()
+                        .gap(px(5.))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(rgba_of(t.success.with_alpha(102)))
+                        .text_size(px(11.))
+                        .text_color(rgba_of(t.success))
+                        .child(icon("laptop", 11., t.success))
+                        .child(tr!("Stays on this computer")),
+                )
+                .children((!self.ask.turns.is_empty()).then(|| {
+                    self.ask_head_button(t, "re-ask-new", "message-square-plus", tr!("New chat"))
+                        .ml_auto()
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.ask.reset(cx);
+                            cx.notify();
+                        }))
+                }))
+                .into_any_element(),
+        );
         if !ready {
             // Off, or the search model is missing: say which, with the one button.
             let app = self.app.clone();
@@ -319,52 +580,95 @@ impl RecordingEditor {
             );
         } else if self.ask.turns.is_empty() {
             body.push(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.))
-                    .child(caption(
-                        t,
-                        tr!("Answers come only from this recording\u{2019}s transcript, with a time for every point. Nothing leaves this computer."),
-                    ))
-                    .children(starters().into_iter().enumerate().map(|(i, q)| {
-                        let q2 = q.clone();
-                        small_button(t, SharedString::from(format!("re-ask-starter-{i}")), &q)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.ask_here(q2.clone(), cx)
-                            }))
-                    }))
-                    .into_any_element(),
+                caption(
+                    t,
+                    tr!("Answers come only from this recording\u{2019}s transcript, with a time for every point. Nothing leaves this computer."),
+                )
+                .into_any_element(),
             );
         } else {
-            for (i, turn) in self.ask.turns.iter().enumerate() {
-                body.push(self.ask_turn(t, i, turn, cx));
-            }
+            body.push(
+                div()
+                    .id("re-ask-thread")
+                    .role(Role::Log)
+                    .flex()
+                    .flex_col()
+                    .gap(px(14.))
+                    .children(
+                        self.ask
+                            .turns
+                            .iter()
+                            .enumerate()
+                            .map(|(i, turn)| self.ask_turn(t, s, i, turn, cx)),
+                    )
+                    .into_any_element(),
+            );
         }
         let input = self.ask.input.clone();
-        let send = button_with_icon(
-            t,
-            "re-ask-go",
-            tr_ctx!("button", "Ask"),
-            ButtonKind::Primary,
-            Some("sparkles"),
-        )
-        .on_click(cx.listener(move |this, _, _, cx| {
-            let q = this.ask.input.read(cx).text().to_owned();
-            this.ask_here(q, cx);
-        }));
-        let foot = if ready && !busy {
-            vec![
-                div().flex_1().min_w(px(0.)).child(input).into_any_element(),
-                send.into_any_element(),
-            ]
+        let (ink, white) = (t.primary_fg, t.primary_bg);
+        let send = div()
+            .id("re-ask-go")
+            .role(Role::Button)
+            .aria_label(SharedString::from(tr!("Send")))
+            .focusable()
+            .tab_stop(true)
+            .size(px(32.))
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(9.))
+            .bg(rgba_of(white))
+            .cursor_pointer()
+            .child(icon("arrow-up", 16., ink))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let q = this.ask.input.read(cx).text().to_owned();
+                this.ask_here(q, cx);
+            }));
+        let mut foot: Vec<AnyElement> = Vec::new();
+        if ready && !busy {
+            if self.ask.turns.is_empty() {
+                foot.push(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(6.))
+                        .children(
+                            starters()
+                                .into_iter()
+                                .enumerate()
+                                .map(|(i, (g, q))| self.ask_starter(t, i, g, q, cx)),
+                        )
+                        .into_any_element(),
+                );
+            }
+            foot.push(
+                div()
+                    .w_full()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(div().flex_1().min_w(px(0.)).child(input))
+                    .child(send)
+                    .into_any_element(),
+            );
+        }
+        let foot = if foot.len() > 1 {
+            vec![div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(10.))
+                .children(foot)
+                .into_any_element()]
         } else {
-            Vec::new()
+            foot
         };
         panel(
             t,
             Inspector::Ask,
-            tr!("Questions about this recording"),
+            tr!("Answers only from this recording"),
             body,
             foot,
         )

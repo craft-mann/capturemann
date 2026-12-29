@@ -12989,20 +12989,8 @@ msgstr "Đã lập chỉ mục {done}/{total} bản ghi."
 msgid "{n} statement(s) were left out because their source did not check out."
 msgstr "{n} ý đã bị bỏ vì nguồn của chúng không khớp."
 
-#, fuzzy
-msgctxt "audio panel tab"
-msgid "Ask"
-msgstr "Hỏi"
 
-#, fuzzy
-msgctxt "button"
-msgid "Ask"
-msgstr "Hỏi"
 
-#, fuzzy
-msgctxt "inspector tab"
-msgid "Ask"
-msgstr "Hỏi"
 
 #, fuzzy
 msgid "Answers come only from this recording’s transcript, with a time for every point. Nothing leaves this computer."
@@ -13024,9 +13012,6 @@ msgstr "Đến {moment} trong bản ghi này"
 msgid "Not found in this recording"
 msgstr "Không tìm thấy trong bản ghi này"
 
-#, fuzzy
-msgid "Questions about this recording"
-msgstr "Câu hỏi về bản ghi này"
 
 #, fuzzy
 msgid "Reading this recording…"
@@ -13051,3 +13036,37 @@ msgstr "Chúng ta đã quyết định gì?"
 #, fuzzy
 msgid "Who owns each next step?"
 msgstr "Ai phụ trách từng bước tiếp theo?"
+
+#, fuzzy
+msgctxt "audio panel tab"
+msgid "Ask AI"
+msgstr "Hỏi AI"
+
+#, fuzzy
+msgctxt "inspector tab"
+msgid "Ask AI"
+msgstr "Hỏi AI"
+
+#, fuzzy
+msgid "Answers only from this recording"
+msgstr "Chỉ trả lời từ bản ghi này"
+
+#, fuzzy
+msgid "Anything still open?"
+msgstr "Còn việc nào chưa xong không?"
+
+#, fuzzy
+msgid "Ask again"
+msgstr "Hỏi lại"
+
+#, fuzzy
+msgid "New chat"
+msgstr "Cuộc trò chuyện mới"
+
+#, fuzzy
+msgid "Send"
+msgstr "Gửi"
+
+#, fuzzy
+msgid "Stays on this computer"
+msgstr "Chỉ ở trên máy này"
