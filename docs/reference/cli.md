@@ -3115,7 +3115,7 @@ capturemann ai suggest title rec_06GYEVMCKZSRHR46
 
 #### `capturemann ai ask`
 
-Ask a question across your recordings (`ask_library`): the answer comes from their transcripts, on this computer, with the recording and moment of every statement. Prints "Not found in your recordings" instead of guessing. Needs Ask your recordings turned on in the app, a text model and the search model (`ai ask-model`); exit 2 with the reason otherwise (`ask_library_off`, `no_text_model`, `no_embedding_model`, `index_building`). [preview]
+Ask a question across your recordings (`ask_library`): the answer comes from their transcripts, on this computer, with the recording and moment of every statement. Prints "Not found in your recordings" instead of guessing. Needs Ask your recordings turned on in the app, a text model and the search model (`ai ask-model`); exit 2 with the reason otherwise (`ask_library_off`, `no_text_model`, `no_embedding_model`, `index_building`, `no_transcript` with `--capture`). [preview]
 
 - **MCP tool:** `ask_library`, Free, read-only
 - **Asks on screen:** No.
@@ -3130,6 +3130,7 @@ Options (plus the [global flags](#global-flags)):
 
 | Flag | Value | Allowed values | Default | Description |
 | --- | --- | --- | --- | --- |
+| `--capture` | `<ID>` |  |  | Ask only about this recording (repeat for several; default the whole library) |
 | `--kind` | `<KIND>` | `audio`, `video` |  | Search only this kind of recording (repeat for both; default both) |
 | `--since` | `<DATE>` |  |  | Only recordings made on or after this date (`2026-11-01`) |
 | `--until` | `<DATE>` |  |  | Only recordings made before this date |

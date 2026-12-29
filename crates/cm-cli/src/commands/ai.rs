@@ -754,6 +754,9 @@ fn text_model_table(r: &Value) -> String {
 /// `ai ask`: `ask_library`. Prints the answer and where each statement comes from.
 async fn ask(cx: &mut Ctx<'_>, a: AskArgs) -> Result<(), CliError> {
     let mut p = json!({ "question": a.question });
+    if !a.captures.is_empty() {
+        p["capture_ids"] = json!(a.captures);
+    }
     if !a.kinds.is_empty() {
         p["kinds"] = json!(a.kinds);
     }

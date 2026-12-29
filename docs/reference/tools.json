@@ -8652,7 +8652,7 @@
       "previewParams": [],
       "spec": "ASK-2",
       "cli": "ai ask",
-      "description": "Answer a question from the transcripts of your recordings, on this computer: the best-matching passages go to the built-in text model with the rule \"answer only from these excerpts, cite each statement\", and every citation is checked against the transcript (a statement whose citation fails is dropped and counted in `dropped`). When nothing answers, `found` is false and `answer` is \"Not found in your recordings\" with the nearest recordings in `nearest`; it never guesses. Each citation has the recording, the time range in milliseconds (seek there) and the quoted words. Read-only. Fails with `invalid_input` and `data.reason` = `ask_library_off` (turn it on in Settings), `no_text_model`, `no_embedding_model` (`download_ask_model`) or `index_building` (with `indexed` and `total`; try again). Tier: Free (runs immediately; read-only, never asks). Spec: ASK-2. (preview) Part of Ask your recordings, a Preview feature: it may still change, but it is always available.",
+      "description": "Answer a question from the transcripts of your recordings, on this computer: the best-matching passages go to the built-in text model with the rule \"answer only from these excerpts, cite each statement\", and every citation is checked against the transcript (a statement whose citation fails is dropped and counted in `dropped`). When nothing answers, `found` is false and `answer` is \"Not found in your recordings\" with the nearest recordings in `nearest`; it never guesses. Each citation has the recording, the time range in milliseconds (seek there) and the quoted words. Read-only. Fails with `invalid_input` and `data.reason` = `ask_library_off` (turn it on in Settings), `no_text_model`, `no_embedding_model` (`download_ask_model`) or `index_building` (with `indexed` and `total`; try again) or `no_transcript` (the recordings named in `capture_ids` are not transcribed yet). Tier: Free (runs immediately; read-only, never asks). Spec: ASK-2. (preview) Part of Ask your recordings, a Preview feature: it may still change, but it is always available.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -8661,6 +8661,14 @@
             "minLength": 1,
             "maxLength": 2000,
             "description": "The question, in the language of the recordings or any other."
+          },
+          "capture_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "description": "Ask only about these recordings (one id asks about a single recording); default the whole library. Fails with `data.reason` = `no_transcript` when none of them has a transcript yet."
           },
           "kinds": {
             "type": "array",

@@ -1925,6 +1925,7 @@ Answer a question from the transcripts of your recordings, on this computer. The
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `question` | string | yes |  | The question, in the language of the recordings or any other. (min length 1, max length 2000) |
+| `capture_ids` | array of strings | no | the whole library | Ask only about these recordings (one id asks about a single recording; up to 200). |
 | `kinds` | array of `audio` or `video` | no | both | Search only these kinds of recording. |
 | `since` | string | no |  | Only recordings made on or after this date (`2026-11-01` or an RFC 3339 time). |
 | `until` | string | no |  | Only recordings made before this date. |
@@ -1932,7 +1933,7 @@ Answer a question from the transcripts of your recordings, on this computer. The
 
 Returns: `answer` (Markdown with `[n]` markers), `found`, `dropped` (statements removed because their citation failed), `citations` (`n`, `capture_id`, `title`, `start_ms`, `end_ms`, `speaker`, `quote`: the recording, the time range in milliseconds to seek to, and the transcript words the statement rests on) and, when nothing answers, `nearest` (`capture_id`, `title`, `start_ms`).
 
-Errors: `invalid_input` with `data.reason` `ask_library_off` (turn it on in Settings, AI models; the switch is app-only), `no_text_model`, `no_embedding_model` (call `download_ask_model`) or `index_building` (with `indexed` and `total`: try again in a moment), plus the common errors above.
+Errors: `invalid_input` with `data.reason` `ask_library_off` (turn it on in Settings, AI models; the switch is app-only), `no_text_model`, `no_embedding_model` (call `download_ask_model`) `index_building` (with `indexed` and `total`: try again in a moment) or `no_transcript` (none of the recordings in `capture_ids` has a transcript yet), plus the common errors above.
 
 ```json
 {"name": "ask_library", "arguments": {"question": "What did we decide about pricing last month?", "since": "2026-11-01"}}

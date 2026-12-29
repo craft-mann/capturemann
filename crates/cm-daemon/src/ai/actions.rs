@@ -98,6 +98,8 @@ pub enum AiOp {
     /// ASK-2: a question across the library (changes nothing).
     AskLibrary {
         question: String,
+        /// Only these recordings (empty: the whole library).
+        capture_ids: Vec<String>,
         kinds: Vec<String>,
         since: Option<String>,
         until: Option<String>,
@@ -430,12 +432,16 @@ impl AiParams {
             }
             AiOp::AskLibrary {
                 question,
+                capture_ids,
                 kinds,
                 since,
                 until,
                 limit,
             } => {
                 o.insert("question".into(), json!(question));
+                if !capture_ids.is_empty() {
+                    o.insert("capture_ids".into(), json!(capture_ids));
+                }
                 if !kinds.is_empty() {
                     o.insert("kinds".into(), json!(kinds));
                 }
@@ -1308,7 +1314,38 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
             }
         }
         "ask_library" => {
-            f.only(&["question", "kinds", "since", "until", "limit", "request_id"])?;
+            f.only(&[
+                "question",
+                "capture_ids",
+                "kinds",
+                "since",
+                "until",
+                "limit",
+                "request_id",
+            ])?;
+            let capture_ids = match f.obj.get("capture_ids") {
+                None | Some(Value::Null) => Vec::new(),
+                Some(Value::Array(a)) if a.len() <= 200 => a
+                    .iter()
+                    .map(|v| {
+                        v.as_str()
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned)
+                            .ok_or_else(|| {
+                                CmError::invalid_field(
+                                    "capture_ids",
+                                    "must be a list of recording ids",
+                                )
+                            })
+                    })
+                    .collect::<Result<_, _>>()?,
+                Some(_) => {
+                    return Err(CmError::invalid_field(
+                        "capture_ids",
+                        "must be a list of at most 200 recording ids",
+                    ))
+                }
+            };
             let kinds = match f.obj.get("kinds") {
                 None | Some(Value::Null) => Vec::new(),
                 Some(Value::Array(a)) => a
@@ -1337,6 +1374,7 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
             };
             AiOp::AskLibrary {
                 question: f.str_req("question")?,
+                capture_ids,
                 kinds,
                 since: f.str_opt("since")?,
                 until: f.str_opt("until")?,

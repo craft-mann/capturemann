@@ -12988,3 +12988,66 @@ msgstr "Đã lập chỉ mục {done}/{total} bản ghi."
 #, fuzzy
 msgid "{n} statement(s) were left out because their source did not check out."
 msgstr "{n} ý đã bị bỏ vì nguồn của chúng không khớp."
+
+#, fuzzy
+msgctxt "audio panel tab"
+msgid "Ask"
+msgstr "Hỏi"
+
+#, fuzzy
+msgctxt "button"
+msgid "Ask"
+msgstr "Hỏi"
+
+#, fuzzy
+msgctxt "inspector tab"
+msgid "Ask"
+msgstr "Hỏi"
+
+#, fuzzy
+msgid "Answers come only from this recording’s transcript, with a time for every point. Nothing leaves this computer."
+msgstr "Câu trả lời chỉ lấy từ bản chép lời của bản ghi này, mỗi ý kèm thời điểm. Không có gì rời khỏi máy này."
+
+#, fuzzy
+msgid "Ask about this recording"
+msgstr "Hỏi về bản ghi này"
+
+#, fuzzy
+msgid "Ask about this recording…"
+msgstr "Hỏi về bản ghi này…"
+
+#, fuzzy
+msgid "Go to {moment} in this recording"
+msgstr "Đến {moment} trong bản ghi này"
+
+#, fuzzy
+msgid "Not found in this recording"
+msgstr "Không tìm thấy trong bản ghi này"
+
+#, fuzzy
+msgid "Questions about this recording"
+msgstr "Câu hỏi về bản ghi này"
+
+#, fuzzy
+msgid "Reading this recording…"
+msgstr "Đang đọc bản ghi này…"
+
+#, fuzzy
+msgid "Search needs its model. Download the search model in AI models, then ask."
+msgstr "Tìm kiếm cần mô hình riêng. Hãy tải mô hình tìm kiếm trong trang mô hình AI rồi hỏi lại."
+
+#, fuzzy
+msgid "Summarize this recording."
+msgstr "Tóm tắt bản ghi này."
+
+#, fuzzy
+msgid "This recording has no transcript yet. Transcribe it, then ask."
+msgstr "Bản ghi này chưa có bản chép lời. Hãy chép lời trước rồi hỏi."
+
+#, fuzzy
+msgid "What did we decide?"
+msgstr "Chúng ta đã quyết định gì?"
+
+#, fuzzy
+msgid "Who owns each next step?"
+msgstr "Ai phụ trách từng bước tiếp theo?"

@@ -440,6 +440,9 @@ pub enum SpeakersCmd {
 pub struct AskArgs {
     /// The question, in any language.
     pub question: String,
+    /// Ask only about this recording (repeat for several; default the whole library).
+    #[arg(long = "capture", value_name = "ID")]
+    pub captures: Vec<String>,
     /// Search only this kind of recording (repeat for both; default both).
     #[arg(long = "kind", value_name = "KIND", value_parser = ["audio", "video"])]
     pub kinds: Vec<String>,

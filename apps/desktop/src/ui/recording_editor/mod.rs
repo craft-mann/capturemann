@@ -9,6 +9,7 @@
 //! that look at the screen.
 
 mod ai_cards;
+mod ask_tab;
 #[cfg(test)]
 mod audio_states_tests;
 #[cfg(test)]
@@ -328,6 +329,8 @@ pub struct RecordingEditor {
     voice_ui: audio_view::VoiceUi,
     /// The Speakers and Report tabs' fields and choices (V5, V6).
     vp: voice_fields::VoicePanels,
+    /// The Ask tab: the thread of questions about the open recording.
+    ask: ask_tab::AskTab,
     /// The Report view's left column: the moment a time chip cited (V6).
     rleft: report_left::ReportLeft,
 }
@@ -541,6 +544,7 @@ impl RecordingEditor {
             pending_seek_ms: None,
             voice_ui: audio_view::VoiceUi::new(),
             vp: voice_fields::VoicePanels::new(cx),
+            ask: ask_tab::AskTab::new(cx),
             rleft: report_left::ReportLeft::default(),
         }
     }
@@ -585,6 +589,7 @@ impl RecordingEditor {
         self.last_zoom = None;
         self.voice_ui = audio_view::VoiceUi::new();
         self.vp.reset(cx);
+        self.ask.reset(cx);
         self.rleft = report_left::ReportLeft::default();
         self.load = Load::Loading;
         // The daemon may be working on this recording already (an automatic or resumed run).

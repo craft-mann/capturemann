@@ -228,6 +228,9 @@ pub fn failure_text(e: &AiError) -> String {
         Some("no_embedding_model") => {
             tr!("Search needs its model. Download the search model in AI models, then ask again.")
         }
+        Some("no_transcript") => {
+            tr!("This recording has no transcript yet. Transcribe it, then ask.")
+        }
         Some("index_building") => {
             tr!("Your recordings are still being indexed. Ask again in a moment.")
         }

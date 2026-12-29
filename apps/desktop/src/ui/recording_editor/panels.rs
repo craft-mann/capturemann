@@ -568,6 +568,7 @@ impl RecordingEditor {
             Inspector::Transcript => self.speakers_panel(t, s, cx),
             Inspector::Speakers => self.speakers_panel(t, s, cx),
             Inspector::Report => self.report_panel(t, s, cx),
+            Inspector::Ask => self.ask_panel(t, cx),
             Inspector::Suggestions => self.suggest_panel(t, s, cx),
             Inspector::Output => self.output_panel(t, s, cx),
         };

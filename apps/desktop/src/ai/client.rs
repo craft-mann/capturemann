@@ -672,6 +672,16 @@ impl AiClient {
             .await
     }
 
+    /// `ask_library` about one recording (the editor's Ask tab).
+    pub async fn ask_capture(&self, capture_id: &str, question: &str) -> Result<Value, AiError> {
+        self.transport
+            .call(
+                "ask_library",
+                json!({ "question": question, "capture_ids": [capture_id] }),
+            )
+            .await
+    }
+
     /// `get_ask_status` (ASK-1): the switch, the search model and the index progress.
     pub async fn get_ask_status(&self) -> Result<Value, AiError> {
         self.transport.call("get_ask_status", json!({})).await

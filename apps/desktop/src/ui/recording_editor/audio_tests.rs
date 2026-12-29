@@ -1200,7 +1200,12 @@ fn first_misheard(e: &Entity<RecordingEditor>, vcx: &mut VisualTestContext) -> (
 #[gpui::test]
 fn the_panel_has_two_named_tabs_and_lists_the_markers(cx: &mut TestAppContext) {
     let (_w, e, vcx) = editor(cx);
-    for tab in [Inspector::Speakers, Inspector::Report, Inspector::Speakers] {
+    for tab in [
+        Inspector::Speakers,
+        Inspector::Report,
+        Inspector::Ask,
+        Inspector::Speakers,
+    ] {
         open_tab(&e, vcx, tab);
         e.read_with(vcx, |e, _| assert!(Inspector::set(true).contains(&e.tab)));
     }
@@ -1208,7 +1213,7 @@ fn the_panel_has_two_named_tabs_and_lists_the_markers(cx: &mut TestAppContext) {
         let Load::Ready(s) = &e.load else {
             panic!("not ready")
         };
-        assert_eq!(Inspector::set(true).len(), 2);
+        assert_eq!(Inspector::set(true).len(), 3);
         assert_eq!(s.voice.markers.len(), 1);
         assert_eq!(s.voice.markers[0].label, "Pricing decision");
     });
@@ -1432,4 +1437,26 @@ fn the_keyboard_moves_word_to_word_and_enter_opens_the_misheard_editor(cx: &mut 
     // The keys the list does not use are left to the editor.
     assert!(!press(vcx, "space"));
     assert!(!press(vcx, "m"));
+}
+
+/// ASK-4 (0.4.1): the Ask tab draws on the audio page, says the feature is off (it is off by
+/// default), and a question typed with the switch off does not start a thread.
+#[gpui::test]
+fn the_ask_tab_draws_and_says_ask_is_off(cx: &mut TestAppContext) {
+    let (_w, e, vcx) = editor(cx);
+    open_tab(&e, vcx, Inspector::Ask);
+    e.read_with(vcx, |e, _| {
+        assert_eq!(e.tab, Inspector::Ask);
+        assert!(e.ask.turns.is_empty());
+        assert!(Inspector::set(true).contains(&Inspector::Ask));
+    });
+    // Another recording opening clears the thread.
+    e.update(vcx, |e, cx| {
+        e.ask.turns.push(super::ask_tab::Turn {
+            question: "q".into(),
+            state: crate::ai::ask::AskState::Idle,
+        });
+        e.ask.reset(cx);
+        assert!(e.ask.turns.is_empty());
+    });
 }

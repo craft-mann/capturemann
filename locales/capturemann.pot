@@ -510,6 +510,9 @@ msgstr ""
 msgid "Answer “Is this video made for kids?” to publish."
 msgstr ""
 
+msgid "Answers come only from this recording’s transcript, with a time for every point. Nothing leaves this computer."
+msgstr ""
+
 msgid "Answers need a text model. Download one in AI models, then ask again."
 msgstr ""
 
@@ -568,6 +571,12 @@ msgid "Ask a question and get an answer from your recordings, with the moment of
 msgstr ""
 
 msgid "Ask a question and get an answer from your transcripts, with the moment of each statement. Everything runs on this computer."
+msgstr ""
+
+msgid "Ask about this recording"
+msgstr ""
+
+msgid "Ask about this recording…"
 msgstr ""
 
 msgid "Ask in your own words. The answer comes from your transcripts, on this computer, and every statement links to the moment it was said."
@@ -2623,6 +2632,9 @@ msgstr ""
 msgid "Glossary term"
 msgstr ""
 
+msgid "Go to {moment} in this recording"
+msgstr ""
+
 msgid "Google Drive"
 msgstr ""
 
@@ -3937,6 +3949,9 @@ msgstr ""
 msgid "Not enough room to move"
 msgstr ""
 
+msgid "Not found in this recording"
+msgstr ""
+
 msgid "Not found in your recordings"
 msgstr ""
 
@@ -4640,6 +4655,9 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
+msgid "Questions about this recording"
+msgstr ""
+
 msgid "Questions across your transcripts"
 msgstr ""
 
@@ -4731,6 +4749,9 @@ msgid "Reading the sound"
 msgstr ""
 
 msgid "Reading the transcript…"
+msgstr ""
+
+msgid "Reading this recording…"
 msgstr ""
 
 msgid "Reading while you record uses more power. The recording is not affected either way."
@@ -5503,6 +5524,9 @@ msgstr ""
 msgid "Search needs its model. Download the search model in AI models, then ask again."
 msgstr ""
 
+msgid "Search needs its model. Download the search model in AI models, then ask."
+msgstr ""
+
 msgid "Search recordings"
 msgstr ""
 
@@ -6036,6 +6060,9 @@ msgid "Suggest: {report}"
 msgstr ""
 
 msgid "Suggested title"
+msgstr ""
+
+msgid "Summarize this recording."
 msgstr ""
 
 msgid "Summary"
@@ -6927,6 +6954,9 @@ msgstr ""
 msgid "This recording has no length to edit."
 msgstr ""
 
+msgid "This recording has no transcript yet. Transcribe it, then ask."
+msgstr ""
+
 msgid "This recording has the cursor in the picture, so it can't be restyled. Zooms still work. Turn on “Record cursor separately” before recording to edit it."
 msgstr ""
 
@@ -7394,6 +7424,9 @@ msgstr ""
 msgid "What did we decide about pricing last month?"
 msgstr ""
 
+msgid "What did we decide?"
+msgstr ""
+
 msgid "What happens before a screenshot is taken."
 msgstr ""
 
@@ -7450,6 +7483,9 @@ msgid "Whisper, from the audio"
 msgstr ""
 
 msgid "White"
+msgstr ""
+
+msgid "Who owns each next step?"
 msgstr ""
 
 msgid "Who spoke when, from the voices"
@@ -9211,6 +9247,10 @@ msgid "Markers"
 msgstr ""
 
 msgctxt "audio panel tab"
+msgid "Ask"
+msgstr ""
+
+msgctxt "audio panel tab"
 msgid "Minutes"
 msgstr ""
 
@@ -9412,6 +9452,10 @@ msgstr ""
 
 msgctxt "button"
 msgid "Annotate"
+msgstr ""
+
+msgctxt "button"
+msgid "Ask"
 msgstr ""
 
 msgctxt "button"
@@ -10376,6 +10420,10 @@ msgstr ""
 
 msgctxt "inspector"
 msgid "Image"
+msgstr ""
+
+msgctxt "inspector tab"
+msgid "Ask"
 msgstr ""
 
 msgctxt "inspector tab"

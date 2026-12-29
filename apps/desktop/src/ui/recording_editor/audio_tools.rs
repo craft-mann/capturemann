@@ -32,14 +32,15 @@ use crate::ui::text_field::CaretAt;
 
 /// The width of the panel at the right of the transcript (board A1), padding included.
 pub(super) const SIDE_W: f32 = 330.;
-/// The tabs of the panel, in the order of the board. "Ask AI" has no feature behind it before
-/// 0.4.0 and is not shown.
-pub(super) const SIDE_TABS: [Inspector; 2] = [Inspector::Speakers, Inspector::Report];
+/// The tabs of the panel, in the order of the board: Speakers, Minutes and Ask (0.4.1, a Preview).
+pub(super) const SIDE_TABS: [Inspector; 3] =
+    [Inspector::Speakers, Inspector::Report, Inspector::Ask];
 
 /// What a tab of the panel is called (the report tab is "Minutes" here).
 pub(super) fn side_tab_label(tab: Inspector) -> String {
     match tab {
         Inspector::Report => tr_ctx!("audio panel tab", "Minutes"),
+        Inspector::Ask => tr_ctx!("audio panel tab", "Ask"),
         _ => tr_ctx!("audio panel tab", "Speakers"),
     }
 }
@@ -47,6 +48,7 @@ pub(super) fn side_tab_label(tab: Inspector) -> String {
 fn side_tab_icon(tab: Inspector) -> &'static str {
     match tab {
         Inspector::Report => "file-text",
+        Inspector::Ask => "message-square",
         _ => "users",
     }
 }
@@ -173,10 +175,10 @@ impl RecordingEditor {
         s: &Session,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let tab = if self.tab == Inspector::Report {
-            Inspector::Report
-        } else {
-            Inspector::Speakers
+        let tab = match self.tab {
+            Inspector::Report => Inspector::Report,
+            Inspector::Ask => Inspector::Ask,
+            _ => Inspector::Speakers,
         };
         let tabs = div()
             .id("re-side-tabs")
@@ -231,6 +233,7 @@ impl RecordingEditor {
             }));
         let body = super::tabs::flat_panels(|| match tab {
             Inspector::Report => self.report_panel(t, s, cx),
+            Inspector::Ask => self.ask_panel(t, cx),
             _ => self.speakers_panel(t, s, cx),
         });
         div()

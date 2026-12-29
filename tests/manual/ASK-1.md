@@ -34,3 +34,12 @@ Needs a person at a computer, a build that includes `llama-server` (`make llama`
 
 ## Pass
 Every fact found at the right moment, every unknown question "Not found", no wrong source opened, loopback only. Write down wrong answers (question, what it said) as findings, with counts, not recordings' content.
+
+## One recording: the Ask tab (added Dec 29, 2026)
+
+1. Open a transcribed recording (screen and audio, one each). Expected: an **Ask** tab, after Report on a screen recording, third in the side panel of an audio recording; the Preview tag is shown.
+2. With the switch off or the search model missing: one sentence and **Open AI models**, no input box. With both on: three starter questions and the input box.
+3. Click a starter, then type a question about something said in this recording. Expected: an answer with `[n]` sources; each source moves the playhead to that second in this recording; nothing is cited from another recording.
+4. Ask something not said in this recording (a fact from another recording). Expected: "Not found in this recording".
+5. Open a recording that is not transcribed and ask. Expected: "This recording has no transcript yet. Transcribe it, then ask."
+6. Open another recording: the thread is empty. Tab, Enter and Escape reach the box, the starters and each source; the pseudo-locale shows no cut text at the default size and at 960 pt.

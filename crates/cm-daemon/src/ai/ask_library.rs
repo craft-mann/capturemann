@@ -74,10 +74,11 @@ impl Inner {
         }))
     }
 
-    /// `ask_library { question, kinds?, since?, until?, limit? }`.
+    /// `ask_library { question, capture_ids?, kinds?, since?, until?, limit? }`.
     pub(super) async fn ask_library(
         &self,
         question: String,
+        capture_ids: Vec<String>,
         kinds: Vec<String>,
         since: Option<String>,
         until: Option<String>,
@@ -141,10 +142,11 @@ impl Inner {
             ));
         }
         let model = self.text_model_client(&config)?;
+        let only: HashSet<String> = capture_ids.into_iter().collect();
         let k = limit.unwrap_or(retrieve::TOP_K).clamp(1, retrieve::TOP_K);
         let library = self.library.clone();
         let q = question.clone();
-        let out = tokio::task::spawn_blocking(move || -> Result<Value, CmError> {
+        let out = tokio::task::spawn_blocking(move || -> Result<Option<Value>, CmError> {
             // The captures the filters allow.
             let (rows, titles) = {
                 let lib = lock_library(&library);
@@ -159,6 +161,7 @@ impl Inner {
                     .filter(|r| {
                         matches!(r.kind, CaptureKind::Recording | CaptureKind::Audio)
                             && (wanted.is_empty() || wanted.contains(&r.kind))
+                            && (only.is_empty() || only.contains(&r.id))
                     })
                     .collect();
                 let ids: Vec<String> = recs.iter().map(|r| r.id.clone()).collect();
@@ -166,6 +169,11 @@ impl Inner {
                     recs.into_iter().map(|r| (r.id, r.title)).collect();
                 (lib.ask_chunks(Some(&ids))?, titles)
             };
+            // Asking about chosen recordings that have no text yet is a named problem, not an
+            // empty "Not found": the person's next step is to transcribe.
+            if !only.is_empty() && rows.is_empty() {
+                return Ok(None);
+            }
             // Embedding the question can take seconds: the library lock is not held.
             let qv = embedder
                 .embed(std::slice::from_ref(&q))
@@ -176,10 +184,18 @@ impl Inner {
                 .unwrap_or_default();
             let candidates = retrieve::rank(&q, &qv, &rows, k);
             let a = respond::answer(model.as_ref(), &q, &candidates, &titles)?;
-            serde_json::to_value(a).map_err(|e| CmError::internal(e.to_string()))
+            serde_json::to_value(a)
+                .map(Some)
+                .map_err(|e| CmError::internal(e.to_string()))
         })
         .await
         .map_err(|e| CmError::internal(format!("ask worker failed: {e}")))??;
-        Ok(out)
+        out.ok_or_else(|| {
+            reason_error(
+                "no_transcript",
+                "The chosen recordings have no transcript to read yet. Transcribe them first.",
+                json!({}),
+            )
+        })
     }
 }

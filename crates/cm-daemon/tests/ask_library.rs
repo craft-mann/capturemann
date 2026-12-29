@@ -300,6 +300,68 @@ async fn filters_narrow_the_search_and_the_status_reports_progress() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_question_about_one_recording_reads_only_that_recording() {
+    // ASK-4 (the editor's Ask tab): `capture_ids` limits the search.
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    *r.model.reply.lock().unwrap() = "They agreed to raise the price [1].".into();
+    let q = "what did we decide about the pro plan pricing";
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": q, "capture_ids": [r.id.clone()] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], true);
+    assert!(a["citations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|c| c["capture_id"] == r.id.as_str()));
+    // The other recording alone does not hold the answer.
+    let all = call(&r, "list_library", json!({})).await.unwrap();
+    let other = all["captures"]
+        .as_array()
+        .or_else(|| all["items"].as_array())
+        .and_then(|l| l.iter().find(|c| c["id"] != r.id.as_str()))
+        .map(|c| c["id"].as_str().unwrap().to_owned())
+        .expect("a second recording");
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": q, "capture_ids": [other] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], false);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_recording_without_a_transcript_is_a_named_problem() {
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    let e = call(
+        &r,
+        "ask_library",
+        json!({ "question": "anything at all", "capture_ids": ["no-such-recording"] }),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(reason(&e), "no_transcript");
+    let e = call(
+        &r,
+        "ask_library",
+        json!({ "question": "x", "capture_ids": "abc" }),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), ErrorCode::InvalidInput);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_search_model_downloads_as_a_job_and_can_be_removed() {
     let (b, tmp) = builder(desktop());
     let queue = cm_daemon::library_job_queue(tmp.path()).unwrap();

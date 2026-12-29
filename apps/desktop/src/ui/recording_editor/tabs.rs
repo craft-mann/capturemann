@@ -31,6 +31,8 @@ pub(crate) enum Inspector {
     Transcript,
     Speakers,
     Report,
+    /// Questions about this recording (Ask your recordings, a Preview).
+    Ask,
     Suggestions,
     Output,
 }
@@ -38,7 +40,7 @@ pub(crate) enum Inspector {
 impl Inspector {
     /// Every tab (for checks over all of them).
     #[cfg(test)]
-    pub const ALL: [Inspector; 12] = [
+    pub const ALL: [Inspector; 13] = [
         Inspector::Speed,
         Inspector::Camera,
         Inspector::Zoom,
@@ -49,12 +51,13 @@ impl Inspector {
         Inspector::Transcript,
         Inspector::Speakers,
         Inspector::Report,
+        Inspector::Ask,
         Inspector::Suggestions,
         Inspector::Output,
     ];
 
     /// The rail of a screen recording (board `set="video"`, 11 tabs).
-    pub const VIDEO: [Inspector; 11] = [
+    pub const VIDEO: [Inspector; 12] = [
         Inspector::Speed,
         Inspector::Camera,
         Inspector::Zoom,
@@ -64,6 +67,7 @@ impl Inspector {
         Inspector::Captions,
         Inspector::Speakers,
         Inspector::Report,
+        Inspector::Ask,
         Inspector::Suggestions,
         Inspector::Output,
     ];
@@ -72,7 +76,7 @@ impl Inspector {
     /// page, and the panel beside it has Speakers and Minutes (the report), as named tabs along
     /// its top, not a rail. What the old rail held has moved: Speed to the player row, the
     /// suggested pauses to "Review N pauses", Output to Export audio... and the Save as menu.
-    pub const AUDIO: [Inspector; 2] = [Inspector::Speakers, Inspector::Report];
+    pub const AUDIO: [Inspector; 3] = [Inspector::Speakers, Inspector::Report, Inspector::Ask];
 
     /// The rail for a recording of the given kind.
     pub fn set(audio: bool) -> &'static [Inspector] {
@@ -105,6 +109,7 @@ impl Inspector {
             Inspector::Transcript => tr_ctx!("inspector tab", "Transcript"),
             Inspector::Speakers => tr_ctx!("inspector tab", "Speakers"),
             Inspector::Report => tr_ctx!("inspector tab", "Report"),
+            Inspector::Ask => tr_ctx!("inspector tab", "Ask"),
             Inspector::Suggestions => tr_ctx!("inspector tab", "Suggestions"),
             Inspector::Output => tr_ctx!("inspector tab", "Output"),
         }
@@ -123,6 +128,7 @@ impl Inspector {
             Inspector::Transcript => "captions",
             Inspector::Speakers => "users",
             Inspector::Report => "file-text",
+            Inspector::Ask => "message-square",
             Inspector::Suggestions => "sparkles",
             Inspector::Output => "file-output",
         }
@@ -140,6 +146,7 @@ impl Inspector {
             Inspector::Transcript => "re-tab-transcript",
             Inspector::Speakers => "re-tab-speakers",
             Inspector::Report => "re-tab-report",
+            Inspector::Ask => "re-tab-ask",
             Inspector::Suggestions => "re-tab-suggestions",
             Inspector::Output => "re-tab-output",
         }
@@ -168,6 +175,7 @@ pub(crate) fn auto_tab(current: Inspector, picked: Picked, has_camera: bool) -> 
             | Inspector::Transcript
             | Inspector::Speakers
             | Inspector::Report
+            | Inspector::Ask
             | Inspector::Suggestions
             | Inspector::Output => current,
             Inspector::Zoom | Inspector::Cursor | Inspector::Reframe | Inspector::Background => {
@@ -735,14 +743,14 @@ pub(crate) fn ease_diagram(t: &Theme) -> AnyElement {
 
 #[cfg(test)]
 mod tests {
-    /// The 11 tabs of a screen recording need about 500 px: a window of 760 px, minus the toolbar
+    /// The 12 tabs of a screen recording need about 540 px: a window of 760 px, minus the toolbar
     /// and the footer, does not hold them, so the rail scrolls (it is never cut off); the 6 tabs of
     /// an audio recording fit.
     #[test]
     fn the_video_rail_needs_scrolling_in_a_short_window() {
         let video = rail_content_h(Inspector::VIDEO.len());
         let audio = rail_content_h(Inspector::AUDIO.len());
-        assert!((video - 494.).abs() < 1., "{video}");
+        assert!((video - 538.).abs() < 1., "{video}");
         assert!(video > 760. - 300.);
         assert!(audio < 300.);
     }
@@ -777,6 +785,7 @@ mod tests {
                 "Captions",
                 "Speakers",
                 "Report",
+                "Ask",
                 "Suggestions",
                 "Output"
             ]
@@ -790,12 +799,12 @@ mod tests {
     #[test]
     fn two_audio_tabs_and_the_transcript_is_the_page() {
         let names: Vec<_> = Inspector::AUDIO.iter().map(|t| t.label()).collect();
-        assert_eq!(names, ["Speakers", "Report"]);
+        assert_eq!(names, ["Speakers", "Report", "Ask"]);
         let shown: Vec<_> = Inspector::AUDIO
             .iter()
             .map(|t| super::super::audio_tools::side_tab_label(*t))
             .collect();
-        assert_eq!(shown, ["Speakers", "Minutes"]);
+        assert_eq!(shown, ["Speakers", "Minutes", "Ask"]);
         assert!(!Inspector::AUDIO.contains(&Inspector::Transcript));
         assert_distinct(&Inspector::AUDIO);
         assert_eq!(Inspector::set(true), &Inspector::AUDIO);
@@ -882,6 +891,7 @@ mod tests {
             Inspector::Transcript,
             Inspector::Speakers,
             Inspector::Report,
+            Inspector::Ask,
             Inspector::Suggestions,
             Inspector::Output,
         ] {
