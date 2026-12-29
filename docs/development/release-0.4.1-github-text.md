@@ -58,3 +58,18 @@ The Intel DMG was checked by `verify-release.sh` only (no Intel Mac). The cases 
 By eye (maintainer, as reported): the Ask AI tab on the macOS development bundle with an English meeting and English questions; no item-by-item record. The Vietnamese texts of Ask AI were read by a native reader (53 strings, 20 changed; `locales/vi-review-0.4.1-ask-reviewed.md`).
 
 Full gate on `f74b5b45` (the code tree; run once; `fa574c3d` adds only documents and reports): `cargo fmt --check` clean, clippy with `-D warnings` on Rust 1.101.0 clean, `cargo test --workspace` 5883 passed and 0 failed, `cargo deny check` clean, Trivy (vulnerabilities and secrets, critical) clean. A first gate run on `b045c85f` found two failures in the new Ask code (an unwrapped font name, three text rows that could not shrink) and CI found eight `then(|| ...)` lints in `cm-regress` under Rust 1.101; all are fixed. `ipc::tests::r2_7_stale_socket_is_replaced_live_one_is_not` failed once in that run and passed in four repeats (a flaky test, not investigated further).
+
+## SHA-256 of the files
+
+```text
+2e61c12956bbdeec718ba3a1d4c4e3c7291429c2cb6f60effe11872c32249db6  capturemann_0.4.1_amd64.deb
+4977386244415546e8ad5f8c06ebbf68e88dc4e5873e6dd05b510a5d39018680  capturemann_0.4.1_arm64.deb
+4ec2a6261015bf1db6c2b2037bad787a272d24ab70959b271bf2cc14471a58e4  capturemann-0.4.1-linux-aarch64.tar.gz
+9b3bd871735d599f97ba44c68455d092d3d932ccc9c7cbb1a26b09f54f9cec96  capturemann-0.4.1-linux-x86_64.tar.gz
+d67214838e75b1392fda12caae28e9eb8fd65e8eea91d35f6c51334b976ab3ef  capturemann-0.4.1-windows-x64-setup.exe
+a9d157c26efffa935c59898a5ee2e314f37a7098b46ad9f0e36ea3e28f911316  capturemann-0.4.1-windows-x64.zip
+8bac3c7b379c9057a16c4c1032ee12b855feeb8a7c39adec9a005bd5681983d6  CaptureMann-v0.4.1-macos-arm64.dmg
+e21af4535d25e8919cc365ebf3e526bedb05ea001e6276446342c2e94874b99c  CaptureMann-v0.4.1-macos-x86_64.dmg
+```
+
+The Linux files carry minisign signatures (`.minisig`; the key fingerprint is in the 0.3.0 release notes and `packaging/linux/minisign.pub`).
