@@ -264,7 +264,7 @@ fn rate(s: &Value) -> Option<f64> {
     let s = s.as_str()?;
     let (n, d) = s.split_once('/')?;
     let (n, d): (f64, f64) = (n.parse().ok()?, d.parse().ok()?);
-    (n > 0.0 && d > 0.0).then(|| n / d)
+    (n > 0.0 && d > 0.0).then_some(n / d)
 }
 
 /// Sample entries that mean the stream is encrypted: FairPlay (`drms`, `drmi`) and common
