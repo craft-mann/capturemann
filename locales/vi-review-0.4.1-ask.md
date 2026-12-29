@@ -1,8 +1,6 @@
 # Vietnamese strings of Ask AI (0.4.1), for review
 
-The 53 strings of Ask AI (the Ask AI tab of the editor, the AI-models section, the Preview text and the setup messages). Written by Claude against `locales/vi-glossary.md`, marked `#, fuzzy` in `locales/vi.po` (drafts the app shows). Write the Vietnamese you want in the last column (leave it empty to accept the draft). `{moment}`, `{n}`, `{size}` and similar are filled in by the app: keep them as they are.
-
-|---|---|---|---|---|
+The 53 strings of Ask AI (the Ask AI tab of the editor, the AI-models section, the Preview text and the setup messages). Written by Claude against `locales/vi-glossary.md`, marked `#, fuzzy` in `locales/vi.po` (drafts the app shows). Write the Vietnamese you want in the last column; leave it empty to accept the draft. Words in braces, such as `{moment}`, `{n}` and `{size}`, are filled in by the app: keep them as they are.
 
 | # | English | Context | Tiếng Việt (current) | Sửa |
 |---|---|---|---|---|
