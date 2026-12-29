@@ -1460,3 +1460,27 @@ fn the_ask_tab_draws_and_says_ask_is_off(cx: &mut TestAppContext) {
         assert!(e.ask.turns.is_empty());
     });
 }
+
+/// A letter typed into the Ask AI box is text, not a shortcut: "m" does not add a marker while
+/// the box has the keyboard.
+#[gpui::test]
+fn typing_in_the_ask_box_does_not_trigger_editor_shortcuts(cx: &mut TestAppContext) {
+    let (w, e, vcx) = editor(cx);
+    open_tab(&e, vcx, Inspector::Ask);
+    vcx.update(|window, cx| {
+        let focus = e.read(cx).ask.input.read(cx).focus.clone();
+        window.focus(&focus, cx);
+    });
+    vcx.run_until_parked();
+    let focused = vcx.update(|window, cx| e.read(cx).ask.field_focused(window, cx));
+    assert!(focused, "the question box has the keyboard");
+    vcx.update(|window, cx| {
+        e.update(cx, |e, cx| e.on_key_down(&key("m"), window, cx));
+    });
+    for _ in 0..10 {
+        vcx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let m = cm_library::read_manifest(&w.bundle).unwrap();
+    assert_eq!(m.markers.len(), 1, "no marker was added by typing");
+}

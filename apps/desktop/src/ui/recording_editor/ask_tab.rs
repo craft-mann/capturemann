@@ -70,6 +70,11 @@ impl AskTab {
         }
     }
 
+    /// The question box has the keyboard (the editor's shortcuts then stay out of the way).
+    pub(super) fn field_focused(&self, window: &gpui::Window, cx: &gpui::App) -> bool {
+        self.input.read(cx).focus.is_focused(window)
+    }
+
     /// A new recording opened: no thread, no text.
     pub(super) fn reset(&mut self, cx: &mut Context<RecordingEditor>) {
         self.turns.clear();

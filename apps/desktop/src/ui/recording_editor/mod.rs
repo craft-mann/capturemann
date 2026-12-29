@@ -1029,7 +1029,10 @@ impl RecordingEditor {
             cx.stop_propagation();
             return;
         }
-        if self.ai.field_focused(window, cx) || self.vp.field_focused(window, cx) {
+        if self.ai.field_focused(window, cx)
+            || self.vp.field_focused(window, cx)
+            || self.ask.field_focused(window, cx)
+        {
             return;
         }
         // Esc stops "play this line" (Space already pauses, and that forgets the line).
@@ -1309,10 +1312,11 @@ impl Render for RecordingEditor {
         self.sync_tab(cx);
         // The caption list: what has the keyboard, how wide the window is, and any move that
         // waited for a window (Enter to the next line, back from the find bar).
-        self.ai
-            .view
-            .typing
-            .set(self.ai.field_focused(window, cx) || self.vp.field_focused(window, cx));
+        self.ai.view.typing.set(
+            self.ai.field_focused(window, cx)
+                || self.vp.field_focused(window, cx)
+                || self.ask.field_focused(window, cx),
+        );
         self.ai
             .view
             .window_w
