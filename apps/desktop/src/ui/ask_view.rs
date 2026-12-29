@@ -305,7 +305,7 @@ impl Render for AskPage {
                                 .flex()
                                 .items_center()
                                 .gap(px(10.))
-                                .child(div().flex_1().child(input))
+                                .child(div().flex_1().min_w(px(0.)).child(input))
                                 .child(ask_button),
                         )
                         .children((!status.ready() && !asking).then(|| caption(&t, status.line())))

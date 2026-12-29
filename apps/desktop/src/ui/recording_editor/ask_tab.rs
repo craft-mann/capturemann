@@ -232,7 +232,7 @@ impl RecordingEditor {
             .child(icon("play", 9., t.text))
             .child(
                 div()
-                    .font_family("Geist Mono")
+                    .font_family(crate::ui::paint::MONO_FONT)
                     .child(SharedString::from(c.moment())),
             )
             .on_click(cx.listener(move |this, _, _, cx| this.seek_ms(ms, cx)))
@@ -385,7 +385,7 @@ impl RecordingEditor {
                             .text_size(px(12.))
                             .text_color(rgba_of(t.warning))
                             .child(icon("text-search", 13., t.warning))
-                            .child(tr!("Not found in this recording"))
+                            .child(shrink_text(tr!("Not found in this recording")))
                             .into_any_element(),
                     );
                 } else {
@@ -544,7 +544,7 @@ impl RecordingEditor {
                         .text_size(px(11.))
                         .text_color(rgba_of(t.success))
                         .child(icon("laptop", 11., t.success))
-                        .child(tr!("Stays on this computer")),
+                        .child(shrink_text(tr!("Stays on this computer"))),
                 )
                 .children((!self.ask.turns.is_empty()).then(|| {
                     self.ask_head_button(t, "re-ask-new", "message-square-plus", tr!("New chat"))

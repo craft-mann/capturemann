@@ -199,35 +199,38 @@ pub fn aggregate(rows: &[Value]) -> Groups {
                 m.insert(name.to_owned(), v);
             }
         };
-        put("wer", (s.ref_words > 0.0).then(|| s.errors / s.ref_words));
+        put("wer", (s.ref_words > 0.0).then_some(s.errors / s.ref_words));
         put("ref_words", (s.ref_words > 0.0).then_some(s.ref_words));
         put(
             "invented_per_hour",
-            (s.nonspeech_secs > 0.0).then(|| s.invented / s.nonspeech_secs * 3600.0),
+            (s.nonspeech_secs > 0.0).then_some(s.invented / s.nonspeech_secs * 3600.0),
         );
         put(
             "nonspeech_secs",
             (s.nonspeech_secs > 0.0).then_some(s.nonspeech_secs),
         );
-        put("rtf", (s.asr_secs > 0.0).then(|| s.asr_audio / s.asr_secs));
+        put(
+            "rtf",
+            (s.asr_secs > 0.0).then_some(s.asr_audio / s.asr_secs),
+        );
         put("asr_audio_secs", (s.asr_clips > 0.0).then_some(s.asr_audio));
-        put("der", (s.scored > 0.0).then(|| s.diar_errors / s.scored));
+        put("der", (s.scored > 0.0).then_some(s.diar_errors / s.scored));
         put(
             "der_true_count",
-            (s.scored_true > 0.0).then(|| s.diar_errors_true / s.scored_true),
+            (s.scored_true > 0.0).then_some(s.diar_errors_true / s.scored_true),
         );
         put("scored_secs", (s.scored > 0.0).then_some(s.scored));
         put(
             "speaker_count_err",
-            (s.diar_clips > 0.0).then(|| s.count_abs / s.diar_clips),
+            (s.diar_clips > 0.0).then_some(s.count_abs / s.diar_clips),
         );
         put(
             "speaker_count_exact",
-            (s.diar_clips > 0.0).then(|| s.count_exact / s.diar_clips),
+            (s.diar_clips > 0.0).then_some(s.count_exact / s.diar_clips),
         );
         put(
             "rtf_diar",
-            (s.diar_secs > 0.0).then(|| s.diar_audio / s.diar_secs),
+            (s.diar_secs > 0.0).then_some(s.diar_audio / s.diar_secs),
         );
         put("peak_rss_mb_asr", s.rss_asr);
         put("peak_rss_mb_diar", s.rss_diar);
