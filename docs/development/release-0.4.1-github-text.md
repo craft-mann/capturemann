@@ -52,4 +52,4 @@ Reports in `verification/`, all **PARTIAL**:
 
 By eye (maintainer, as reported): the Ask AI tab on the macOS development bundle with an English meeting and English questions; no item-by-item record. The Vietnamese texts of Ask AI were read by a native reader (53 strings, 20 changed; `locales/vi-review-0.4.1-ask-reviewed.md`).
 
-Full gate on the final tree: [fill: fmt, clippy, tests, `cargo deny`, Trivy].
+Full gate on `f74b5b45` (the tree below the release commits; run once): `cargo fmt --check` clean, clippy with `-D warnings` on Rust 1.101.0 clean, `cargo test --workspace` 5883 passed and 0 failed, `cargo deny check` clean, Trivy (vulnerabilities and secrets, critical) clean. A first gate run on `b045c85f` found two failures in the new Ask code (an unwrapped font name, three text rows that could not shrink) and CI found eight `then(|| ...)` lints in `cm-regress` under Rust 1.101; all are fixed. `ipc::tests::r2_7_stale_socket_is_replaced_live_one_is_not` failed once in that run and passed in four repeats (a flaky test, not investigated further).
