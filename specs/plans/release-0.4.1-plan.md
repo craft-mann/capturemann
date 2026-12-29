@@ -27,7 +27,9 @@ Status: **scope agreed by the maintainer, Dec 15, 2026.** Opened Dec 7 with "Ask
 
 ## New
 
-### N5. Ask your recordings (C5)
+### N5. Ask AI (C5), per recording
+
+**Scope decision (maintainer, Dec 29, 2026): 0.4.1 ships Ask AI per recording (an Ask AI tab in the editor and in the audio panel). Questions across all recordings need a bigger plan and are left for a later release; the app has no library-wide page. `ask_library` without `capture_ids` stays for agents and the CLI.**
 - Questions across the library, answered by the built-in text model with links to the moments: "What did we decide about pricing last month?"
 - Retrieval over transcript chunks (the existing transcript search, LIB-1, plus a small local embedding model whose licence is checked first). Embeddings are computed by the built-in engine's `llama-server` (AI-7), so no new runtime is added. Every answer carries citations that are checked against the transcript the same way AI-9 checks report citations; "Not found in your recordings" when nothing matches.
 - Tested on all three systems with a downloaded text model; 0.3.9 and 0.4.0 did not run their text-model features on Windows and Linux.

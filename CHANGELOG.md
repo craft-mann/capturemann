@@ -8,7 +8,7 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 0.4.1 (plan `specs/plans/release-0.4.1-plan.md`). **99 MCP tools** (95 in 0.4.0).
 
 ### Added
-- **Ask your recordings (Preview, ASK-1 to ASK-4):** questions across the library answered by the built-in text model; transcripts are indexed on this computer with bge-m3 (MIT, downloaded on request), every citation is checked against its passage and opens the recording at the moment, and nothing found gives "Not found in your recordings"; off by default (`ai.ask_library`, Settings -> AI models); `ask_library`, `get_ask_status`, `download_ask_model`, `remove_ask_model`; `capturemann ai ask`, `ai ask-model`; an Ask page and a library button.
+- **Ask AI (Preview, ASK-1 to ASK-4):** ask a question about one recording in its editor (an Ask AI tab; for audio, the third tab of the side panel) and get an answer from its transcript, written by the built-in text model; every statement carries a source chip that moves the playhead to the moment, each citation is checked against the transcript, and nothing found gives "Not found in this recording"; the recordings are indexed on this computer with bge-m3 (MIT, downloaded on request); off by default (`ai.ask_library`, Settings -> AI models); `ask_library` (with `capture_ids` for one recording; without it, across the library, for agents), `get_ask_status`, `download_ask_model`, `remove_ask_model`; `capturemann ai ask [--capture ID]`, `ai ask-model`. A question across all recordings in the app (a page, chats, templates) comes in a later release.
 
 ### Fixed
 - The live transcript reads phrases sooner (the speech engine's window fits the phrase; the language is kept once found): ThinkPad mean delay 2.0 to 3.3 s, was about 8 s.
@@ -16,7 +16,7 @@ and the project follows [Semantic Versioning](https://semver.org/) once it reach
 - The CLI no longer says it waits for a confirmation when `start_recording` is set to Allow.
 
 ### Known limits
-- Ask answers can name the wrong person when recordings look alike; Vietnamese texts of the Ask screens are drafts; the helpers need about 6 GB together.
+- Ask AI answers can name the wrong person when recordings look alike; Vietnamese texts of the Ask screens are drafts; the helpers need about 6 GB together.
 
 ## [0.4.0] - 2026-12-14
 

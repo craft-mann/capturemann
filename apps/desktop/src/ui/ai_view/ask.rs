@@ -11,7 +11,6 @@ use super::voice::section_title;
 use super::AiPage;
 use crate::theme::Theme;
 use crate::ui::ai_ask as ops;
-use crate::ui::app::{self, Route};
 use crate::ui::components::{button_with_icon, card, switch, ButtonKind};
 use crate::ui::preview_label::{self, PreviewFeature};
 use crate::ui::settings::widgets::{caption, small_button};
@@ -33,7 +32,7 @@ impl AiPage {
         let s = &vm.status;
         let on = s.enabled;
         let app = self.app.clone();
-        let switch = switch(t, "ai-ask-library", tr!("Ask your recordings"), on, true)
+        let switch = switch(t, "ai-ask-library", tr!("Ask AI"), on, true)
             .on_click(cx.listener(move |_, _, _, cx| ops::set_enabled(&app, !on, cx)));
         let mut body = div()
             .flex()
@@ -63,7 +62,7 @@ impl AiPage {
             )
             .child(caption(
                 t,
-                tr!("Ask a question and get an answer from your transcripts, with the moment of each statement. Everything runs on this computer."),
+                tr!("Open a transcribed recording and use its Ask AI tab: the answer comes from that recording\u{2019}s transcript, with the moment of each statement. Everything runs on this computer."),
             ))
             .child(
                 div()
@@ -94,21 +93,7 @@ impl AiPage {
                 .on_click(cx.listener(move |_, _, _, cx| ops::start_download(&app, cx))),
             );
         } else {
-            let (app, app2) = (self.app.clone(), self.app.clone());
-            if s.ready() {
-                row = row.child(
-                    button_with_icon(
-                        t,
-                        "ai-ask-open",
-                        tr!("Ask a question"),
-                        ButtonKind::Primary,
-                        Some("sparkles"),
-                    )
-                    .on_click(
-                        cx.listener(move |_, _, _, cx| app::set_route(&app2, Route::Ask, cx)),
-                    ),
-                );
-            }
+            let app = self.app.clone();
             row = row.child(
                 small_button(t, "ai-ask-remove", &tr!("Remove the search model"))
                     .on_click(cx.listener(move |_, _, _, cx| ops::remove_model(&app, cx))),
@@ -124,14 +109,14 @@ impl AiPage {
             .gap(px(12.))
             .child(section_title(
                 t,
-                tr!("Ask your recordings"),
-                tr!("Questions across your transcripts"),
+                tr!("Ask AI"),
+                tr!("Questions about one recording"),
             ))
             .child(
                 card(t)
                     .id("ai-ask")
                     .role(Role::Group)
-                    .aria_label(SharedString::from(tr!("Ask your recordings")))
+                    .aria_label(SharedString::from(tr!("Ask AI")))
                     .p(px(16.))
                     .child(body),
             )

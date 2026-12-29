@@ -12860,38 +12860,13 @@ msgid "Ask"
 msgstr "Hỏi"
 
 #, fuzzy
-msgid "Ask a question"
-msgstr "Đặt câu hỏi"
-
-#, fuzzy
-msgid "Ask a question and get an answer from your recordings, with the moment of each statement."
-msgstr "Đặt câu hỏi và nhận câu trả lời từ các bản ghi của bạn, kèm thời điểm của từng ý."
-
-#, fuzzy
-msgid "Ask a question and get an answer from your transcripts, with the moment of each statement. Everything runs on this computer."
-msgstr "Đặt câu hỏi và nhận câu trả lời từ các bản chép lời của bạn, kèm thời điểm của từng ý. Mọi thứ chạy ngay trên máy này."
-
-#, fuzzy
 msgid "Ask in your own words. The answer comes from your transcripts, on this computer, and every statement links to the moment it was said."
 msgstr "Hãy hỏi theo cách của bạn. Câu trả lời lấy từ các bản chép lời, ngay trên máy này, và mỗi ý đều dẫn đến thời điểm được nói."
-
-#, fuzzy
-msgid "Ask your recordings"
-msgstr "Hỏi các bản ghi của bạn"
-
-#, fuzzy
-msgctxt "feature name"
-msgid "Ask your recordings"
-msgstr "Hỏi các bản ghi của bạn"
 
 #, fuzzy
 msgctxt "page title"
 msgid "Ask your recordings"
 msgstr "Hỏi các bản ghi của bạn"
-
-#, fuzzy
-msgid "Ask your recordings is off. Turn it on in AI models."
-msgstr "Tính năng Hỏi các bản ghi đang tắt. Hãy bật trong Mô hình AI."
 
 #, fuzzy
 msgid "Download the search model"
@@ -12914,10 +12889,6 @@ msgid "Indexing your recordings: {done} of {total}"
 msgstr "Đang lập chỉ mục các bản ghi: {done}/{total}"
 
 #, fuzzy
-msgid "It only reads your transcripts, on this computer; nothing in your library changes."
-msgstr "Tính năng này chỉ đọc các bản chép lời, ngay trên máy này; thư viện của bạn không thay đổi."
-
-#, fuzzy
 msgid "No transcribed recordings yet."
 msgstr "Chưa có bản ghi nào được chép lời."
 
@@ -12932,10 +12903,6 @@ msgstr "Đang tắt. Khi tắt, không có gì được lập chỉ mục."
 #, fuzzy
 msgid "Open {title} at {moment}"
 msgstr "Mở {title} tại {moment}"
-
-#, fuzzy
-msgid "Questions across your transcripts"
-msgstr "Câu hỏi trên các bản chép lời của bạn"
 
 #, fuzzy
 msgid "Reading your recordings…"
@@ -13070,3 +13037,32 @@ msgstr "Gửi"
 #, fuzzy
 msgid "Stays on this computer"
 msgstr "Chỉ ở trên máy này"
+
+#, fuzzy
+msgid "Ask AI"
+msgstr "Hỏi AI"
+
+#, fuzzy
+msgctxt "feature name"
+msgid "Ask AI"
+msgstr "Hỏi AI"
+
+#, fuzzy
+msgid "Ask AI is off. Turn it on in AI models."
+msgstr "Hỏi AI đang tắt. Hãy bật trong trang mô hình AI."
+
+#, fuzzy
+msgid "Ask a question about one recording and get an answer from its transcript, with the moment of each statement."
+msgstr "Hỏi về một bản ghi và nhận câu trả lời từ bản chép lời của nó, kèm thời điểm của từng ý."
+
+#, fuzzy
+msgid "It only reads the transcript of the recording you ask about, on this computer; nothing in your library changes."
+msgstr "Chỉ đọc bản chép lời của bản ghi bạn hỏi, ngay trên máy này; thư viện của bạn không thay đổi."
+
+#, fuzzy
+msgid "Open a transcribed recording and use its Ask AI tab: the answer comes from that recording’s transcript, with the moment of each statement. Everything runs on this computer."
+msgstr "Mở một bản ghi đã chép lời và dùng thẻ Hỏi AI của nó: câu trả lời lấy từ bản chép lời của bản ghi đó, kèm thời điểm của từng ý. Mọi thứ chạy trên máy này."
+
+#, fuzzy
+msgid "Questions about one recording"
+msgstr "Câu hỏi về một bản ghi"

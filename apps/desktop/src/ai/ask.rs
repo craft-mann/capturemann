@@ -220,7 +220,7 @@ pub struct AskVm {
 pub fn failure_text(e: &AiError) -> String {
     match e.reason.as_deref() {
         Some("ask_library_off") => {
-            tr!("Ask your recordings is off. Turn it on in AI models.")
+            tr!("Ask AI is off. Turn it on in AI models.")
         }
         Some("no_text_model") => {
             tr!("Answers need a text model. Download one in AI models, then ask again.")

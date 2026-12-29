@@ -557,7 +557,7 @@ impl RecordingEditor {
             let line = if status.enabled {
                 tr!("Search needs its model. Download the search model in AI models, then ask.")
             } else {
-                tr!("Ask your recordings is off. Turn it on in AI models.")
+                tr!("Ask AI is off. Turn it on in AI models.")
             };
             body.push(
                 div()

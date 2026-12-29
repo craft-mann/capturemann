@@ -570,13 +570,13 @@ msgstr ""
 msgid "Ask"
 msgstr ""
 
-msgid "Ask a question"
+msgid "Ask AI"
 msgstr ""
 
-msgid "Ask a question and get an answer from your recordings, with the moment of each statement."
+msgid "Ask AI is off. Turn it on in AI models."
 msgstr ""
 
-msgid "Ask a question and get an answer from your transcripts, with the moment of each statement. Everything runs on this computer."
+msgid "Ask a question about one recording and get an answer from its transcript, with the moment of each statement."
 msgstr ""
 
 msgid "Ask about this recording"
@@ -595,9 +595,6 @@ msgid "Ask to record when a meeting starts"
 msgstr ""
 
 msgid "Ask your recordings"
-msgstr ""
-
-msgid "Ask your recordings is off. Turn it on in AI models."
 msgstr ""
 
 msgid "Attendees"
@@ -2917,7 +2914,7 @@ msgstr ""
 msgid "It only asks; your recordings are normal recordings."
 msgstr ""
 
-msgid "It only reads your transcripts, on this computer; nothing in your library changes."
+msgid "It only reads the transcript of the recording you ask about, on this computer; nothing in your library changes."
 msgstr ""
 
 msgid "It reached the size limit of 50 megapixels. Everything up to there is kept."
@@ -4190,6 +4187,9 @@ msgstr ""
 msgid "Open System Settings"
 msgstr ""
 
+msgid "Open a transcribed recording and use its Ask AI tab: the answer comes from that recording’s transcript, with the moment of each statement. Everything runs on this computer."
+msgstr ""
+
 msgid "Open captions"
 msgstr ""
 
@@ -4667,7 +4667,7 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-msgid "Questions across your transcripts"
+msgid "Questions about one recording"
 msgstr ""
 
 msgid "Quick Capture"
@@ -10250,7 +10250,7 @@ msgid "recording"
 msgstr ""
 
 msgctxt "feature name"
-msgid "Ask your recordings"
+msgid "Ask AI"
 msgstr ""
 
 msgctxt "feature name"
