@@ -1,6 +1,6 @@
 # Release 0.4.1: plan
 
-Status: **scope agreed by the maintainer, Dec 15, 2026.** Opened Dec 7 with "Ask your recordings"; the fixes below come from the 0.4.0 release (`docs/development/release-0.4.0-github-text.md`, Known limits and Not run). Board `release-0.4.1-status.md` is written at kick-off.
+Status: **scope agreed by the maintainer, Dec 15, 2026; built and tested Dec 29, 2026 (Ask AI per recording, decided Dec 29), release files in staging.** Opened Dec 7 with "Ask your recordings"; the fixes below come from the 0.4.0 release (`docs/development/release-0.4.0-github-text.md`, Known limits and Not run). Board `release-0.4.1-status.md` is written at kick-off.
 
 **Rules as in 0.4.0.** The ship rule (a change to what a transcript or recording contains ships only when its measured numbers beat the 0.4.0 baseline on the audio gate), the wording rule (never "verified" without a report in `verification/`), the QA consent line, and "no hardcoded cases": general techniques only. The release text uses the order New, Changed, Fixed, Known limits. Test machines: the Apple M4 Pro MacBook, the ThinkPad (Windows 11 and Ubuntu 24.04) and the aarch64 VM.
 

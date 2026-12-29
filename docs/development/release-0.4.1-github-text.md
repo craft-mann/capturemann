@@ -1,8 +1,8 @@
-# GitHub release text for 0.4.1 (draft, Dec 29, 2026)
+# GitHub release text for 0.4.1 (Dec 29, 2026)
 
 Written from `specs/plans/release-0.4.1-plan.md` and the board `release-0.4.1-status.md`. Never write "passed" or "verified" without a stored report (CLAUDE.md wording rule). Steps: `release-day-0.4.1.md`.
 
-**Open before publishing:** the commit and run numbers of the final files, the final regression rows (Windows and Linux files if rebuilt, the macOS DMG's own app, Linux aarch64), the gate result, and the date. Everything marked `[fill]` below.
+**Open before publishing:** the date, and the SHA-256 lines of the final files (the staging step).
 
 - **Tag:** `v0.4.1` on the docs commit above the code commit. **Title:** `CaptureMann 0.4.1: Ask AI about one recording, and a faster live transcript`.
 - **Files:** as 0.4.0 (25 assets, `scripts/check-release-assets.sh 0.4.1 <folder>`).
@@ -34,22 +34,27 @@ Written from `specs/plans/release-0.4.1-plan.md` and the board `release-0.4.1-st
 - **Ask AI after you edit a transcript:** the index follows within moments; an answer asked before that can still use the old words.
 - Carried over from 0.4.0: the live transcript reads the microphone only and can invent lines on a nearly silent microphone; music beds can leak invented text; speaker echo is not removed; a browser is one app for one app's sound; the meeting notice needs macOS 14.
 - Windows files are not code-signed (SmartScreen will warn). winget has no accepted package yet.
-- Not run: [fill: Ask AI on a real model on Windows and Linux; Intel Mac hardware; NVIDIA or AMD; Windows 10; SmartScreen; Wayland; a second monitor; Safari, Zoom and Teams for one app's sound on macOS; the 20-minute live reading on macOS and Windows with a person's voice].
+- Not run: Ask AI with the real models on Windows and Linux (the Mac was the only place answers were read; the other systems ran the switch-off case only); the live transcript delay end to end on macOS and Windows, with a person's voice, across a language change and over 20 minutes; Safari, Zoom and Teams for one app's sound on macOS; Intel Mac hardware (the Intel DMG was checked by script only); NVIDIA or AMD; Windows 10; SmartScreen; Wayland; a second monitor; mixed DPI.
 
 ## What was checked
 
-[fill: the commit of the code and the run ids of the Windows and Linux files.]
+Code of `fa574c3d` (the commits after it change only documents and reports). The Windows files are the GitHub "Windows package" run 52481742131 on that commit (unsigned); the Linux x86_64 and aarch64 tarballs and `.deb` files are the GitHub "Linux package" run 52481764855 on the same commit (signed with minisign by the maintainer); the macOS DMGs were built by the maintainer from the same code, signed with Developer ID, notarized and stapled.
 
-Reports in `verification/`, all **PARTIAL**:
+Reports in `verification/`, all **PARTIAL** and all with 0 failed cases:
 
 | System | Report (`L1-*-0.4.1-*`) | Passed |
 | --- | --- | --- |
-| Windows 11 x64, installed CI package (run 52460947643 on `7c200123`) | `windows-0.4.1-regression-full-0.4.1-candidate` | 66 (15 skipped) |
+| Windows 11 x64, installed CI package (run 52481742131) | `windows-0.4.1-regression-full-final-fa574c3d` | 66 (full, 15 skipped) |
+| macOS arm64, the notarized DMG's own app | `macos-0.4.1-regression-full-dmg-fa574c3d` | 58 (full, 23 skipped), including the DMG install case |
+| macOS arm64 and x86_64 DMGs | `macos-0.4.1-dmg-verify-release-fa574c3d` | `verify-release.sh`: signature, notarization, stapling, version, architecture, 0 warnings each |
 | macOS arm64, development bundle | `macos-0.4.1-regression-full-0.4.1-candidate` | 57 (24 skipped) |
-| macOS arm64, the notarized DMG's own app | [fill] | [fill] |
-| Linux x86_64 X11 (ThinkPad), `.deb` installed | `linux-0.4.1-regression-full-x11-0.4.1-candidate`, `...-candidate-deb` | 65 (16 skipped), 1 |
-| Linux aarch64, headless VM | [fill] | [fill] |
+| Linux x86_64 X11 (ThinkPad), CI `.deb` installed | `linux-0.4.1-regression-full-x11-final-fa574c3d`, `...-deb` | 65 (16 skipped), 1 |
+| Linux aarch64, headless VM | `linux-aarch64-0.4.1-final-fa574c3d-regression-full`, `...-deb` | 45 (36 skipped), 1 |
+
+Earlier candidates (Windows run 52460947643 on `7c200123`, the lab-built Linux x86_64 files of `6b7f0412`) gave the same results (66 and 65 passed) and are kept as reports of replaced builds.
+
+The Intel DMG was checked by `verify-release.sh` only (no Intel Mac). The cases `ai.ask_setup` (switch off: exit 2 `ask_library_off`, no helper started) and `mcp.tools_list` (99 tools) pass on every system above.
 
 By eye (maintainer, as reported): the Ask AI tab on the macOS development bundle with an English meeting and English questions; no item-by-item record. The Vietnamese texts of Ask AI were read by a native reader (53 strings, 20 changed; `locales/vi-review-0.4.1-ask-reviewed.md`).
 
-Full gate on `f74b5b45` (the tree below the release commits; run once): `cargo fmt --check` clean, clippy with `-D warnings` on Rust 1.101.0 clean, `cargo test --workspace` 5883 passed and 0 failed, `cargo deny check` clean, Trivy (vulnerabilities and secrets, critical) clean. A first gate run on `b045c85f` found two failures in the new Ask code (an unwrapped font name, three text rows that could not shrink) and CI found eight `then(|| ...)` lints in `cm-regress` under Rust 1.101; all are fixed. `ipc::tests::r2_7_stale_socket_is_replaced_live_one_is_not` failed once in that run and passed in four repeats (a flaky test, not investigated further).
+Full gate on `f74b5b45` (the code tree; run once; `fa574c3d` adds only documents and reports): `cargo fmt --check` clean, clippy with `-D warnings` on Rust 1.101.0 clean, `cargo test --workspace` 5883 passed and 0 failed, `cargo deny check` clean, Trivy (vulnerabilities and secrets, critical) clean. A first gate run on `b045c85f` found two failures in the new Ask code (an unwrapped font name, three text rows that could not shrink) and CI found eight `then(|| ...)` lints in `cm-regress` under Rust 1.101; all are fixed. `ipc::tests::r2_7_stale_socket_is_replaced_live_one_is_not` failed once in that run and passed in four repeats (a flaky test, not investigated further).
