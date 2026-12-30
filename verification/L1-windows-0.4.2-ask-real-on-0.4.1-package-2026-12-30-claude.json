@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "area": "ai",
+      "duration_ms": 71577,
+      "evidence": [
+        "daemon pid 12900 answered after 320 ms",
+        "ask: exit 0 (0x00000000) found=true answer=We decided to ship the release on Friday. [1]",
+        "off-topic: found=false",
+        "log hygiene: 1 WARN line(s) in the case's logs"
+      ],
+      "id": "ai.ask_real",
+      "message": "",
+      "needs": [],
+      "specs": [
+        "ASK-1",
+        "ASK-2",
+        "ASK-3",
+        "ASK-4"
+      ],
+      "status": "PASS",
+      "tier": "full",
+      "title": "Ask AI with the real models: a transcribed recording answers a question with a source inside it, and an off-topic question is refused"
+    }
+  ],
+  "run": {
+    "commit": "",
+    "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+    "finished": "2026-12-30T14:22:55Z",
+    "flags": "--package-dir C:\\Users\\trung\\AppData\\Local\\Programs\\CaptureMann --tier full --only ai.ask_real --ask-models C:\\lab\\askmodels --whisper-model C:\\lab\\ggml-small.bin --speech C:\\wt\\cmp\\ta\\cmp\\en_samantha.wav --ask-question When will the release ship? --out C:\\wt\\cmp\\regress-askreal",
+    "gpu": "Intel(R) UHD Graphics 620 (driver 31.0.101.2137)",
+    "hashes": [
+      [
+        "capturemann.exe",
+        "b1b8a36fec1b0a22de4c9faf1eae3363a539557374de09d096314016426a6054"
+      ],
+      [
+        "cm-mcp.exe",
+        "d98ac7be50621ab622bf6b10df549c27aaf527358b79c0a75cf5ba58ae6fdd03"
+      ],
+      [
+        "cm-daemon.exe",
+        "21d346993b3e135073e38e8bac1a38d4596db139cd1b33ad95c2cd1dc5f48ef7"
+      ],
+      [
+        "cm-desktop.exe",
+        "8571a9eafd44da135b38c27249aa4d993ba2bc9e3264258f8bb0dc27bb6f63ca"
+      ],
+      [
+        "cm-overlay.exe",
+        "eae8dcdf23e7b5d844cc7d1ac1f53a77bd5d4a005b9bf655aef65a4a0f4ab2ef"
+      ],
+      [
+        "ffmpeg.exe",
+        "5d2e52d344eff1663a70aaa3f6d0e2742c1a47ca45d8ed849ab27db6052fb5b6"
+      ],
+      [
+        "ffprobe.exe",
+        "b4e2b6d95f72a6a57c233f90c3266457fdce2217368b6ba5bf834073df6c2632"
+      ],
+      [
+        "llama-server.exe",
+        "aa30603f7e0908c69ad5febcea2c5aa00615cc5d11e96d183135b8375e3fa16c"
+      ]
+    ],
+    "os": "Microsoft Windows 11 Pro 10.0.26300 build 26300",
+    "package_dir": "C:\\Users\\trung\\AppData\\Local\\Programs\\CaptureMann",
+    "platform": "windows",
+    "started": "2026-12-30T14:21:40Z",
+    "tier": "full",
+    "verdict": "PARTIAL",
+    "version": "0.4.1",
+    "who": "cm-regress (automated)"
+  },
+  "schema": 1,
+  "summary": {
+    "fail": 0,
+    "pass": 1,
+    "skip": 0,
+    "total": 1
+  }
+}
