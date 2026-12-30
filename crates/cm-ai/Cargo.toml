@@ -69,3 +69,8 @@ required-features = ["sherpa"]
 [[example]]
 name = "zipformer_probe"
 required-features = ["sherpa"]
+
+# The live engines side by side (0.4.2 N1); needs the vendored tinyasr crate.
+[[example]]
+name = "live_engine_compare"
+required-features = ["tinyasr"]
