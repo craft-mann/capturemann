@@ -76,6 +76,21 @@ mod imp {
         }
     }
 
+    /// Runs a probe, trying again while the call is interrupted by a signal (`EINTR`). A signal
+    /// arriving during `connect` (a child process ending, a timer) says nothing about the socket;
+    /// giving up on it made a live or leftover socket look undecidable (R2-7, seen once in a
+    /// workspace test run under load). Eight tries, then the error stands.
+    pub(super) fn probe_retrying(mut probe: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+        let mut last = probe();
+        for _ in 0..8 {
+            match &last {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => last = probe(),
+                _ => break,
+            }
+        }
+        last
+    }
+
     pub fn bind(endpoint: &Endpoint) -> io::Result<Listener> {
         let Endpoint::Path(path) = endpoint else {
             return Err(io::Error::new(
@@ -91,7 +106,8 @@ mod imp {
                 // Only a refused connection proves the socket is a leftover. Any other failure
                 // (no file descriptor left under load, an interrupted call) says nothing about
                 // whether a daemon is listening, so it is reported and the socket stays.
-                let probe = std::os::unix::net::UnixStream::connect(path).map(drop);
+                let probe =
+                    probe_retrying(|| std::os::unix::net::UnixStream::connect(path).map(drop));
                 if socket_is_stale(probe)? {
                     match std::fs::remove_file(path) {
                         Ok(()) => {}
@@ -273,6 +289,42 @@ mod tests {
                 "{kind:?}"
             );
         }
+    }
+
+    /// R2-7: a probe interrupted by a signal is tried again; other errors are not.
+    #[test]
+    fn r2_7_an_interrupted_probe_is_retried() {
+        use super::imp::{probe_retrying, socket_is_stale};
+        let mut calls = 0;
+        let r = probe_retrying(|| {
+            calls += 1;
+            if calls < 4 {
+                Err(io::Error::from(io::ErrorKind::Interrupted))
+            } else {
+                Err(io::Error::from(io::ErrorKind::ConnectionRefused))
+            }
+        });
+        assert_eq!(calls, 4);
+        assert!(
+            socket_is_stale(r).unwrap(),
+            "refused after interruptions is stale"
+        );
+
+        let mut calls = 0;
+        let r = probe_retrying(|| {
+            calls += 1;
+            Err(io::Error::from(io::ErrorKind::PermissionDenied))
+        });
+        assert_eq!(calls, 1, "other errors are not retried");
+        assert!(r.is_err());
+
+        let mut calls = 0;
+        let r = probe_retrying(|| {
+            calls += 1;
+            Err(io::Error::from(io::ErrorKind::Interrupted))
+        });
+        assert_eq!(calls, 9, "gives up after eight retries");
+        assert!(socket_is_stale(r).is_err());
     }
 
     /// R2-7: a stale socket is replaced, a live one is `AddrInUse`, and the socket is 0600.
