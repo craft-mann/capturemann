@@ -1532,6 +1532,10 @@ fn an_answered_chat_is_saved_and_opens_again(cx: &mut TestAppContext) {
             }
             other => panic!("not answered: {other:?}"),
         }
-        assert_eq!(e.ask.other_chats_len(), 0, "the open chat is not listed twice");
+        assert_eq!(
+            e.ask.other_chats_len(),
+            0,
+            "the open chat is not listed twice"
+        );
     });
 }

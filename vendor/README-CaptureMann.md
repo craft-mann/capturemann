@@ -136,3 +136,9 @@ registry, re-apply change 1 (the diff above), keep change 2 and trim as in chang
 ignored real-model tests of `cm-ai` (`real_model`, `real_dtw_short_window`).
 
 `THIRD_PARTY_LICENSES.md` (`make licenses`) lists the crate as before (its licence file is `whisper.cpp/LICENSE`).
+
+## tinyasr (0.4.2)
+
+| Directory | Upstream | What changed |
+| --- | --- | --- |
+| `tinyasr` | github.com/dkaraush/tinyasr, commit `c2e03f26` of Dec 30, 2026 (Apache-2.0; the models are Apache-2.0 too and were trained on YODAS v3, CC BY 3.0) | Only `src/`, `LICENSE` and `Cargo.toml` are kept (no `web/`, `models/`, benchmark pages or README); `Cargo.toml` has no `[profile.release]` (a dependency's profile is ignored) and builds an `rlib` only. `src/` is unchanged apart from rustfmt layout. It has no dependencies, about 400 `unsafe` uses (SIMD kernels and its C interface), and reads a few debug environment variables (`TINYASR_*`, `MAX_SYMBOLS`, `INT8_DOT`). Used by `cm-ai` behind the feature `tinyasr` (off by default), only to measure the live engine until the plan item N1 passes its measurement. |

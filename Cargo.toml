@@ -75,6 +75,8 @@ sha2 = "0.10"
 tempfile = "3"
 tokio = "1"
 sherpa-onnx = { path = "vendor/sherpa-onnx" }
+# Live speech engine of 0.4.2 (N1): vendored, no dependencies; a member turns it on through its `tinyasr` feature.
+tinyasr = { path = "vendor/tinyasr" }
 unicode-segmentation = "1"
 ureq = { version = "3.5", default-features = false }
 

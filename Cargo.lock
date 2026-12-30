@@ -1277,6 +1277,7 @@ dependencies = [
  "sha2 0.10.9",
  "sherpa-onnx",
  "tempfile",
+ "tinyasr",
  "unicode-segmentation",
  "ureq",
  "whisper-rs",
@@ -8242,6 +8243,10 @@ dependencies = [
  "pkg-config",
  "tracing",
 ]
+
+[[package]]
+name = "tinyasr"
+version = "0.1.0"
 
 [[package]]
 name = "tinystr"
