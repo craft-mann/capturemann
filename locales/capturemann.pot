@@ -230,6 +230,9 @@ msgstr ""
 msgid "Accounts used by Publish…"
 msgstr ""
 
+msgid "Action items"
+msgstr ""
+
 msgid "Actions for {title}"
 msgstr ""
 
@@ -1802,6 +1805,9 @@ msgstr ""
 msgid "Dark text (#111111)"
 msgstr ""
 
+msgid "Decisions"
+msgstr ""
+
 msgid "Decoded from the recording with FFmpeg"
 msgstr ""
 
@@ -1886,6 +1892,9 @@ msgid "Delete the speech model \"{name}\" ({mb} MB) from this computer"
 msgstr ""
 
 msgid "Delete this capture?"
+msgstr ""
+
+msgid "Delete this chat"
 msgstr ""
 
 msgid "Delete this report?"
@@ -2422,6 +2431,9 @@ msgstr ""
 msgid "Fastest, lowest accuracy. Good for quick drafts on any machine."
 msgstr ""
 
+msgid "Fewer questions"
+msgstr ""
+
 msgid "File"
 msgstr ""
 
@@ -2717,6 +2729,9 @@ msgid "Higher quality for computers with plenty of memory: better at decisions, 
 msgstr ""
 
 msgid "Higher quality makes bigger files."
+msgstr ""
+
+msgid "History"
 msgstr ""
 
 msgid "Hold Shift to keep the move on one row or column. It is a base edit: it sits under your other annotations, and the hole is filled with the background colour."
@@ -3136,6 +3151,9 @@ msgstr ""
 msgid "List displays and windows"
 msgstr ""
 
+msgid "List every decision that was made."
+msgstr ""
+
 msgid "List jobs"
 msgstr ""
 
@@ -3152,6 +3170,9 @@ msgid "List speech models"
 msgstr ""
 
 msgid "List the Quick Capture presets"
+msgstr ""
+
+msgid "List the action items and who owns each one."
 msgstr ""
 
 msgid "List the library"
@@ -3368,6 +3389,9 @@ msgstr ""
 msgid "Meeting settings"
 msgstr ""
 
+msgid "Meeting summary"
+msgstr ""
+
 msgid "Megabytes"
 msgstr ""
 
@@ -3477,6 +3501,9 @@ msgid "Models are not available"
 msgstr ""
 
 msgid "More"
+msgstr ""
+
+msgid "More questions"
 msgstr ""
 
 msgid "More transcript actions"
@@ -4055,6 +4082,9 @@ msgstr ""
 msgid "Numbering {text}"
 msgstr ""
 
+msgid "Numbers and dates"
+msgstr ""
+
 msgid "Off"
 msgstr ""
 
@@ -4209,6 +4239,9 @@ msgid "Open on {platform}"
 msgstr ""
 
 msgid "Open permissions"
+msgstr ""
+
+msgid "Open questions"
 msgstr ""
 
 msgid "Open recording"
@@ -5301,6 +5334,9 @@ msgid_plural "Review {n} pauses"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Risks and blockers"
+msgstr ""
+
 msgid "Role"
 msgstr ""
 
@@ -6075,6 +6111,9 @@ msgid "Suggest: {report}"
 msgstr ""
 
 msgid "Suggested title"
+msgstr ""
+
+msgid "Summarize this meeting in five bullet points."
 msgstr ""
 
 msgid "Summarize this recording."
@@ -7448,6 +7487,9 @@ msgstr ""
 msgid "What is this video about?"
 msgstr ""
 
+msgid "What risks or blockers were mentioned?"
+msgstr ""
+
 msgid "What the reader does"
 msgstr ""
 
@@ -7483,6 +7525,12 @@ msgid "Where finished captures are saved, and the accounts you publish to."
 msgstr ""
 
 msgid "Where the report’s items come from"
+msgstr ""
+
+msgid "Which numbers, dates and amounts were mentioned?"
+msgstr ""
+
+msgid "Which questions are still open?"
 msgstr ""
 
 msgid "While recording: audio recordings are read piece by piece as you record, so the transcript is ready sooner after Stop; screen recordings are transcribed after they stop."
@@ -8583,6 +8631,11 @@ msgstr[1] ""
 
 msgid "{n} platform"
 msgid_plural "{n} platforms"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} question"
+msgid_plural "{n} questions"
 msgstr[0] ""
 msgstr[1] ""
 

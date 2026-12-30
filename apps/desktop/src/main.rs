@@ -577,6 +577,15 @@ fn main() {
                             // A step picture of a Click Guide is `<guide id>/<step id>`: the
                             // library card that changes is the guide's.
                             .map(|v| v.split('/').next().unwrap_or(v).to_owned());
+                        // A deleted recording leaves no saved Ask AI chat behind.
+                        if ev.name == "capture.deleted" {
+                            if let Some(id) = id.as_deref() {
+                                cm_desktop::ai::ask_chats::ChatStore::new(
+                                    &cm_daemon::config::config_dir(),
+                                )
+                                .forget(id);
+                            }
+                        }
                         cx.update(|cx| {
                             cm_desktop::ui::app::capture_changed(&app2, id.as_deref(), cx)
                         });

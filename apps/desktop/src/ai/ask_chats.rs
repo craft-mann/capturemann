@@ -112,6 +112,13 @@ impl ChatStore {
         self.write(&file, &chats)
     }
 
+    /// Deletes every chat of one recording (it was deleted).
+    pub fn forget(&self, capture_id: &str) {
+        if let Some(file) = self.file(capture_id) {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+
     /// Deletes the files of recordings not in `existing`; returns how many went.
     pub fn prune(&self, existing: &HashSet<String>) -> usize {
         let Ok(rd) = std::fs::read_dir(&self.dir) else {
@@ -236,6 +243,17 @@ mod tests {
         assert_eq!(s.prune(&keep), 2, "gone and broken");
         assert_eq!(s.load("keep").len(), 1);
         assert!(s.load("gone").is_empty());
+    }
+
+    #[test]
+    fn forgetting_a_recording_removes_its_chats() {
+        let t = tempfile::tempdir().unwrap();
+        let s = ChatStore::new(t.path());
+        s.save("r", &chat(1, &["q"])).unwrap();
+        s.forget("r");
+        s.forget("r");
+        s.forget("../r");
+        assert!(s.load("r").is_empty());
     }
 
     #[cfg(unix)]

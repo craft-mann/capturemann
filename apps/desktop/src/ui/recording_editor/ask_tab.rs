@@ -9,6 +9,7 @@ use gpui::{
 };
 
 use crate::ai::ask::{self, AnswerView, AskState, CitationView};
+use crate::ai::ask_chats::{ChatStore, SavedChat, SavedTurn};
 use crate::recedit::voice;
 use crate::theme::{type_scale, Color, Theme};
 use crate::ui::app::{self, Route};
@@ -21,6 +22,26 @@ use crate::ui::text_field::{TextField, TextFieldEvent};
 use super::tabs::{panel, Inspector};
 use super::{RecordingEditor, Session};
 
+fn now_ms() -> i64 {
+    (time::OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000) as i64
+}
+
+/// "2026-12-30 21:05" in the computer's time zone.
+fn when(ms: i64) -> String {
+    let utc = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
+        .unwrap_or(time::OffsetDateTime::UNIX_EPOCH);
+    let local = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
+    let t = utc.to_offset(local);
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}",
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute()
+    )
+}
+
 /// Starter questions on an empty thread (board A1: pills with a glyph): they fill the box and ask.
 fn starters() -> [(&'static str, String); 4] {
     [
@@ -31,10 +52,49 @@ fn starters() -> [(&'static str, String); 4] {
     ]
 }
 
+/// More questions (0.4.2): a label for the pill and the question it asks. They are general, so
+/// they fit any meeting; none names a person or a topic.
+fn templates() -> [(&'static str, String, String); 6] {
+    [
+        (
+            "list",
+            tr!("Meeting summary"),
+            tr!("Summarize this meeting in five bullet points."),
+        ),
+        (
+            "check-check",
+            tr!("Decisions"),
+            tr!("List every decision that was made."),
+        ),
+        (
+            "list-checks",
+            tr!("Action items"),
+            tr!("List the action items and who owns each one."),
+        ),
+        (
+            "circle-help",
+            tr!("Open questions"),
+            tr!("Which questions are still open?"),
+        ),
+        (
+            "triangle-alert",
+            tr!("Risks and blockers"),
+            tr!("What risks or blockers were mentioned?"),
+        ),
+        (
+            "hash",
+            tr!("Numbers and dates"),
+            tr!("Which numbers, dates and amounts were mentioned?"),
+        ),
+    ]
+}
+
 /// One question and what became of it.
 pub(super) struct Turn {
     pub question: String,
     pub state: AskState,
+    /// The daemon's answer as returned, kept so the chat can be saved and opened again.
+    pub raw: Option<serde_json::Value>,
 }
 
 pub(super) struct AskTab {
@@ -42,6 +102,14 @@ pub(super) struct AskTab {
     pub turns: Vec<Turn>,
     /// The status was asked for once for this editor.
     pub status_asked: std::cell::Cell<bool>,
+    /// Saved chats of the open recording (0.4.2), newest first.
+    pub store: ChatStore,
+    pub history: Vec<SavedChat>,
+    /// The id (start time, ms) of the chat on screen; none until its first question.
+    pub chat: Option<i64>,
+    pub show_history: bool,
+    /// The extra question pills are open.
+    pub more: bool,
     _sub: Subscription,
 }
 
@@ -66,6 +134,11 @@ impl AskTab {
             input,
             turns: Vec::new(),
             status_asked: std::cell::Cell::new(false),
+            store: ChatStore::new(&cm_daemon::config::config_dir()),
+            history: Vec::new(),
+            chat: None,
+            show_history: false,
+            more: false,
             _sub: sub,
         }
     }
@@ -78,11 +151,80 @@ impl AskTab {
     /// A new recording opened: no thread, no text.
     pub(super) fn reset(&mut self, cx: &mut Context<RecordingEditor>) {
         self.turns.clear();
+        self.chat = None;
+        self.show_history = false;
+        self.more = false;
         self.input.update(cx, |f, cx| f.clear(cx));
     }
 }
 
+impl AskTab {
+    /// A recording opened: its saved chats are read.
+    pub(super) fn load_history(&mut self, capture_id: &str) {
+        self.history = self.store.load(capture_id);
+    }
+
+    #[cfg(test)]
+    pub(super) fn other_chats_len(&self) -> usize {
+        self.other_chats().count()
+    }
+
+    /// The saved chats other than the one on screen.
+    fn other_chats(&self) -> impl Iterator<Item = &SavedChat> {
+        self.history
+            .iter()
+            .filter(|c| Some(c.started_ms) != self.chat)
+    }
+}
+
 impl RecordingEditor {
+    /// Keeps the answered turns of the chat on screen.
+    pub(super) fn save_chat(&mut self, capture_id: &str) {
+        let Some(started_ms) = self.ask.chat else {
+            return;
+        };
+        let turns: Vec<SavedTurn> = self
+            .ask
+            .turns
+            .iter()
+            .filter_map(|t| {
+                t.raw.clone().map(|answer| SavedTurn {
+                    question: t.question.clone(),
+                    answer,
+                })
+            })
+            .collect();
+        let chat = SavedChat { started_ms, turns };
+        if self.ask.store.save(capture_id, &chat).is_ok() {
+            self.ask.history = self.ask.store.load(capture_id);
+        }
+    }
+
+    /// Opens a saved chat on screen; asking on goes on in it.
+    pub(super) fn open_chat(&mut self, started_ms: i64) {
+        let Some(c) = self.ask.history.iter().find(|c| c.started_ms == started_ms) else {
+            return;
+        };
+        let turns = c
+            .turns
+            .iter()
+            .map(|t| Turn {
+                question: t.question.clone(),
+                state: match AnswerView::from_answer(&t.question, &t.answer) {
+                    Some(a) => AskState::Answered(a),
+                    None => AskState::Failed {
+                        reason: None,
+                        text: tr!("The answer could not be read."),
+                    },
+                },
+                raw: Some(t.answer.clone()),
+            })
+            .collect();
+        self.ask.turns = turns;
+        self.ask.chat = Some(started_ms);
+        self.ask.show_history = false;
+    }
+
     /// Asks `question` about the open recording; the answer lands in the thread.
     pub(super) fn ask_here(&mut self, question: String, cx: &mut Context<Self>) {
         let question = question.trim().to_owned();
@@ -101,9 +243,14 @@ impl RecordingEditor {
             return;
         };
         self.ask.input.update(cx, |f, cx| f.clear(cx));
+        self.ask.show_history = false;
+        if self.ask.chat.is_none() {
+            self.ask.chat = Some(now_ms());
+        }
         self.ask.turns.push(Turn {
             question: question.clone(),
             state: AskState::Asking(question.clone()),
+            raw: None,
         });
         let at = self.ask.turns.len() - 1;
         cx.notify();
@@ -114,9 +261,13 @@ impl RecordingEditor {
                 if this.id.as_deref() != Some(id.as_str()) {
                     return;
                 }
+                let mut raw = None;
                 let state = match res {
                     Ok(v) => match AnswerView::from_answer(&question, &v) {
-                        Some(a) => AskState::Answered(a),
+                        Some(a) => {
+                            raw = Some(v);
+                            AskState::Answered(a)
+                        }
                         None => AskState::Failed {
                             reason: None,
                             text: tr!("The answer could not be read."),
@@ -130,8 +281,10 @@ impl RecordingEditor {
                 if let Some(turn) = this.ask.turns.get_mut(at) {
                     if turn.question == question {
                         turn.state = state;
+                        turn.raw = raw;
                     }
                 }
+                this.save_chat(&id);
                 cx.notify();
             });
         })
@@ -142,7 +295,7 @@ impl RecordingEditor {
     fn ask_head_button(
         &self,
         t: &Theme,
-        id: &'static str,
+        id: impl Into<gpui::ElementId>,
         glyph: &'static str,
         label: String,
     ) -> gpui::Stateful<gpui::Div> {
@@ -503,6 +656,166 @@ impl RecordingEditor {
             .into_any_element()
     }
 
+    /// The pill that opens or closes the extra questions.
+    fn ask_more_pill(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        let label = if self.ask.more {
+            tr!("Fewer questions")
+        } else {
+            tr!("More questions")
+        };
+        div()
+            .id("re-ask-more")
+            .role(Role::Button)
+            .aria_label(SharedString::from(label.clone()))
+            .focusable()
+            .tab_stop(true)
+            .h(px(28.))
+            .px(px(10.))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .rounded_full()
+            .border_1()
+            .border_color(rgba_of(t.line))
+            .text_size(px(12.))
+            .text_color(rgba_of(t.text_2))
+            .cursor_pointer()
+            .hover(move |st| st.bg(hover))
+            .focus_visible(move |st| st.border_color(focus))
+            .child(icon(
+                if self.ask.more {
+                    "chevron-down"
+                } else {
+                    "chevron-right"
+                },
+                12.,
+                t.text_2,
+            ))
+            .child(shrink_text(SharedString::from(label)))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.ask.more = !this.ask.more;
+                cx.notify();
+            }))
+            .into_any_element()
+    }
+
+    /// One extra question: a short label that asks the longer question.
+    fn ask_template(
+        &self,
+        t: &Theme,
+        i: usize,
+        glyph: &'static str,
+        label: String,
+        question: String,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        div()
+            .id(SharedString::from(format!("re-ask-template-{i}")))
+            .role(Role::Button)
+            .aria_label(SharedString::from(question.clone()))
+            .focusable()
+            .tab_stop(true)
+            .h(px(28.))
+            .px(px(10.))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .rounded_full()
+            .border_1()
+            .border_color(rgba_of(t.line))
+            .bg(rgba_of(t.surface))
+            .text_size(px(12.))
+            .text_color(rgba_of(t.text_2))
+            .cursor_pointer()
+            .hover(move |st| st.bg(hover))
+            .focus_visible(move |st| st.border_color(focus))
+            .child(icon(glyph, 12., t.text_2))
+            .child(shrink_text(SharedString::from(label)))
+            .on_click(cx.listener(move |this, _, _, cx| this.ask_here(question.clone(), cx)))
+            .into_any_element()
+    }
+
+    /// One saved chat in the history: the first question, when and how many questions; a click
+    /// opens it, the bin removes it.
+    fn ask_history_row(
+        &self,
+        t: &Theme,
+        i: usize,
+        c: &SavedChat,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (hover, focus) = (rgba_of(t.raised), rgba_of(t.text));
+        let at = c.started_ms;
+        let title = c.title().to_owned();
+        let n = c.turns.len();
+        let meta = format!(
+            "{} \u{b7} {}",
+            when(at),
+            cm_i18n::trn!("{n} question", "{n} questions", n)
+        );
+        div()
+            .w_full()
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .child(
+                div()
+                    .id(SharedString::from(format!("re-ask-chat-{i}")))
+                    .role(Role::Button)
+                    .aria_label(SharedString::from(format!("{title}, {meta}")))
+                    .focusable()
+                    .tab_stop(true)
+                    .flex_1()
+                    .min_w(px(0.))
+                    .px(px(10.))
+                    .py(px(7.))
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .rounded(px(8.))
+                    .border_1()
+                    .border_color(rgba_of(t.line))
+                    .bg(rgba_of(t.surface))
+                    .cursor_pointer()
+                    .hover(move |st| st.bg(hover))
+                    .focus_visible(move |st| st.border_color(focus))
+                    .child(
+                        div()
+                            .text_size(px(type_scale::UI))
+                            .text_color(rgba_of(t.text))
+                            .child(shrink_text(SharedString::from(title))),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.))
+                            .text_color(rgba_of(t.text_2))
+                            .child(shrink_text(SharedString::from(meta))),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.open_chat(at);
+                        cx.notify();
+                    })),
+            )
+            .child(
+                self.ask_head_button(
+                    t,
+                    SharedString::from(format!("re-ask-chat-del-{i}")),
+                    "trash-2",
+                    tr!("Delete this chat"),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(id) = this.id.clone() {
+                        let _ = this.ask.store.remove(&id, at);
+                        this.ask.history = this.ask.store.load(&id);
+                    }
+                    cx.notify();
+                })),
+            )
+            .into_any_element()
+    }
+
     /// The Ask AI tab's panel (board A1).
     pub(super) fn ask_panel(&self, t: &Theme, s: &Session, cx: &mut Context<Self>) -> AnyElement {
         if !self.ask.status_asked.get() {
@@ -546,14 +859,39 @@ impl RecordingEditor {
                         .child(icon("laptop", 11., t.success))
                         .child(shrink_text(tr!("Stays on this computer"))),
                 )
-                .children((!self.ask.turns.is_empty()).then(|| {
-                    self.ask_head_button(t, "re-ask-new", "message-square-plus", tr!("New chat"))
+                .child({
+                    let has_history = ready && self.ask.other_chats().next().is_some();
+                    let has_turns = !self.ask.turns.is_empty();
+                    div()
                         .ml_auto()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.ask.reset(cx);
-                            cx.notify();
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .children(has_history.then(|| {
+                            self.ask_head_button(t, "re-ask-history", "history", tr!("History"))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.ask.show_history = !this.ask.show_history;
+                                    cx.notify();
+                                }))
                         }))
-                }))
+                        .children((has_turns || self.ask.show_history).then(|| {
+                            self.ask_head_button(
+                                t,
+                                "re-ask-new",
+                                "message-square-plus",
+                                tr!("New chat"),
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                // The chat on screen is already saved; a new one starts empty.
+                                let id = this.id.clone();
+                                this.ask.reset(cx);
+                                if let Some(id) = id {
+                                    this.ask.load_history(&id);
+                                }
+                                cx.notify();
+                            }))
+                        }))
+                })
                 .into_any_element(),
         );
         if !ready {
@@ -581,6 +919,22 @@ impl RecordingEditor {
                             cx.listener(move |_, _, _, cx| app::set_route(&app, Route::Ai, cx)),
                         ),
                     )
+                    .into_any_element(),
+            );
+        } else if self.ask.show_history {
+            let rows: Vec<AnyElement> = self
+                .ask
+                .other_chats()
+                .enumerate()
+                .map(|(i, c)| self.ask_history_row(t, i, c, cx))
+                .collect();
+            body.push(
+                div()
+                    .id("re-ask-history-list")
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .children(rows)
                     .into_any_element(),
             );
         } else if self.ask.turns.is_empty() {
@@ -645,6 +999,17 @@ impl RecordingEditor {
                                 .enumerate()
                                 .map(|(i, (g, q))| self.ask_starter(t, i, g, q, cx)),
                         )
+                        .child(self.ask_more_pill(t, cx))
+                        .children(self.ask.more.then(|| {
+                            div().w_full().flex().flex_wrap().gap(px(6.)).children(
+                                templates()
+                                    .into_iter()
+                                    .enumerate()
+                                    .map(|(i, (g, label, q))| {
+                                        self.ask_template(t, i, g, label, q, cx)
+                                    }),
+                            )
+                        }))
                         .into_any_element(),
                 );
             }

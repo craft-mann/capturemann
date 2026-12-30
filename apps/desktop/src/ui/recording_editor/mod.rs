@@ -590,6 +590,7 @@ impl RecordingEditor {
         self.voice_ui = audio_view::VoiceUi::new();
         self.vp.reset(cx);
         self.ask.reset(cx);
+        self.ask.load_history(id);
         self.rleft = report_left::ReportLeft::default();
         self.load = Load::Loading;
         // The daemon may be working on this recording already (an automatic or resumed run).

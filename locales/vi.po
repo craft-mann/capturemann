@@ -1,5 +1,5 @@
 # Vietnamese (Tiếng Việt) catalogue of the CaptureMann UI.
-# Entries marked `#, fuzzy` are drafts the app shows anyway. The 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`). The 53 strings of Ask AI (0.4.1) were reviewed by a native reader on Dec 29, 2026 (20 changed, the rest accepted; list `locales/vi-review-0.4.1-ask-reviewed.md`); no `fuzzy` entry is left.
+# Entries marked `#, fuzzy` are drafts the app shows anyway. The 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`). The 53 strings of Ask AI (0.4.1) were reviewed by a native reader on Dec 29, 2026 (20 changed, the rest accepted; list `locales/vi-review-0.4.1-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 18 strings of Ask AI saved chats and templates (0.4.2, `locales/vi-review-0.4.2-ask.md`) are drafts until the native reader has seen them.
 # Everything else was reviewed by the maintainer (native reading: 0.2.0 strings Oct 27, 2026; the remaining draft sheet Nov 6, 2026).
 # Entries with `# FACT: owner review required` state what the app really does (privacy, permissions,
 # deletion, confirmations): read each one. Terms follow locales/vi-glossary.md.
@@ -13013,3 +13013,76 @@ msgstr "Mở một bản ghi đã có bản chép lời rồi chọn thẻ Hỏi
 
 msgid "Questions about one recording"
 msgstr "Câu hỏi về một bản ghi"
+
+#, fuzzy
+msgid "History"
+msgstr "Lịch sử"
+
+#, fuzzy
+msgid "Delete this chat"
+msgstr "Xoá cuộc trò chuyện này"
+
+#, fuzzy
+msgid "More questions"
+msgstr "Thêm câu hỏi"
+
+#, fuzzy
+msgid "Fewer questions"
+msgstr "Ít câu hỏi hơn"
+
+#, fuzzy
+msgid "Meeting summary"
+msgstr "Tóm tắt cuộc họp"
+
+#, fuzzy
+msgid "Summarize this meeting in five bullet points."
+msgstr "Tóm tắt cuộc họp này trong năm ý chính."
+
+#, fuzzy
+msgid "Decisions"
+msgstr "Quyết định"
+
+#, fuzzy
+msgid "List every decision that was made."
+msgstr "Liệt kê mọi quyết định đã được đưa ra."
+
+#, fuzzy
+msgid "Action items"
+msgstr "Việc cần làm"
+
+#, fuzzy
+msgid "List the action items and who owns each one."
+msgstr "Liệt kê các việc cần làm và người phụ trách từng việc."
+
+#, fuzzy
+msgid "Open questions"
+msgstr "Câu hỏi còn mở"
+
+#, fuzzy
+msgid "Which questions are still open?"
+msgstr "Những câu hỏi nào vẫn còn mở?"
+
+#, fuzzy
+msgid "Risks and blockers"
+msgstr "Rủi ro và vướng mắc"
+
+#, fuzzy
+msgid "What risks or blockers were mentioned?"
+msgstr "Đã nhắc đến những rủi ro hoặc vướng mắc nào?"
+
+#, fuzzy
+msgid "Numbers and dates"
+msgstr "Con số và ngày tháng"
+
+#, fuzzy
+msgid "Which numbers, dates and amounts were mentioned?"
+msgstr "Đã nhắc đến những con số, ngày tháng và số tiền nào?"
+
+#, fuzzy
+msgid "{n} question"
+msgid_plural "{n} questions"
+msgstr[0] "{n} câu hỏi"
+
+#, fuzzy
+msgid "Ask your recordings"
+msgstr "Hỏi về các bản ghi của bạn"

@@ -1455,6 +1455,7 @@ fn the_ask_tab_draws_and_says_ask_is_off(cx: &mut TestAppContext) {
         e.ask.turns.push(super::ask_tab::Turn {
             question: "q".into(),
             state: crate::ai::ask::AskState::Idle,
+            raw: None,
         });
         e.ask.reset(cx);
         assert!(e.ask.turns.is_empty());
@@ -1483,4 +1484,54 @@ fn typing_in_the_ask_box_does_not_trigger_editor_shortcuts(cx: &mut TestAppConte
     }
     let m = cm_library::read_manifest(&w.bundle).unwrap();
     assert_eq!(m.markers.len(), 1, "no marker was added by typing");
+}
+
+/// 0.4.2: an answered chat is kept with the recording, comes back after the editor reopens, and
+/// "New chat" leaves the old one in the history.
+#[gpui::test]
+fn an_answered_chat_is_saved_and_opens_again(cx: &mut TestAppContext) {
+    let (_w, e, vcx) = editor(cx);
+    let dir = tempfile::tempdir().unwrap();
+    open_tab(&e, vcx, Inspector::Ask);
+    let answer = serde_json::json!({
+        "answer": "They agreed to raise the price [1].", "found": true, "dropped": 0,
+        "citations": [{ "n": 1, "capture_id": "x", "title": "T", "start_ms": 4000,
+                        "speaker": null, "quote": "raise the price" }],
+        "nearest": []
+    });
+    e.update(vcx, |e, cx| {
+        e.ask.store = crate::ai::ask_chats::ChatStore::new(dir.path());
+        e.id = Some("rec-1".into());
+        let view = crate::ai::ask::AnswerView::from_answer("What did we decide?", &answer).unwrap();
+        e.ask.chat = Some(1000);
+        e.ask.turns.push(super::ask_tab::Turn {
+            question: "What did we decide?".into(),
+            state: crate::ai::ask::AskState::Answered(view),
+            raw: Some(answer.clone()),
+        });
+        // A question still being asked is not saved.
+        e.ask.turns.push(super::ask_tab::Turn {
+            question: "pending".into(),
+            state: crate::ai::ask::AskState::Asking("pending".into()),
+            raw: None,
+        });
+        e.save_chat("rec-1");
+        assert_eq!(e.ask.history.len(), 1);
+        assert_eq!(e.ask.history[0].turns.len(), 1);
+        // New chat: the screen is empty, the saved one is listed.
+        e.ask.reset(cx);
+        e.ask.load_history("rec-1");
+        assert!(e.ask.turns.is_empty());
+        assert_eq!(e.ask.other_chats_len(), 1);
+        // Opening it brings the answer back with its source.
+        e.open_chat(1000);
+        assert_eq!(e.ask.turns.len(), 1);
+        match &e.ask.turns[0].state {
+            crate::ai::ask::AskState::Answered(a) => {
+                assert_eq!(a.citations[0].start_ms, 4000);
+            }
+            other => panic!("not answered: {other:?}"),
+        }
+        assert_eq!(e.ask.other_chats_len(), 0, "the open chat is not listed twice");
+    });
 }
