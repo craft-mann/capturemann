@@ -6,6 +6,7 @@
 //! pressing Download (and confirming) on the AI page, which sends `download_model`.
 
 pub mod ask;
+pub mod ask_chats;
 pub mod builtin;
 pub mod caption_find;
 pub mod caption_view;
