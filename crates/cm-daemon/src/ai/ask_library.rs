@@ -19,6 +19,9 @@ use super::*;
 use crate::ask_ops::{ask_enabled, SETTING_ASK_LIBRARY};
 use crate::text_model_ops::setup_error;
 
+/// How long an answer waits for the index to follow a change just made.
+const INDEX_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+
 /// The longest question, characters.
 pub const MAX_QUESTION_CHARS: usize = 2000;
 
@@ -75,6 +78,28 @@ impl Inner {
     }
 
     /// `ask_library { question, capture_ids?, kinds?, since?, until?, limit? }`.
+    /// The status once the index has followed the library, or after [`INDEX_WAIT`] at most. Asks the
+    /// indexer to skip its quiet period when something is pending.
+    async fn wait_for_index(&self) -> crate::ask_ops::AskStatus {
+        let read = || {
+            self.ask
+                .status
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+        };
+        let mut status = read();
+        if status.pending || status.building {
+            self.ask.wake.notify_one();
+            let start = std::time::Instant::now();
+            while (status.pending || status.building) && start.elapsed() < INDEX_WAIT {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                status = read();
+            }
+        }
+        status
+    }
+
     pub(super) async fn ask_library(
         &self,
         question: String,
@@ -125,13 +150,10 @@ impl Inner {
                 json!({ "how": "download_ask_model" }),
             )
         })?;
-        let status = self
-            .ask
-            .status
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
-        if status.building {
+        // A change just made (an edited transcript, a new recording) reaches the index within
+        // moments: wait for it, up to a limit, so the answer never reads the old words.
+        let status = self.wait_for_index().await;
+        if status.building || status.pending {
             return Err(reason_error(
                 "index_building",
                 format!(

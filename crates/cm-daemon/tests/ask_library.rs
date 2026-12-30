@@ -400,3 +400,39 @@ async fn the_search_model_downloads_as_a_job_and_can_be_removed() {
     assert!(!ask.installed_now());
     assert!(go("remove_ask_model").await.is_err());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_asked_right_after_an_edit_waits_for_the_index() {
+    // 0.4.2 F2: a change just made (the event of an edited transcript) is pending until the index
+    // has followed; the question waits for it instead of answering from the old words, and the
+    // wait does not need the quiet period to run out.
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    *r.model.reply.lock().unwrap() = "They agreed to raise the price [1].".into();
+    let mut events = r.daemon.event_bus().subscribe();
+    r.daemon.event_bus().publish(
+        "transcript.normalized",
+        json!({ "capture_id": r.id.clone() }),
+    );
+    // Give the indexer task a moment to see the event, as a person's next click would.
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    let a = call(
+        &r,
+        "ask_library",
+        json!({ "question": "what did we decide about the pro plan pricing" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(a["found"], true);
+    let mut passes = 0;
+    while let Ok(ev) = events.try_recv() {
+        if ev.name == "ask.index_updated" {
+            passes += 1;
+        }
+    }
+    assert_eq!(
+        passes, 1,
+        "the answer came after the index pass that followed the edit"
+    );
+}

@@ -43,6 +43,11 @@ pub struct AskStatus {
     /// Why nothing is being built (`ask_library_off`, `no_embedding_model`) or the last error.
     pub reason: Option<String>,
     pub error: Option<String>,
+    /// The library changed (a transcript was edited, a recording added or removed) and the index
+    /// has not followed yet: the debounce is running or a pass has not finished. Not part of the
+    /// status an agent sees; `ask_library` waits on it so an answer never uses the old words.
+    #[serde(skip)]
+    pub pending: bool,
 }
 
 /// Timing of the indexer (tests shorten it).
@@ -212,7 +217,9 @@ pub(crate) fn spawn(
                         () = tokio::time::sleep(opts.debounce) => break,
                         r = rx.recv() => match r {
                             Ok(ev) if !relevant(&ev.name, &ev.data) => {}
-                            Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                            Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                                set_status(&status, |s| s.pending = true);
+                            }
                             Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
                         },
                         () = wake.notified() => break,
@@ -226,11 +233,21 @@ pub(crate) fn spawn(
                     status.clone(),
                 );
                 let _ = tokio::task::spawn_blocking(move || run_once(&l, &s, &a, &e, &st)).await;
+                // Events that arrived during the pass set `pending` again through the loop below.
+                set_status(&status, |s| s.pending = false);
             }
             tokio::select! {
                 r = rx.recv() => match r {
-                    Ok(ev) => dirty = relevant(&ev.name, &ev.data),
-                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => dirty = true,
+                    Ok(ev) => {
+                        dirty = relevant(&ev.name, &ev.data);
+                        if dirty {
+                            set_status(&status, |s| s.pending = true);
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                        dirty = true;
+                        set_status(&status, |s| s.pending = true);
+                    }
                     Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
                 },
                 () = wake.notified() => dirty = true,
