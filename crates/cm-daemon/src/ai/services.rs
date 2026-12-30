@@ -388,6 +388,9 @@ pub trait AskService: Send + Sync {
     fn installed(&self) -> bool;
     /// The embedder; `invalid_input` when the model is not downloaded.
     fn embedder(&self) -> Result<Arc<dyn cm_ai::ask::embedding::Embedder>, CmError>;
+    /// Stops the search helper now, so its memory is free before the answer helper starts (the
+    /// two together need about 6 GB). The next `embed` starts it again.
+    fn release_embedder(&self) {}
 }
 
 impl AskService for Unavailable {

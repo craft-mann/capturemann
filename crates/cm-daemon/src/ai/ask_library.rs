@@ -164,6 +164,8 @@ impl Inner {
             ));
         }
         let model = self.text_model_client(&config)?;
+        let ask_service = self.ai.ask.clone();
+        let ask_status = self.ask.status.clone();
         let only: HashSet<String> = capture_ids.into_iter().collect();
         let k = limit.unwrap_or(retrieve::TOP_K).clamp(1, retrieve::TOP_K);
         let library = self.library.clone();
@@ -205,6 +207,16 @@ impl Inner {
                 .map(|v| vector::normalized(&v))
                 .unwrap_or_default();
             let candidates = retrieve::rank(&q, &qv, &rows, k);
+            // The search helper is done for this question: stop it so its memory is free when the
+            // answer helper starts (the two together need about 6 GB). The indexer starts it
+            // again when it next has work.
+            if !ask_status
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .building
+            {
+                ask_service.release_embedder();
+            }
             let a = respond::answer(model.as_ref(), &q, &candidates, &titles)?;
             serde_json::to_value(a)
                 .map(Some)

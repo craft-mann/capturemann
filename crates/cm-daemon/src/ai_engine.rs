@@ -144,6 +144,10 @@ impl AskService for RealAsk {
             120,
         )))
     }
+
+    fn release_embedder(&self) {
+        cm_ai::text_model::engine::TextEngine::stop(self.engine.as_ref());
+    }
 }
 
 /// Speaker labels with a [`Diarizer`] (the seam where the real model plugs in).

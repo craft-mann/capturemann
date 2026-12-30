@@ -692,13 +692,20 @@ pub fn some_file(dir: &Path) -> PathBuf {
 #[derive(Clone)]
 pub struct FakeAsk {
     installed: Arc<std::sync::atomic::AtomicBool>,
+    releases: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl FakeAsk {
     pub fn new(installed: bool) -> FakeAsk {
         FakeAsk {
             installed: Arc::new(std::sync::atomic::AtomicBool::new(installed)),
+            releases: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         }
+    }
+
+    /// How many times the daemon released (stopped) the search helper.
+    pub fn releases_now(&self) -> usize {
+        self.releases.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     /// Whether the fake search model is installed right now.
@@ -748,5 +755,10 @@ impl crate::ai::AskService for FakeAsk {
         } else {
             Err(cm_ai::ask::embedding::no_embedding_model())
         }
+    }
+
+    fn release_embedder(&self) {
+        self.releases
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }
 }

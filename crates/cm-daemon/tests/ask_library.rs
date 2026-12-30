@@ -436,3 +436,21 @@ async fn an_answer_asked_right_after_an_edit_waits_for_the_index() {
         "the answer came after the index pass that followed the edit"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_search_helper_is_stopped_before_the_answer_is_written() {
+    // 0.4.2 F2: the two helpers do not hold their memory together.
+    let r = rig(true).await;
+    enable(&r).await;
+    indexed(&r).await;
+    *r.model.reply.lock().unwrap() = "They agreed to raise the price [1].".into();
+    let before = r.ask.releases_now();
+    call(
+        &r,
+        "ask_library",
+        json!({ "question": "what did we decide about the pro plan pricing" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(r.ask.releases_now(), before + 1);
+}
