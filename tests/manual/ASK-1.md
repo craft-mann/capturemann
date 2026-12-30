@@ -44,3 +44,16 @@ Every fact found at the right moment, every unknown question "Not found", no wro
 4. Ask something not said in this recording (a fact from another recording). Expected: "Not found in this recording".
 5. Open a recording that is not transcribed and ask. Expected: "This recording has no transcript yet. Transcribe it, then ask."
 6. Open another recording: the thread is empty. Tab, Enter and Escape reach the box, the starters and each source; the pseudo-locale shows no cut text at the default size and at 960 pt.
+
+## 7. Saved chats and question templates (0.4.2)
+
+1. In a transcribed recording, ask two questions in the Ask AI tab. Close the recording and open it again. Expected: **History** lists the chat; opening it shows both questions with their answers and sources, and a source still moves the playhead.
+2. Click **New chat**: the thread is empty and the old chat stays in History. Ask one question; History now lists two chats, the newest first.
+3. Delete a chat with its bin icon: it leaves the list; the other chat is unchanged.
+4. Open another recording: its History is empty, not the first recording's chats.
+5. Quit and start the app: the chats are still there. Delete the recording: its chats are gone (the folder `ask-chats/` in the config folder has no file for it).
+6. The file `ask-chats/<id>.json` is readable by you only (mode 600); it holds questions and answers, which is private data: never attach it to a report.
+7. Click **More questions**: six general templates (Meeting summary, Decisions, Action items, Open questions, Risks and blockers, Numbers and dates). Each fills the box with its question and asks it. **Fewer questions** folds them.
+8. Edit a word in the transcript and ask for it at once (within a few seconds): the answer waits for the index and finds the new word.
+9. The Vietnamese texts of these controls are drafts (`locales/vi-review-0.4.2-ask.md`): read them.
+
