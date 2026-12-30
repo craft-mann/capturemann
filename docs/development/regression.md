@@ -39,7 +39,7 @@ cm-regress --tier smoke|standard|full|hardware --package-dir <dir> --out <dir>
            [--only id,area,...] [--allow screen,sound,mic,camera,second_monitor,models,ffmpeg_full,network]
            [--keep] [--list] [--dev] [--installer <setup.exe>] [--zip <file>] [--commit <sha>]
            [--whisper-model <ggml file>] [--whisper-model-id small] [--soak-minutes N]
-           [--speech <audio file>] [--speaker-models <dir>]
+           [--speech <audio file>] [--speaker-models <dir>] [--ask-models <dir>] [--ask-question <text>]
            [--timeout-scale F] [--verdict PARTIAL] [--who NAME]
 ```
 
@@ -218,3 +218,8 @@ process, so its stop is a kill there.
   hidden PowerShell of `scripts/testlab/win-run-in-session.ps1`, before the suite itself starts. The likely cause of
   the failure is that this window of the launcher appeared late and fell inside the case's watch; this is an
   inference, not shown for the failed run. If it happens again, trace the processes before changing the case.
+
+## Ask AI with the real models (`ai.ask_real`, full tier, 0.4.2)
+
+`--ask-models <dir>` holds `bge-m3-q8_0.gguf` and one text model (`*.gguf`, for example the built-in Gemma E2B file); `--whisper-model`, `--speech <audio>` and `--ask-question <text>` (a question the speech answers) are needed too, else the case skips. The case links or copies the two models into the sandbox where a downloaded model would be, writes `ai.ask_library` and the embedded text provider into the sandbox `settings.json` (the switch is app-only), transcribes the speech, waits for the index, asks about that one recording (`ai ask --capture`; the answer must be found, with sources inside that recording), and then asks an off-topic question (it must be refused). Nothing is downloaded. Packages need `llama-server` next to the daemon (the Windows and Linux packages have it; on a development build set `CM_LLAMA_SERVER`).
+

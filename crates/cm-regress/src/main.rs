@@ -31,7 +31,7 @@ use std::time::{Duration, SystemTime};
 const USAGE: &str = "usage: cm-regress [--tier smoke|standard|full|hardware|audio] [--only <id|area>,...] [--allow screen,sound,mic,camera,second_monitor,models,ffmpeg_full,network]
                   [--package-dir <dir>] [--out <dir>] [--keep] [--list] [--dev]
                   [--installer <setup.exe>] [--daemon <cm-daemon>] [--zip <file>] [--commit <sha>] [--whisper-model <ggml file>] [--whisper-model-id <id>]
-                  [--speech <audio file>] [--speaker-models <dir>]
+                  [--speech <audio file>] [--speaker-models <dir>] [--ask-models <dir>] [--ask-question <text>]
                   [--audio-gate-sets <dir>] [--audio-gate-runner <gate_run>] [--audio-gate-baseline <json>] [--audio-gate-out <json>]
                   [--audio-gate-make-baseline <run.json,run.json,...>] [--audio-gate-compare <run.json>]
                   [--soak-minutes <n>] [--timeout-scale <f>] [--verdict <text>] [--who <name>]
@@ -58,6 +58,8 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
         whisper_model_id: "small".to_owned(),
         speech_audio: None,
         speaker_models: None,
+        ask_models: None,
+        ask_question: None,
         audio_gate_sets: None,
         audio_gate_runner: None,
         audio_gate_baseline: None,
@@ -132,6 +134,8 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.speaker_models = Some(PathBuf::from(value(&mut i, a)?));
                 o.allow.insert("models".to_owned());
             }
+            "--ask-models" => o.ask_models = Some(PathBuf::from(value(&mut i, a)?)),
+            "--ask-question" => o.ask_question = Some(value(&mut i, a)?),
             "--audio-gate-sets" => o.audio_gate_sets = Some(PathBuf::from(value(&mut i, a)?)),
             "--audio-gate-runner" => o.audio_gate_runner = Some(PathBuf::from(value(&mut i, a)?)),
             "--audio-gate-baseline" => {

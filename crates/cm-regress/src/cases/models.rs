@@ -36,6 +36,17 @@ pub fn cases() -> Vec<Case> {
             run: ask_setup,
         },
         Case {
+            id: "ai.ask_real",
+            title: "Ask AI with the real models: a transcribed recording answers a question with a source inside it, and an off-topic question is refused",
+            area: "ai",
+            specs: &["ASK-1", "ASK-2", "ASK-3", "ASK-4"],
+            tier: Tier::Full,
+            needs: &[],
+            platforms: ALL,
+            timeout_s: 1800,
+            run: ask_real,
+        },
+        Case {
             id: "ai.llama_version",
             title: "the bundled llama-server runs --version and is not started by the daemon",
             area: "ai",
@@ -69,6 +80,129 @@ pub fn cases() -> Vec<Case> {
             run: speakers,
         },
     ]
+}
+
+/// Puts a model file into the sandbox: a hard link when the disk allows, else a copy.
+fn place_model(from: &std::path::Path, to_dir: &std::path::Path) -> R {
+    std::fs::create_dir_all(to_dir)?;
+    let to = to_dir.join(from.file_name().unwrap_or_default());
+    if std::fs::hard_link(from, &to).is_err() {
+        std::fs::copy(from, &to)?;
+    }
+    Ok(())
+}
+
+fn ask_real(ctx: &mut Ctx) -> R {
+    need_ffmpeg(ctx)?;
+    let (Some(dir), Some(whisper), Some(speech), Some(question)) = (
+        ctx.opts.ask_models.clone(),
+        ctx.opts.whisper_model.clone(),
+        ctx.opts.speech_audio.clone(),
+        ctx.opts.ask_question.clone(),
+    ) else {
+        return skip("needs --ask-models, --whisper-model, --speech and --ask-question");
+    };
+    let embed = dir.join("bge-m3-q8_0.gguf");
+    let text = std::fs::read_dir(&dir)
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|x| x == "gguf") && p.file_name() != embed.file_name());
+    let (true, Some(text)) = (embed.is_file(), text) else {
+        return skip("--ask-models has no bge-m3-q8_0.gguf and one text model (*.gguf)");
+    };
+    // The models sit where a downloaded one would, in the sandbox; the switch is app-only, so it
+    // is written into the settings file before the daemon starts.
+    place_model(
+        &embed,
+        &ctx.config.join("ai").join("embedding").join("models"),
+    )?;
+    place_model(&text, &ctx.config.join("ai").join("text").join("models"))?;
+    ctx.write_settings(&json!({
+        "ai.ask_library": true,
+        "ai.text.provider": "embedded"
+    }))?;
+    ctx.start_daemon()?;
+    let m = whisper.to_string_lossy().into_owned();
+    let model_id = ctx.opts.whisper_model_id.clone();
+    ctx.cli_ok(&["ai", "models", "import", &model_id, &m])?;
+    ctx.cli_ok(&["ai", "models", "use", &model_id])?;
+    let (id, _) = import_file(ctx, &speech)?;
+    let t600 = ctx.secs(600).as_secs().to_string();
+    let r = ctx.cli_long(
+        &["ai", "transcribe", &id, "--wait", "--timeout", &t600],
+        700,
+    )?;
+    check!(
+        r.ok(),
+        "the transcription ended with {}",
+        exit_text(r.code())
+    );
+    // The index follows the new transcript on its own; the first run starts the search helper.
+    let mut indexed = false;
+    for _ in 0..120 {
+        let st = ctx.cli_ok(&["ai", "ask-model"])?;
+        let st = &st["status"];
+        let building = st["building"].as_bool().unwrap_or(false);
+        if st["indexed"].as_u64().unwrap_or(0) >= 1 && !building {
+            indexed = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(3));
+    }
+    check!(
+        indexed,
+        "the transcript was not indexed within 6 minutes: {}",
+        crate::util::cut(
+            &ctx.cli_ok(&["ai", "ask-model"])?["status"].to_string(),
+            200
+        )
+    );
+    let a = ctx.cli_long(&["ai", "ask", "--capture", &id, &question], 600)?;
+    let j = a.json.clone().unwrap_or(Value::Null);
+    ctx.note(format!(
+        "ask: {} found={} answer={}",
+        exit_text(a.code()),
+        j["found"],
+        crate::util::cut(
+            &crate::util::one_line(j["answer"].as_str().unwrap_or("")),
+            160
+        )
+    ));
+    check!(a.ok(), "ask ended with {}", exit_text(a.code()));
+    check!(
+        j["found"] == true,
+        "the question was answered with not found"
+    );
+    let cites = j["citations"].as_array().cloned().unwrap_or_default();
+    check!(!cites.is_empty(), "the answer has no source");
+    check!(
+        cites
+            .iter()
+            .all(|c| c["capture_id"] == id.as_str()
+                && c["start_ms"].as_i64().is_some_and(|t| t >= 0)),
+        "a source is not in the recording asked about"
+    );
+    // A question the recording cannot answer is refused, never invented.
+    let off = ctx.cli_long(
+        &[
+            "ai",
+            "ask",
+            "--capture",
+            &id,
+            "What is the capital city of Mongolia?",
+        ],
+        600,
+    )?;
+    let oj = off.json.clone().unwrap_or(Value::Null);
+    ctx.note(format!("off-topic: found={}", oj["found"]));
+    check!(
+        off.ok() && oj["found"] == false,
+        "an off-topic question was answered instead of refused"
+    );
+    Ok(())
 }
 
 fn llama_version(ctx: &mut Ctx) -> R {

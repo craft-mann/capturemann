@@ -34,6 +34,11 @@ pub struct Options {
     pub speech_audio: Option<PathBuf>,
     /// A folder with the two speaker models (`CM_SPEAKER_MODELS_DIR` for the programs), given with `--speaker-models`.
     pub speaker_models: Option<PathBuf>,
+    /// A folder with the search model (`bge-m3-q8_0.gguf`) and one text model (`*.gguf`) for the
+    /// Ask AI case, given with `--ask-models`; `--ask-question` is a question the `--speech`
+    /// recording answers.
+    pub ask_models: Option<PathBuf>,
+    pub ask_question: Option<String>,
     /// The audio quality gate (`--tier audio`): the folder of sets (with `manifest.json`), the
     /// runner program (`gate_run`, an example of `cm-ai`), the stored baseline to compare with, and
     /// where the fresh run is written. `docs/development/audio-gate.md`.
