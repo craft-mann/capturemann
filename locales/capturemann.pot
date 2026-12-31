@@ -2228,6 +2228,9 @@ msgstr ""
 msgid "Engine · chosen for you"
 msgstr ""
 
+msgid "English, Spanish, Italian, Portuguese"
+msgstr ""
+
 msgid "Enter an app’s bundle id, for example com.tinyspeck.slackmacgap."
 msgstr ""
 
@@ -7428,6 +7431,9 @@ msgid "Video to upload"
 msgstr ""
 
 msgid "Video: {video} · Audio: {audio} · Pictures: {image}"
+msgstr ""
+
+msgid "Vietnamese"
 msgstr ""
 
 msgid "Voice note"

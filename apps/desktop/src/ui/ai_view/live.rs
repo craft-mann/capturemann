@@ -14,6 +14,15 @@ use crate::ui::ai_live as ops;
 use crate::ui::components::{button_with_icon, card, ButtonKind};
 use crate::ui::settings::widgets::{caption, small_button};
 
+/// The name of a recognizer in the app's language (the daemon's label is English).
+fn row_label(id: &str, fallback: &str) -> String {
+    match id {
+        "vi" => tr!("Vietnamese"),
+        "en-es-it-pt" => tr!("English, Spanish, Italian, Portuguese"),
+        _ => fallback.to_owned(),
+    }
+}
+
 impl AiPage {
     pub(super) fn live_models_section(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let (vm, wants_list) = {
@@ -39,8 +48,8 @@ impl AiPage {
                 .gap(px(8.))
                 .child(
                     div()
-                        .min_w(px(220.))
-                        .child(SharedString::from(row.label.clone())),
+                        .w(px(300.))
+                        .child(SharedString::from(row_label(&row.id, &row.label))),
                 );
             if vm.job_of(&id).is_some() {
                 let (app, id2) = (self.app.clone(), id.clone());
