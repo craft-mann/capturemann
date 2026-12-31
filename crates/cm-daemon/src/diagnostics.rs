@@ -18,7 +18,7 @@ use crate::daemon::{blocking, lock_library, Inner};
 use crate::DaemonError;
 
 /// How many warning and error lines the report carries.
-pub const LOG_LINES: usize = 200;
+pub const LOG_LINES: usize = 1000;
 
 /// Setting keys (by prefix) that change how the app behaves and are safe to print. Everything
 /// else, and every key `validate_setting_key` refuses (secrets), is left out.
@@ -124,11 +124,60 @@ pub fn run_lines() -> Vec<String> {
         .collect()
 }
 
-/// Log lines as report lines.
+/// How many report lines of the log are kept after the same message has been folded together.
+const LOG_GROUPS: usize = 100;
+
+/// Log lines as report lines. The same message (process, level and text) is shown once, with its
+/// first and last time and how often it came, at the place of its last occurrence: one failure
+/// that repeated a hundred times in a second no longer pushes everything else out of the report.
+/// At most [`LOG_GROUPS`] lines, the newest.
 pub fn log_report_lines(lines: &[LogLine]) -> Vec<String> {
-    lines
+    struct Group<'a> {
+        first: &'a LogLine,
+        last: &'a LogLine,
+        n: usize,
+        at: usize,
+    }
+    let mut groups: Vec<Group> = Vec::new();
+    let mut index: std::collections::HashMap<(&str, &str, &str), usize> =
+        std::collections::HashMap::new();
+    for (i, l) in lines.iter().enumerate() {
+        let key = (l.process.as_str(), l.level.as_str(), l.text.as_str());
+        match index.get(&key) {
+            Some(&g) => {
+                groups[g].n += 1;
+                groups[g].last = l;
+                groups[g].at = i;
+            }
+            None => {
+                index.insert(key, groups.len());
+                groups.push(Group {
+                    first: l,
+                    last: l,
+                    n: 1,
+                    at: i,
+                });
+            }
+        }
+    }
+    groups.sort_by_key(|g| g.at);
+    let skip = groups.len().saturating_sub(LOG_GROUPS);
+    groups
         .iter()
-        .map(|l| format!("{} {} {} {}", l.time, l.process, l.level, l.text))
+        .skip(skip)
+        .map(|g| {
+            if g.n == 1 {
+                format!(
+                    "{} {} {} {}",
+                    g.last.time, g.last.process, g.last.level, g.last.text
+                )
+            } else {
+                format!(
+                    "{} to {} {} {} {} (x{})",
+                    g.first.time, g.last.time, g.last.process, g.last.level, g.last.text, g.n
+                )
+            }
+        })
         .collect()
 }
 
@@ -397,10 +446,50 @@ impl Inner {
             Err(e) => vec![format!("speech models unavailable: {e}")],
         };
         if let Ok(t) = self.get_text_model().await {
+            // The chosen model is empty until the user picks one; the engine then runs the one it
+            // found, and the report says which instead of an empty name.
+            let chosen = t["embedded_model"].as_str().unwrap_or_default();
+            let model = if chosen.is_empty() {
+                match t["engine"]["model"].as_str() {
+                    Some(m) if !m.is_empty() => format!("none chosen, the engine runs {m}"),
+                    _ => "none chosen".to_owned(),
+                }
+            } else {
+                chosen.to_owned()
+            };
             lines.push(format!(
                 "text model: provider {}, model {}, engine {}",
-                t["provider"], t["embedded_model"], t["engine"]
+                t["provider"], model, t["engine"]
             ));
+        }
+        // The fast live transcript engine's files (N1) and the search model of Ask AI.
+        let live = self.ai.live_models.clone();
+        if let Ok(l) = blocking(move || Ok(live.list())).await {
+            for m in &l.models {
+                lines.push(format!(
+                    "fast live model {} ({})",
+                    m.id,
+                    if m.installed {
+                        "installed"
+                    } else {
+                        "not installed"
+                    }
+                ));
+            }
+        }
+        let ask = self.ai.ask.clone();
+        if let Ok(l) = blocking(move || ask.list()).await {
+            for m in &l.models {
+                lines.push(format!(
+                    "search model {} ({})",
+                    m.info.id,
+                    if m.info.installed {
+                        "installed"
+                    } else {
+                        "not installed"
+                    }
+                ));
+            }
         }
         lines.extend(engine_lines());
         sections.push(Section::new("Models and engines", lines));
@@ -593,6 +682,33 @@ mod tests {
     fn the_final_pass_hides_a_token_and_the_home_folder() {
         let out = final_pass("Authorization: Bearer abc.def.ghi at /nowhere");
         assert!(!out.contains("abc.def.ghi"), "{out}");
+    }
+
+    #[test]
+    fn a_message_that_repeats_is_shown_once_with_its_count() {
+        let l = |t: &str, text: &str| LogLine {
+            time: t.into(),
+            process: "desktop".into(),
+            level: "ERROR".into(),
+            text: text.into(),
+        };
+        let lines = vec![
+            l("2026-11-04T03:31:11Z", "window not found"),
+            l("2026-11-04T03:31:12Z", "window not found"),
+            l("2026-12-29T03:49:47Z", "timed out"),
+            l("2026-12-30T01:00:00Z", "window not found"),
+        ];
+        assert_eq!(
+            log_report_lines(&lines),
+            [
+                "2026-12-29T03:49:47Z desktop ERROR timed out",
+                "2026-11-04T03:31:11Z to 2026-12-30T01:00:00Z desktop ERROR window not found (x3)"
+            ]
+        );
+        let many: Vec<LogLine> = (0..300).map(|i| l("t", &format!("m{i}"))).collect();
+        let out = log_report_lines(&many);
+        assert_eq!(out.len(), LOG_GROUPS);
+        assert!(out.last().unwrap().ends_with("m299"));
     }
 
     #[test]
