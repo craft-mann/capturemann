@@ -55,5 +55,5 @@ Every fact found at the right moment, every unknown question "Not found", no wro
 6. The file `ask-chats/<id>.json` is readable by you only (mode 600); it holds questions and answers, which is private data: never attach it to a report.
 7. Click **More questions**: six general templates (Meeting summary, Decisions, Action items, Open questions, Risks and blockers, Numbers and dates). Each fills the box with its question and asks it. **Fewer questions** folds them.
 8. Edit a word in the transcript and ask for it at once (within a few seconds): the answer waits for the index and finds the new word.
-9. The Vietnamese texts of these controls are drafts (`locales/vi-review-0.4.2-ask.md`): read them.
+9. The Vietnamese texts of these controls were read by a native reader on Dec 31, 2026 (`locales/vi-review-0.4.2-ask-reviewed.md`): check them on screen.
 
