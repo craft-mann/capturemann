@@ -36,6 +36,17 @@ pub fn cases() -> Vec<Case> {
             run: ask_setup,
         },
         Case {
+            id: "ai.live_engine_setup",
+            title: "the fast live engine lists its two models (vi, en-es-it-pt) as not downloaded by CLI and MCP, with size and licence, and reads nothing from the network",
+            area: "ai",
+            specs: &["VOC-3", "N1"],
+            tier: Tier::Standard,
+            needs: &[],
+            platforms: ALL,
+            timeout_s: 120,
+            run: live_engine_setup,
+        },
+        Case {
             id: "ai.ask_real",
             title: "Ask AI with the real models: a transcribed recording answers a question with a source inside it, and an off-topic question is refused",
             area: "ai",
@@ -297,6 +308,59 @@ fn ask_setup(ctx: &mut Ctx) -> R {
         "MCP error does not name ask_library_off: {}",
         crate::util::cut(&s.to_string(), 200)
     );
+    Ok(())
+}
+
+/// N1: the list of the fast live engine's files in a brand-new config folder. Nothing is
+/// downloaded: the answer comes from the daemon's built-in list.
+fn live_engine_setup(ctx: &mut Ctx) -> R {
+    ctx.start_daemon()?;
+    let check_list = |v: &Value, from: &str| -> R {
+        let models = v
+            .get("models")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let ids: Vec<&str> = models
+            .iter()
+            .filter_map(|m| m.get("id").and_then(Value::as_str))
+            .collect();
+        check!(
+            ids == ["vi", "en-es-it-pt"],
+            "{from}: expected the models vi and en-es-it-pt, got {ids:?}"
+        );
+        for m in &models {
+            check!(
+                m.get("installed").and_then(Value::as_bool) == Some(false),
+                "{from}: a model is installed in a brand-new config folder: {m}"
+            );
+            check!(
+                m.get("size_mb").and_then(Value::as_u64).unwrap_or(0) >= 30
+                    && !m
+                        .get("license")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .is_empty(),
+                "{from}: a model has no size or licence: {m}"
+            );
+        }
+        Ok(())
+    };
+    let v = ctx.cli_ok(&["ai", "live-models"])?;
+    ctx.note(format!(
+        "live models by CLI: {}",
+        crate::util::cut(&v.to_string(), 200)
+    ));
+    check_list(&v, "CLI")?;
+    let mut mc = McpClient::spawn(ctx, &[])?;
+    mc.initialize().map_err(Stop::Fail)?;
+    let res = mc
+        .call("list_live_models", json!({}))
+        .map_err(Stop::Fail)?
+        .map_err(|(c, m)| Stop::Fail(format!("JSON-RPC error {c}: {m}")))?;
+    mc.close();
+    check!(!res.is_error, "MCP list_live_models reported an error");
+    check_list(&res.structured.clone().unwrap_or(Value::Null), "MCP")?;
     Ok(())
 }
 
