@@ -33,6 +33,13 @@ whisper.cpp 1.8.3 source is a vendored copy in vendor/whisper-rs-sys with one ch
 the word-timing alignment cannot use is skipped instead of aborting the program. Its LICENSE is kept
 beside it and in THIRD_PARTY_LICENSES.md.
 
+The live transcript can read with tinyasr (https://github.com/dkaraush/tinyasr, Apache License 2.0, vendored
+unchanged apart from layout in vendor/tinyasr with its LICENSE; no dependencies), compiled into the app.
+Its model files (Apache License 2.0) are downloaded on request, never bundled; they were trained
+primarily on YODAS v3 (ESPnet, https://huggingface.co/datasets/espnet/yodas3, CC BY 3.0, a corpus of
+Creative Commons-licensed YouTube audio; per-source attribution on the dataset card). The speech
+detector Silero VAD (https://github.com/snakers4/silero-vad, MIT License) is one of the downloaded files.
+
 Speaker labels use sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0; Rust
 bindings vendored unchanged in vendor/sherpa-onnx and vendor/sherpa-onnx-sys with a build script that
 only links, each with its LICENSE) and the ONNX Runtime inside its prebuilt static libraries (MIT
