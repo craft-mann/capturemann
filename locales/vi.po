@@ -1,5 +1,5 @@
 # Vietnamese (Tiếng Việt) catalogue of the CaptureMann UI.
-# Entries marked `#, fuzzy` are drafts the app shows anyway. The 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`). The 53 strings of Ask AI (0.4.1) were reviewed by a native reader on Dec 29, 2026 (20 changed, the rest accepted; list `locales/vi-review-0.4.1-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 18 strings of Ask AI saved chats and templates (0.4.2) were reviewed by a native reader on Dec 31, 2026 (7 changed, 11 accepted; list `locales/vi-review-0.4.2-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 15 strings of the fast live engine (the switch and its models section, 0.4.2) are drafts until the native reader has seen them (list `locales/vi-review-0.4.2-live-engine.md`).
+# Entries marked `#, fuzzy` are drafts the app shows anyway. The 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`). The 53 strings of Ask AI (0.4.1) were reviewed by a native reader on Dec 29, 2026 (20 changed, the rest accepted; list `locales/vi-review-0.4.1-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 18 strings of Ask AI saved chats and templates (0.4.2) were reviewed by a native reader on Dec 31, 2026 (7 changed, 11 accepted; list `locales/vi-review-0.4.2-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 15 strings of the fast live engine (0.4.2) were reviewed by a native reader on Dec 31, 2026 (9 changed, 6 accepted; list `locales/vi-review-0.4.2-live-engine-reviewed.md`); no `fuzzy` entry was left after that review.
 # Everything else was reviewed by the maintainer (native reading: 0.2.0 strings Oct 27, 2026; the remaining draft sheet Nov 6, 2026).
 # Entries with `# FACT: owner review required` state what the app really does (privacy, permissions,
 # deletion, confirmations): read each one. Terms follow locales/vi-glossary.md.
@@ -13069,62 +13069,47 @@ msgstr[0] "{n} câu hỏi"
 msgid "Ask your recordings"
 msgstr "Hỏi về các bản ghi của bạn"
 
-#, fuzzy
 msgid "Fast engine"
-msgstr "Công cụ nhanh"
+msgstr "Công cụ chép lời nhanh"
 
-#, fuzzy
 msgid "Fast engine for the live transcript"
-msgstr "Công cụ nhanh cho bản chép lời trực tiếp"
+msgstr "Dùng công cụ nhanh để chép lời trực tiếp"
 
-#, fuzzy
 msgid "Shows each word within a second of being spoken, in the languages whose model files are installed (Preview). Off: Whisper reads a phrase after each pause."
-msgstr "Hiện từng từ trong vòng một giây sau khi được nói, với các ngôn ngữ đã cài tệp mô hình (bản thử nghiệm). Tắt: Whisper đọc từng cụm sau mỗi quãng nghỉ."
+msgstr "Với các ngôn ngữ đã cài mô hình, mỗi từ sẽ hiển thị trong vòng một giây sau khi được nói ra (thử nghiệm). Khi tắt tùy chọn này, Whisper sẽ chép lại từng cụm từ sau mỗi quãng nghỉ."
 
-#, fuzzy
 msgid "A faster reader for the live transcript, on this computer. It reads Vietnamese, English, Spanish, Italian and Portuguese, and the live transcript goes back to the standard reader when the computer cannot keep up. Licence: Apache-2.0; trained on YODAS v3 (CC BY 3.0); Silero VAD (MIT)."
-msgstr "Bộ đọc nhanh hơn cho bản chép lời trực tiếp, chạy ngay trên máy này. Đọc được tiếng Việt, Anh, Tây Ban Nha, Ý và Bồ Đào Nha; khi máy không theo kịp, bản chép lời trực tiếp quay lại bộ đọc tiêu chuẩn. Giấy phép: Apache-2.0; huấn luyện trên YODAS v3 (CC BY 3.0); Silero VAD (MIT)."
+msgstr "Công cụ này chép lời trực tiếp nhanh hơn ngay trên máy của bạn. Công cụ hỗ trợ tiếng Việt, tiếng Anh, tiếng Tây Ban Nha, tiếng Ý và tiếng Bồ Đào Nha. Nếu máy không xử lý kịp, ứng dụng sẽ tự chuyển sang công cụ chép lời tiêu chuẩn. Công cụ sử dụng giấy phép Apache-2.0. Mô hình được huấn luyện trên YODAS v3 (CC BY 3.0). Silero VAD sử dụng giấy phép MIT."
 
-#, fuzzy
 msgid "Delete a fast live transcript model"
-msgstr "Xóa mô hình chép lời trực tiếp nhanh"
+msgstr "Xoá mô hình chép lời trực tiếp nhanh"
 
-#, fuzzy
 msgid "Download ({size} MB)"
 msgstr "Tải xuống ({size} MB)"
 
-#, fuzzy
 msgid "Download a fast live transcript model"
-msgstr "Tải mô hình chép lời trực tiếp nhanh"
+msgstr "Tải xuống mô hình chép lời trực tiếp nhanh"
 
-#, fuzzy
 msgid "Downloaded"
 msgstr "Đã tải xuống"
 
-#, fuzzy
 msgid "Downloading…"
 msgstr "Đang tải xuống…"
 
-#, fuzzy
 msgid "Fast live transcript"
 msgstr "Chép lời trực tiếp nhanh"
 
-#, fuzzy
 msgid "List fast live transcript models"
 msgstr "Liệt kê các mô hình chép lời trực tiếp nhanh"
 
-#, fuzzy
 msgid "Reads while you record"
-msgstr "Đọc ngay khi bạn ghi hình"
+msgstr "Chép lời ngay trong lúc quay"
 
-#, fuzzy
 msgid "The fast reader could not keep up, so the standard one reads now. A draft."
-msgstr "Bộ đọc nhanh không theo kịp nên bộ đọc tiêu chuẩn đang đọc. Bản nháp."
+msgstr "Công cụ chép lời nhanh không xử lý kịp nên ứng dụng đã chuyển sang công cụ tiêu chuẩn. Bản chép lời này vẫn là bản nháp."
 
-#, fuzzy
 msgid "English, Spanish, Italian, Portuguese"
-msgstr "Tiếng Anh, Tây Ban Nha, Ý, Bồ Đào Nha"
+msgstr "Tiếng Anh, tiếng Tây Ban Nha, tiếng Ý và tiếng Bồ Đào Nha"
 
-#, fuzzy
 msgid "Vietnamese"
 msgstr "Tiếng Việt"
