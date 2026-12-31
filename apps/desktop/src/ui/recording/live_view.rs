@@ -253,7 +253,11 @@ pub(super) fn panel<H: LiveHost>(
                 tr!("The transcript will be made after you stop."),
                 None,
             )),
-            Body::Lines { lines, dropped } => {
+            Body::Lines {
+                lines,
+                dropped,
+                fell_back,
+            } => {
                 let rows: Vec<AnyElement> = lines
                     .iter()
                     .enumerate()
@@ -267,6 +271,11 @@ pub(super) fn panel<H: LiveHost>(
                             dropped as usize
                         ),
                         t.warning,
+                    )
+                } else if fell_back {
+                    (
+                        tr!("The fast reader could not keep up, so the standard one reads now. A draft."),
+                        t.mist,
                     )
                 } else {
                     (

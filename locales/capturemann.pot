@@ -6513,6 +6513,9 @@ msgstr ""
 msgid "The export stopped: {reason}"
 msgstr ""
 
+msgid "The fast reader could not keep up, so the standard one reads now. A draft."
+msgstr ""
+
 msgid "The file can't be imported"
 msgstr ""
 

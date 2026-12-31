@@ -39,7 +39,12 @@ impl Line {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Answer {
-    Reading { lines: Vec<Line>, dropped: u32 },
+    Reading {
+        lines: Vec<Line>,
+        dropped: u32,
+        /// The fast engine could not keep up and the standard reader took over (N1).
+        fell_back: bool,
+    },
     NoModel,
     Waiting,
 }
@@ -62,6 +67,7 @@ pub fn parse(v: &Value) -> Option<Answer> {
         return Some(Answer::Reading {
             lines,
             dropped: u32::try_from(dropped).unwrap_or(u32::MAX),
+            fell_back: v["fell_back"].as_bool() == Some(true),
         });
     }
     match v["reason"].as_str() {
@@ -86,7 +92,11 @@ pub enum Status {
 pub enum Body<'a> {
     Listening,
     Battery,
-    Lines { lines: &'a [Line], dropped: u32 },
+    Lines {
+        lines: &'a [Line],
+        dropped: u32,
+        fell_back: bool,
+    },
     NoModel,
     Waiting,
 }
@@ -164,9 +174,14 @@ impl LivePanel {
             Some(Answer::Waiting) | None => Body::Waiting,
             Some(Answer::Reading { .. }) if self.battery_question() => Body::Battery,
             Some(Answer::Reading { lines, .. }) if lines.is_empty() => Body::Listening,
-            Some(Answer::Reading { lines, dropped }) => Body::Lines {
+            Some(Answer::Reading {
+                lines,
+                dropped,
+                fell_back,
+            }) => Body::Lines {
                 lines: &lines[lines.len().saturating_sub(SHOWN_LINES)..],
                 dropped: *dropped,
+                fell_back: *fell_back,
             },
         }
     }
@@ -279,6 +294,29 @@ mod tests {
     }
 
     /// AC5: a clicked line shows as marked until it is taken back.
+    #[test]
+    fn n1_the_panel_says_when_the_standard_reader_took_over() {
+        let a = parse(
+            &json!({"enabled": true, "engine": "whisper", "fell_back": true,
+            "lines": [{"start_s": 1.0, "text": "hello"}]}),
+        );
+        let mut p = LivePanel::default();
+        p.update(a, false, Instant::now());
+        assert!(matches!(
+            p.body(),
+            Body::Lines {
+                fell_back: true,
+                ..
+            }
+        ));
+        let b = parse(&json!({"enabled": true, "engine": "tiny",
+            "lines": [{"start_s": 1.0, "text": "hello", "final": false}]}));
+        p.update(b, false, Instant::now());
+        assert!(
+            matches!(p.body(), Body::Lines { fell_back: false, lines, .. } if lines.len() == 1)
+        );
+    }
+
     #[test]
     fn voc_3_ac5_marked_lines() {
         let mut p = LivePanel::default();

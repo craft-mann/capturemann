@@ -1,6 +1,6 @@
 # CaptureMann 0.4.2 — Chép lời trực tiếp nhanh (công cụ N1)
 
-Cần rà soát 12 chuỗi nháp (đánh dấu `#, fuzzy` trong `locales/vi.po`): công tắc "Công cụ nhanh" và mục "Chép lời trực tiếp nhanh" trong trang AI.
+Cần rà soát 13 chuỗi nháp (đánh dấu `#, fuzzy` trong `locales/vi.po`): công tắc "Công cụ nhanh" và mục "Chép lời trực tiếp nhanh" trong trang AI.
 
 ## Bảng đối chiếu cho Claude Code
 
@@ -20,3 +20,4 @@ Chỉ cập nhật bản dịch ở những dòng có nội dung trong cột **S
 | 10 | Fast live transcript |  | Chép lời trực tiếp nhanh | |
 | 11 | List fast live transcript models |  | Liệt kê các mô hình chép lời trực tiếp nhanh | |
 | 12 | Reads while you record |  | Đọc ngay khi bạn ghi hình | |
+| 13 | The fast reader could not keep up, so the standard one reads now. A draft. |  | Bộ đọc nhanh không theo kịp nên bộ đọc tiêu chuẩn đang đọc. Bản nháp. | |
