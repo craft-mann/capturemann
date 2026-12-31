@@ -20,9 +20,6 @@ workspace = true
 # then answers `no_speaker_model`).
 default = ["sherpa"]
 sherpa = ["dep:sherpa-onnx"]
-# The live transcript engine tinyasr (0.4.2 N1, `specs/plans/release-0.4.2-plan.md`): off until the
-# measurement of the plan has been made.
-tinyasr = ["dep:tinyasr"]
 
 [dependencies]
 cm-core.workspace = true
@@ -50,8 +47,8 @@ whisper-rs = { version = "0.16", features = ["raw-api"] }
 
 # Apache-2.0, vendored in vendor/ (build.rs trimmed: no download, no unpack). Optional: feature `sherpa`.
 sherpa-onnx = { workspace = true, optional = true }
-# Apache-2.0, vendored in vendor/tinyasr (no dependencies). Optional: feature `tinyasr`.
-tinyasr = { workspace = true, optional = true }
+# The live transcript engine of 0.4.2 (N1): Apache-2.0, vendored in vendor/tinyasr (no dependencies).
+tinyasr = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 whisper-rs = { version = "0.16", features = ["metal", "raw-api"] }
@@ -70,7 +67,6 @@ required-features = ["sherpa"]
 name = "zipformer_probe"
 required-features = ["sherpa"]
 
-# The live engines side by side (0.4.2 N1); needs the vendored tinyasr crate.
+# The live engines side by side (0.4.2 N1).
 [[example]]
 name = "live_engine_compare"
-required-features = ["tinyasr"]

@@ -794,6 +794,12 @@ impl Render for AiPage {
                 let app = self.app.clone();
                 cx.listener(move |_, _, _, cx| ai::set_live_text(&app, !live_on, cx))
             });
+        let fast_on = !self.app.read(cx).ai.live_fast_off;
+        let fast_switch = switch(&t, "ai-live-fast", tr!("Fast engine"), fast_on, true).on_click({
+            let app = self.app.clone();
+            cx.listener(move |_, _, _, cx| ai::set_live_fast(&app, !fast_on, cx))
+        });
+        let fast_installed = !cm_ai::live_tiny::model_files(&cm_ai::live_tiny::live_dir()).is_empty();
         let drop_on = !self.app.read(cx).ai.drop_unsupported_off;
         let drop_switch = switch(
             &t,
@@ -957,6 +963,18 @@ impl Render for AiPage {
                                             Some(live_switch.into_any_element()),
                                             false,
                                         ))
+                                        .children(fast_installed.then(|| {
+                                            settings_row(
+                                                &t,
+                                                Some("captions"),
+                                                tr!("Fast engine for the live transcript"),
+                                                Some(SharedString::from(tr!(
+                                                    "Shows each word within a second of being spoken, in the languages whose model files are installed (Preview). Off: Whisper reads a phrase after each pause."
+                                                ))),
+                                                Some(fast_switch.into_any_element()),
+                                                false,
+                                            )
+                                        }))
                                         .child(settings_row(
                                             &t,
                                             Some("mic"),

@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use cm_ai::live_text::{read_piece_in, Backlog, Cutter, History, LanguageLock, LiveLine};
+use cm_ai::live_tiny::{TinyModels, TinyReader};
 use cm_ai::transcribe::Transcriber;
 use cm_audio::resample::StreamResampler;
 use serde_json::{json, Map, Value};
@@ -48,7 +49,13 @@ enum State {
 struct Text {
     state: State,
     lines: Vec<LiveLine>,
+    /// The line being spoken, not final yet (the fast engine only).
+    open: Option<LiveLine>,
     dropped: u32,
+    /// Which engine reads: `"tinyasr"` or `"whisper"`.
+    engine: &'static str,
+    /// The fast engine could not keep up and Whisper reads from here on.
+    fell_back: bool,
 }
 
 struct Session {
@@ -85,8 +92,21 @@ pub(crate) fn answer(recording_id: &str, since: Option<f64>) -> Value {
         State::Waiting => return json!({ "enabled": false, "reason": "waiting" }),
     }
     let since = since.unwrap_or(0.0);
-    let lines: Vec<&LiveLine> = t.lines.iter().filter(|l| l.start_s >= since).collect();
-    json!({ "enabled": true, "lines": lines, "dropped_pieces": t.dropped })
+    let mut lines: Vec<Value> = t
+        .lines
+        .iter()
+        .filter(|l| l.start_s >= since)
+        .map(|l| json!(l))
+        .collect();
+    if let Some(open) = t.open.as_ref().filter(|l| l.end_s >= since) {
+        lines.push(json!({
+            "start_s": open.start_s, "end_s": open.end_s, "text": open.text, "final": false,
+        }));
+    }
+    json!({
+        "enabled": true, "lines": lines, "dropped_pieces": t.dropped,
+        "engine": t.engine, "fell_back": t.fell_back,
+    })
 }
 
 /// "Wait until Stop": the reading of this recording ends and does not come back.
@@ -152,39 +172,52 @@ impl Follower {
         })
     }
 
+    /// The next second of the file at 16 kHz, `None` when nothing new has been written.
+    fn next_block(&mut self) -> Result<Option<Vec<f32>>, CmError> {
+        // A second at a time, so that memory stays flat however far behind this is.
+        let (info, samples) = cm_core::wav::read_frames_from(&self.track, self.next_frame, 48_000)
+            .map_err(|e| CmError::internal(format!("reading the microphone file: {e}")))?;
+        let channels = usize::from(info.channels.max(1));
+        let frames = samples.len() / channels;
+        if frames == 0 {
+            return Ok(None);
+        }
+        self.next_frame += frames as u64;
+        let mono: Vec<f32> = samples
+            .chunks(channels)
+            .map(|f| f.iter().sum::<f32>() / channels as f32)
+            .collect();
+        if self.resampler.is_none() {
+            self.resampler = Some(StreamResampler::new(
+                info.sample_rate,
+                cm_ai::audio::SAMPLE_RATE,
+                1,
+            )?);
+        }
+        let mut at_16k = Vec::new();
+        if let Some(r) = self.resampler.as_mut() {
+            r.process(&mono, &mut at_16k)?;
+        }
+        Ok(Some(at_16k))
+    }
+
     /// Takes what has been written since the last call.
     fn catch_up(&mut self) -> Result<(), CmError> {
-        loop {
-            // A second at a time, so that memory stays flat however far behind this is.
-            let (info, samples) =
-                cm_core::wav::read_frames_from(&self.track, self.next_frame, 48_000)
-                    .map_err(|e| CmError::internal(format!("reading the microphone file: {e}")))?;
-            let channels = usize::from(info.channels.max(1));
-            let frames = samples.len() / channels;
-            if frames == 0 {
-                return Ok(());
-            }
-            self.next_frame += frames as u64;
-            let mono: Vec<f32> = samples
-                .chunks(channels)
-                .map(|f| f.iter().sum::<f32>() / channels as f32)
-                .collect();
-            if self.resampler.is_none() {
-                self.resampler = Some(StreamResampler::new(
-                    info.sample_rate,
-                    cm_ai::audio::SAMPLE_RATE,
-                    1,
-                )?);
-            }
-            let mut at_16k = Vec::new();
-            if let Some(r) = self.resampler.as_mut() {
-                r.process(&mono, &mut at_16k)?;
-            }
+        while let Some(at_16k) = self.next_block()? {
             self.history.push(&at_16k);
             for piece in self.cutter.push(&at_16k) {
                 self.backlog.offer(piece);
             }
         }
+        Ok(())
+    }
+
+    /// The fast engine: hands everything new to the reader.
+    fn pump_tiny(&mut self, reader: &mut TinyReader<'_>) -> Result<(), CmError> {
+        while let Some(at_16k) = self.next_block()? {
+            reader.push(&at_16k);
+        }
+        Ok(())
     }
 
     /// Catches up and reads the waiting phrase, if any. `true` when one was read.
@@ -221,6 +254,82 @@ impl Follower {
     }
 }
 
+/// Setting: which engine reads the live transcript. `"whisper"` never uses the fast engine; any
+/// other value (and no value) uses it when its files are installed for every language the user
+/// speaks, or for any installed language when none is named.
+pub const SETTING_LIVE_ENGINE: &str = "ai.live_engine";
+
+/// Whether the fast engine reads, from the setting, the languages and what is installed.
+fn use_fast_engine(settings: &Map<String, Value>, languages: &[String], dir: &Path) -> bool {
+    match settings.get(SETTING_LIVE_ENGINE).and_then(Value::as_str) {
+        Some("whisper") => false,
+        _ => cm_ai::live_tiny::can_read(dir, languages),
+    }
+}
+
+/// How the fast engine's reading ended.
+enum FastEnd {
+    /// The recording ended or the reading was stopped.
+    Done,
+    /// The machine could not keep up: Whisper reads from here on.
+    Behind,
+}
+
+/// Reads the recording with the fast engine until it ends. `fall_back`: whether Whisper can take
+/// over when the machine cannot keep up (the load stays above real time for two windows).
+fn run_fast(
+    set: &TinyModels,
+    find: &dyn Fn() -> Option<Follower>,
+    text: &Mutex<Text>,
+    stop: &AtomicBool,
+    fall_back: bool,
+    follower: &mut Option<Follower>,
+) -> FastEnd {
+    let mut reader = TinyReader::new(set);
+    let (mut failures, mut behind) = (0, 0);
+    lock(text).engine = "tinyasr";
+    while !stop.load(Ordering::SeqCst) {
+        if follower.is_none() {
+            *follower = find();
+        }
+        if let Some(f) = follower.as_mut() {
+            match f.pump_tiny(&mut reader) {
+                Ok(()) => failures = 0,
+                Err(e) if !stop.load(Ordering::SeqCst) => {
+                    log::warn!("live transcript: {e}");
+                    failures += 1;
+                    if failures >= MAX_FAILURES {
+                        return FastEnd::Done;
+                    }
+                }
+                Err(_) => {}
+            }
+            let offset = f.offset_s;
+            let shift = |l: &LiveLine| LiveLine {
+                start_s: l.start_s + offset,
+                end_s: l.end_s + offset,
+                text: l.text.clone(),
+            };
+            let mut t = lock(text);
+            t.lines = reader.finals().iter().map(shift).collect();
+            t.open = reader.open_line().as_ref().map(shift);
+        }
+        if let Some(load) = reader.load() {
+            behind = if load > 0.9 { behind + 1 } else { 0 };
+            if behind >= 2 && fall_back {
+                log::warn!("live transcript: the fast engine reads at {load:.2} of real time; Whisper takes over");
+                let mut t = lock(text);
+                t.open = None;
+                t.fell_back = true;
+                t.engine = "whisper";
+                return FastEnd::Behind;
+            }
+        }
+        std::thread::sleep(REST);
+    }
+    FastEnd::Done
+}
+
 impl Inner {
     /// An audio recording started: reads it live when the setting is on and a small model is
     /// installed. Nothing is loaded or downloaded otherwise (VOC-3.AC6).
@@ -236,14 +345,26 @@ impl Inner {
             return Ok(());
         }
         let list = self.model_list().await?;
-        let Some(model) = LIVE_MODELS
+        let whisper = LIVE_MODELS
             .iter()
-            .find_map(|m| Self::pick_model(&list, Some(m)).ok())
-        else {
+            .find_map(|m| Self::pick_model(&list, Some(m)).ok());
+        let language = super::jobs::languages_setting(Some(&settings));
+        let languages: Vec<String> = language
+            .as_deref()
+            .map(|l| {
+                l.split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && *s != "auto")
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let live_dir = cm_ai::live_tiny::live_dir();
+        let fast = use_fast_engine(&settings, &languages, &live_dir);
+        if !fast && whisper.is_none() {
             no_model(recording_id);
             return Ok(());
-        };
-        let language = super::jobs::languages_setting(Some(&settings));
+        }
         let prompt = cm_ai::glossary::initial_prompt(&cm_ai::glossary::from_value(
             settings.get(cm_ai::glossary::SETTING_GLOSSARY),
         ));
@@ -255,7 +376,10 @@ impl Inner {
             recording_id.to_owned(),
             capture_id.to_owned(),
         );
-        let text = Arc::new(Mutex::new(Text::default()));
+        let text = Arc::new(Mutex::new(Text {
+            engine: if fast { "tinyasr" } else { "whisper" },
+            ..Text::default()
+        }));
         let stop = Arc::new(AtomicBool::new(false));
         if let Some(old) = lock(sessions()).insert(
             recording_id.to_owned(),
@@ -269,6 +393,38 @@ impl Inner {
         let spawned = std::thread::Builder::new()
             .name("live-text".into())
             .spawn(move || {
+                let mut follower: Option<Follower> = None;
+                let find = || {
+                    super::live::find_bundle(&library, &capture)
+                        .and_then(|dir| Follower::open(&dir, original))
+                };
+                if fast {
+                    match TinyModels::load(&live_dir, &languages) {
+                        Ok(set) => {
+                            if matches!(
+                                run_fast(
+                                    &set,
+                                    &find,
+                                    &text,
+                                    &stop,
+                                    whisper.is_some(),
+                                    &mut follower
+                                ),
+                                FastEnd::Done
+                            ) {
+                                return;
+                            }
+                        }
+                        Err(e) => {
+                            log::warn!("no fast live transcript: {e}");
+                            lock(&text).engine = "whisper";
+                        }
+                    }
+                }
+                let Some(model) = whisper else {
+                    end(&id);
+                    return;
+                };
                 let transcriber = match service.open_live(&model) {
                     Ok(t) => t,
                     Err(e) => {
@@ -277,12 +433,10 @@ impl Inner {
                         return;
                     }
                 };
-                let mut follower: Option<Follower> = None;
                 let mut failures = 0;
                 while !stop.load(Ordering::SeqCst) {
                     if follower.is_none() {
-                        follower = super::live::find_bundle(&library, &capture)
-                            .and_then(|dir| Follower::open(&dir, original));
+                        follower = find();
                     }
                     let read = follower.as_mut().map(|f| {
                         f.step(
@@ -426,5 +580,29 @@ mod tests {
         assert_eq!(wait_until_stop("rec_nothing"), json!({ "enabled": false }));
         end("rec_no_model");
         assert_eq!(answer("rec_no_model", None), json!({ "enabled": false }));
+    }
+
+    /// 0.4.2 N1: the fast engine reads when the setting and what is installed say so.
+    #[test]
+    fn the_fast_engine_is_chosen_by_the_setting_and_the_installed_files() {
+        let dir = std::env::temp_dir().join(format!("cm-live-fast-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for f in ["vi.tzf", "en-es-it-pt.tzf", cm_ai::live_tiny::VAD_FILE] {
+            std::fs::write(dir.join(f), b"x").unwrap();
+        }
+        let set = |v: Value| match v {
+            Value::Object(m) => m,
+            _ => Map::new(),
+        };
+        let l = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        // By default: when every named language is installed, or any is when none is named.
+        assert!(use_fast_engine(&set(json!({})), &l(&["en", "vi"]), &dir));
+        assert!(!use_fast_engine(&set(json!({})), &l(&["en", "ja"]), &dir));
+        assert!(use_fast_engine(&set(json!({})), &[], &dir));
+        assert!(use_fast_engine(&set(json!({"ai.live_engine": "auto"})), &[], &dir));
+        // Never.
+        let off = set(json!({"ai.live_engine": "whisper"}));
+        assert!(!use_fast_engine(&off, &l(&["vi"]), &dir));
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

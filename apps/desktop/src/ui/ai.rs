@@ -566,6 +566,20 @@ pub fn set_live_text(app: &Entity<AppModel>, on: bool, cx: &mut App) {
     app::set_setting(app, KEY_LIVE_TEXT, Value::Bool(on), cx);
 }
 
+/// `ai.live_engine` (0.4.2): `"whisper"` keeps the live transcript on Whisper; anything else lets
+/// the fast engine read when its files are installed.
+pub const KEY_LIVE_ENGINE: &str = "ai.live_engine";
+
+/// The "Fast engine" switch of the live transcript.
+pub fn set_live_fast(app: &Entity<AppModel>, on: bool, cx: &mut App) {
+    app.update(cx, |m, cx| {
+        m.ai.live_fast_off = !on;
+        cx.notify();
+    });
+    let value = if on { "auto" } else { "whisper" };
+    app::set_setting(app, KEY_LIVE_ENGINE, Value::String(value.into()), cx);
+}
+
 /// The "Automatic transcription" choice: shown at once, saved as the two existing keys.
 pub fn set_auto_mode(app: &Entity<AppModel>, mode: crate::ai::models::AutoMode, cx: &mut App) {
     let (auto, live) = mode.to_flags();

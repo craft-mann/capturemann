@@ -52,6 +52,7 @@ pub mod failure_kinds;
 pub mod glossary;
 pub mod guard;
 pub mod live_text;
+pub mod live_tiny;
 pub mod measure;
 pub mod model;
 pub mod normalize;

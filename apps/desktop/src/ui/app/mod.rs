@@ -324,6 +324,10 @@ impl AppModel {
                     .get(crate::ui::ai::KEY_LIVE_TEXT)
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false),
+                live_fast_off: settings
+                    .get(crate::ui::ai::KEY_LIVE_ENGINE)
+                    .and_then(|v| v.as_str())
+                    == Some("whisper"),
                 live_transcribe: settings
                     .get(crate::ui::ai::KEY_LIVE_TRANSCRIBE)
                     .and_then(|v| v.as_bool())

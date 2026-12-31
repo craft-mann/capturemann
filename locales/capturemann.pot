@@ -2425,6 +2425,12 @@ msgstr ""
 msgid "FFmpeg: {error}"
 msgstr ""
 
+msgid "Fast engine"
+msgstr ""
+
+msgid "Fast engine for the live transcript"
+msgstr ""
+
 msgid "Fast, fine for clear speech in a quiet room."
 msgstr ""
 
@@ -5728,6 +5734,9 @@ msgid "Showing the newest 5,000 captures"
 msgstr ""
 
 msgid "Shown in the video only: this desktop does not let programs record the pointer’s position or clicks"
+msgstr ""
+
+msgid "Shows each word within a second of being spoken, in the languages whose model files are installed (Preview). Off: Whisper reads a phrase after each pause."
 msgstr ""
 
 msgid "Shows for {secs} s (at least {limit} s)"

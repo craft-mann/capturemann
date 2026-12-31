@@ -82,7 +82,8 @@ fn main() {
             history.push(&padded[fed..upto]);
             fed = upto;
             let t = Instant::now();
-            let lines = read_piece(&w, p, &mut history, Some(&language), None, &mut |_| true).unwrap();
+            let lines =
+                read_piece(&w, p, &mut history, Some(&language), None, &mut |_| true).unwrap();
             read_s.push(t.elapsed().as_secs_f64());
             for l in lines {
                 text.push(' ');
@@ -132,7 +133,10 @@ fn main() {
             note(audio_secs, e, &mut committed);
         }
         let wall = started.elapsed().as_secs_f64();
-        let mut delays: Vec<f64> = first.values().map(|(at, end)| (at - end).max(0.0)).collect();
+        let mut delays: Vec<f64> = first
+            .values()
+            .map(|(at, end)| (at - end).max(0.0))
+            .collect();
         tiny = serde_json::json!({
             "score": score(&committed.join(" ")),
             "delay_median_secs": percentile(&mut delays.clone(), 0.5),

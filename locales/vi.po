@@ -1,5 +1,5 @@
 # Vietnamese (Tiếng Việt) catalogue of the CaptureMann UI.
-# Entries marked `#, fuzzy` are drafts the app shows anyway. The 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`). The 53 strings of Ask AI (0.4.1) were reviewed by a native reader on Dec 29, 2026 (20 changed, the rest accepted; list `locales/vi-review-0.4.1-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 18 strings of Ask AI saved chats and templates (0.4.2) were reviewed by a native reader on Dec 31, 2026 (7 changed, 11 accepted; list `locales/vi-review-0.4.2-ask-reviewed.md`); no `fuzzy` entry is left.
+# Entries marked `#, fuzzy` are drafts the app shows anyway. The 488 drafts of 0.2.9 to 0.3.8 were reviewed by a native reader on Nov 30, 2026 (121 changed, the rest accepted; list `locales/vi-review-0.3.8-all-drafts.md`). The 53 strings of Ask AI (0.4.1) were reviewed by a native reader on Dec 29, 2026 (20 changed, the rest accepted; list `locales/vi-review-0.4.1-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 18 strings of Ask AI saved chats and templates (0.4.2) were reviewed by a native reader on Dec 31, 2026 (7 changed, 11 accepted; list `locales/vi-review-0.4.2-ask-reviewed.md`); no `fuzzy` entry was left after that review; the 3 strings of the fast live engine switch (0.4.2) are drafts until the native reader has seen them.
 # Everything else was reviewed by the maintainer (native reading: 0.2.0 strings Oct 27, 2026; the remaining draft sheet Nov 6, 2026).
 # Entries with `# FACT: owner review required` state what the app really does (privacy, permissions,
 # deletion, confirmations): read each one. Terms follow locales/vi-glossary.md.
@@ -13068,3 +13068,15 @@ msgstr[0] "{n} câu hỏi"
 
 msgid "Ask your recordings"
 msgstr "Hỏi về các bản ghi của bạn"
+
+#, fuzzy
+msgid "Fast engine"
+msgstr "Công cụ nhanh"
+
+#, fuzzy
+msgid "Fast engine for the live transcript"
+msgstr "Công cụ nhanh cho bản chép lời trực tiếp"
+
+#, fuzzy
+msgid "Shows each word within a second of being spoken, in the languages whose model files are installed (Preview). Off: Whisper reads a phrase after each pause."
+msgstr "Hiện từng từ trong vòng một giây sau khi được nói, với các ngôn ngữ đã cài tệp mô hình (bản thử nghiệm). Tắt: Whisper đọc từng cụm sau mỗi quãng nghỉ."
