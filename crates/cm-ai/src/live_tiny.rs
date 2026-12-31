@@ -51,6 +51,11 @@ const SWITCH_MARGIN_SECS: f64 = 2.0;
 const LINE_GAP_SECS: f64 = 1.0;
 /// A line is cut after this many words even when the speaker does not pause.
 const LINE_MAX_WORDS: usize = 24;
+/// An open (not final) stretch longer than this is cut: a signal with no pause in it (a clipped or
+/// very noisy microphone) would otherwise keep one line open for ever and show nothing final.
+const OPEN_MAX_SECS: f64 = 20.0;
+/// What stays open when it is cut: the newest words, which the recognizer may still change.
+const OPEN_KEEP_SECS: f64 = 8.0;
 /// Seconds of sound over which the load is measured.
 const LOAD_WINDOW_SECS: f64 = 20.0;
 
@@ -238,6 +243,9 @@ struct Lines {
     cur: Vec<W>,
     /// Words not final yet.
     open: Vec<W>,
+    /// Words that ended before this were made final by the cut of a long open stretch; the
+    /// recognizer's own commit of them is skipped.
+    forced_until: f64,
 }
 
 impl Lines {
@@ -249,6 +257,9 @@ impl Lines {
     }
 
     fn add_final(&mut self, w: W) {
+        if w.end <= self.forced_until + 0.05 {
+            return;
+        }
         let gap = self.cur.last().map(|p| w.start - p.end);
         if !self.cur.is_empty()
             && (gap.is_some_and(|g| g > LINE_GAP_SECS) || self.cur.len() >= LINE_MAX_WORDS)
@@ -279,6 +290,7 @@ impl Lines {
             Event::Replace(_) => {}
             Event::Partial { open, tail } => {
                 self.open = open.iter().chain(tail.iter()).map(conv).collect();
+                self.cut_long_open();
             }
             Event::Eou { p, .. } => {
                 if p >= 0.5 {
@@ -288,11 +300,35 @@ impl Lines {
         }
     }
 
+    /// Makes the older part of a very long open stretch final, so a signal without pauses still
+    /// gives finished lines (the newest [`OPEN_KEEP_SECS`] stay open).
+    fn cut_long_open(&mut self) {
+        let (Some(first), Some(last)) = (self.open.first(), self.open.last()) else {
+            return;
+        };
+        if last.end - first.start <= OPEN_MAX_SECS {
+            return;
+        }
+        let edge = last.end - OPEN_KEEP_SECS;
+        let n = self.open.iter().take_while(|w| w.end <= edge).count();
+        if n == 0 {
+            return;
+        }
+        let old: Vec<W> = self.open.drain(..n).collect();
+        let until = old.last().map_or(0.0, |w| w.end);
+        for w in old {
+            self.add_final(w);
+        }
+        self.flush();
+        self.forced_until = self.forced_until.max(until);
+    }
+
     /// Drops what was read at or after `t` (it is read again in another language).
     fn forget_from(&mut self, t: f64) {
         self.finals.retain(|l| l.start_s < t);
         self.cur.retain(|w| w.start < t);
         self.open.clear();
+        self.forced_until = self.forced_until.min(t);
     }
 
     /// The line being spoken: its final words and the open ones.
@@ -580,6 +616,42 @@ mod tests {
         l.on_event(Event::Commit(vec![w("bạn", 5.0, 5.3)]), 10.0);
         assert_eq!(l.finals.len(), 2);
         assert_eq!(l.finals[1].text, "Xin chào");
+    }
+
+    #[test]
+    fn a_stretch_without_a_pause_is_cut_into_finished_lines() {
+        // A signal with no pause (clipped microphone): the recognizer keeps everything open.
+        let mut l = Lines::default();
+        let words = |from: usize, to: usize| -> Vec<Word> {
+            (from..to)
+                .map(|i| w(&format!("w{i}"), i as f32, i as f32 + 0.5))
+                .collect()
+        };
+        for n in [10usize, 21, 30, 40] {
+            l.on_event(
+                Event::Partial {
+                    open: words(0, n - 2),
+                    tail: words(n - 2, n),
+                },
+                0.0,
+            );
+        }
+        assert!(
+            !l.finals.is_empty(),
+            "no finished line from 40 s of open words"
+        );
+        let last_final_end = l.finals.last().unwrap().end_s;
+        let open = l.open_line().unwrap();
+        // What stays open is the newest part, and nothing is shown twice.
+        assert!(
+            open.start_s >= last_final_end - 1e-6,
+            "{open:?} vs {last_final_end}"
+        );
+        assert!(open.end_s > 39.0);
+        // The recognizer later commits the same words: they are not added again.
+        let before = l.finals.len();
+        l.on_event(Event::Commit(words(0, 5)), 0.0);
+        assert_eq!(l.finals.len(), before);
     }
 
     #[test]
