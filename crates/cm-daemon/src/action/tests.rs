@@ -196,6 +196,9 @@ fn samples() -> Vec<(&'static str, Value)> {
         ("get_ask_status", json!({})),
         ("download_ask_model", json!({})),
         ("remove_ask_model", json!({})),
+        ("list_live_models", json!({})),
+        ("download_live_model", json!({"model": "vi"})),
+        ("remove_live_model", json!({"model": "vi"})),
         (
             "export_captions",
             json!({"capture_id": "rec_1", "format": "vtt"}),
@@ -329,6 +332,8 @@ fn agt_2_tier_table() {
                 | "remove_text_model"
                 | "download_ask_model"
                 | "remove_ask_model"
+                | "download_live_model"
+                | "remove_live_model"
         );
         assert_eq!(s.tier == Tier::Confirm, confirm, "{}", s.name);
         assert_ne!(s.tier, Tier::Never, "{} must not be exposed", s.name);

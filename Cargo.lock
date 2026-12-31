@@ -1269,6 +1269,7 @@ dependencies = [
  "cm-library",
  "cm-media",
  "cm-platform",
+ "flate2",
  "hound",
  "icu_normalizer",
  "log",

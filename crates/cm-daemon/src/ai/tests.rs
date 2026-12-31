@@ -120,10 +120,13 @@ fn ai_methods_parse_to_themselves() {
         ("get_ask_status", json!({})),
         ("download_ask_model", json!({})),
         ("remove_ask_model", json!({})),
+        ("list_live_models", json!({})),
+        ("download_live_model", json!({"model": "vi"})),
+        ("remove_live_model", json!({"model": "vi"})),
     ] {
         assert_eq!(parse_ok(m, p).op.method(), m);
     }
-    assert_eq!(AI_METHODS.len(), 39);
+    assert_eq!(AI_METHODS.len(), 42);
 }
 
 /// AU-7: the arguments of the two transcript edits are checked.

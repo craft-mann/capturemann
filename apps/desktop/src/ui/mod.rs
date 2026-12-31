@@ -3,6 +3,7 @@
 
 pub mod ai;
 pub mod ai_ask;
+pub mod ai_live;
 pub mod ai_view;
 pub mod ai_voice;
 pub mod app;

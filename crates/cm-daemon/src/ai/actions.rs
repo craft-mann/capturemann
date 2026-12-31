@@ -111,6 +111,16 @@ pub enum AiOp {
     DownloadAskModel,
     /// ASK-1: deletes the search model.
     RemoveAskModel,
+    /// N1: the fast live engine's recognizers.
+    ListLiveModels,
+    /// N1: downloads a recognizer of the fast live engine (network).
+    DownloadLiveModel {
+        model: String,
+    },
+    /// N1: deletes a recognizer of the fast live engine.
+    RemoveLiveModel {
+        model: String,
+    },
     /// AU-8: a title for the recording from its transcript (changes nothing).
     SuggestTitle {
         capture_id: String,
@@ -227,6 +237,9 @@ impl AiOp {
             AiOp::GetAskStatus => "get_ask_status",
             AiOp::DownloadAskModel => "download_ask_model",
             AiOp::RemoveAskModel => "remove_ask_model",
+            AiOp::ListLiveModels => "list_live_models",
+            AiOp::DownloadLiveModel { .. } => "download_live_model",
+            AiOp::RemoveLiveModel { .. } => "remove_live_model",
             AiOp::ExportCaptions { .. } => "export_captions",
             AiOp::Diarize { .. } => "diarize",
             AiOp::SetSpeakers { .. } => "set_speakers",
@@ -303,13 +316,15 @@ impl AiParams {
     pub fn to_json(&self) -> Value {
         let mut o = Map::new();
         match &self.op {
-            AiOp::ListModels | AiOp::ListTextModels => {}
+            AiOp::ListModels | AiOp::ListTextModels | AiOp::ListLiveModels => {}
             AiOp::DownloadModel { model }
             | AiOp::SelectModel { model }
             | AiOp::RemoveModel { model }
             | AiOp::DownloadTextModel { model }
             | AiOp::SelectTextModel { model }
-            | AiOp::RemoveTextModel { model } => {
+            | AiOp::RemoveTextModel { model }
+            | AiOp::DownloadLiveModel { model }
+            | AiOp::RemoveLiveModel { model } => {
                 o.insert("model".into(), json!(model));
             }
             AiOp::ImportModel { model, path } => {
@@ -634,6 +649,13 @@ pub(crate) fn summary(p: &AiParams) -> String {
             format!("Delete the text model `{model}` from this computer")
         }
         AiOp::SelectTextModel { model } => format!("Use the text model `{model}`"),
+        AiOp::ListLiveModels => "List the fast live engine models".to_owned(),
+        AiOp::DownloadLiveModel { model } => {
+            format!("Download the fast live model `{model}` from the internet")
+        }
+        AiOp::RemoveLiveModel { model } => {
+            format!("Delete the fast live model `{model}` from this computer")
+        }
         AiOp::Transcribe { capture_id, .. } => format!("Transcribe {capture_id}"),
         AiOp::SetCaptions {
             capture_id, lines, ..
@@ -730,7 +752,9 @@ pub(crate) fn confirm_params(p: &AiParams) -> Value {
         | AiOp::SelectModel { model }
         | AiOp::DownloadTextModel { model }
         | AiOp::RemoveTextModel { model }
-        | AiOp::SelectTextModel { model } => json!({ "model": model }),
+        | AiOp::SelectTextModel { model }
+        | AiOp::DownloadLiveModel { model }
+        | AiOp::RemoveLiveModel { model } => json!({ "model": model }),
         AiOp::Transcribe { capture_id, .. } => json!({ "capture_id": capture_id }),
         AiOp::SetCaptions {
             capture_id, lines, ..
@@ -1159,6 +1183,18 @@ pub(crate) fn parse(method: &str, f: &Fields<'_>) -> Result<Action, CmError> {
                 "download_text_model" => AiOp::DownloadTextModel { model },
                 "select_text_model" => AiOp::SelectTextModel { model },
                 _ => AiOp::RemoveTextModel { model },
+            }
+        }
+        "list_live_models" => {
+            f.only(&[])?;
+            AiOp::ListLiveModels
+        }
+        "download_live_model" | "remove_live_model" => {
+            f.only(&["model", "request_id"])?;
+            let model = model_id(f, "model")?;
+            match method {
+                "download_live_model" => AiOp::DownloadLiveModel { model },
+                _ => AiOp::RemoveLiveModel { model },
             }
         }
         "import_model" => {

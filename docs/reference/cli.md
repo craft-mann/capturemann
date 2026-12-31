@@ -2303,6 +2303,7 @@ Subcommands:
 
 - `capturemann ai models`: List the speech models, or manage them: `models download|import|use|rm` (`list_models`, `download_model`, `import_model`, `select_model`, `remove_model`)
 - `capturemann ai text-models`: List the text models of the engine built into CaptureMann, or manage them: `text-models download|use|rm` (`list_text_models`, `download_text_model`, `select_text_model`, `remove_text_model`). `use`...
+- `capturemann ai live-models`: List the recognizers of the fast live transcript engine, or manage them: `live-models download|rm <model>` (`list_live_models`, `download_live_model`, `remove_live_model`)
 - `capturemann ai ask`: Ask a question across your recordings (`ask_library`): the answer comes from their transcripts, on this computer, with the recording and moment of every statement. [preview]
 - `capturemann ai ask-model`: Show how Ask your recordings is set up (`get_ask_status`), or manage its search model: `ask-model download|rm`. [preview]
 - `capturemann ai transcribe`: Transcribe a recording with an installed model (`transcribe`); without a model it tells you how to get one (exit 2, `no_model`)
@@ -3140,6 +3141,75 @@ Not run here (needs transcribed recordings, a text model and the search model):
 
 ```sh
 capturemann ai ask "What did we decide about pricing?" --since 2026-11-01
+```
+
+#### `capturemann ai live-models`
+
+List the recognizers of the fast live transcript engine, or manage them: `live-models download|rm <model>` (`list_live_models`, `download_live_model`, `remove_live_model`). The models are `vi` and `en-es-it-pt`; with them installed the live transcript uses the fast engine, and the switch is in the app.
+
+- **MCP tool:** `list_live_models`, Free, read-only
+- **Asks on screen:** No.
+
+Subcommands:
+
+- `capturemann ai live-models download`: Download a fast live model with the shared speech and language detectors from the internet (asks you to confirm in the app). Resumes if it was interrupted; every file is checked against its pinned checksum
+- `capturemann ai live-models rm`: Delete a fast live model (asks you to confirm in the app)
+
+Synopsis:
+
+```text
+capturemann ai live-models [COMMAND]
+```
+
+#### `capturemann ai live-models download`
+
+Download a fast live model with the shared speech and language detectors from the internet (asks you to confirm in the app). Resumes if it was interrupted; every file is checked against its pinned checksum
+
+- **MCP tool:** `download_live_model`, Confirm
+- **Asks on screen:** Yes.
+
+Synopsis:
+
+```text
+capturemann ai live-models download [OPTIONS] <MODEL>
+```
+
+Arguments:
+
+| Argument | Description |
+| --- | --- |
+| `<MODEL>` | `vi` or `en-es-it-pt` (see `capturemann ai live-models`) |
+
+Options (plus the [global flags](#global-flags)):
+
+| Flag | Value | Allowed values | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--wait` |  |  |  | Wait for the download to finish (exit 6 if it fails) |
+| `--timeout` | `<SECS>` |  |  | With `--wait`: give up after this many seconds (the download keeps running) |
+
+Not run here (downloads about 40 MB and asks for a confirmation):
+
+```sh
+capturemann ai live-models download vi --wait
+```
+
+#### `capturemann ai live-models rm`
+
+Delete a fast live model (asks you to confirm in the app)
+
+- **MCP tool:** `remove_live_model`, Confirm
+- **Asks on screen:** Yes.
+
+Synopsis:
+
+```text
+capturemann ai live-models rm [OPTIONS] <MODEL>
+```
+
+Not run here (asks for a confirmation):
+
+```sh
+capturemann ai live-models rm vi
 ```
 
 #### `capturemann ai ask-model`

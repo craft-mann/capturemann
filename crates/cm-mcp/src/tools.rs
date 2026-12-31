@@ -1672,7 +1672,7 @@ fn ai_tool(
         mutating,
         destructive: matches!(
             name,
-            "remove_model" | "remove_text_model" | "remove_ask_model"
+            "remove_model" | "remove_text_model" | "remove_ask_model" | "remove_live_model"
         ),
         spec,
         summary,
@@ -2131,6 +2131,47 @@ fn ai_tools() -> Vec<ToolSpec> {
             "Delete the search model of Ask your recordings from this computer. The user sees a confirmation. Refused with `busy` while it is being downloaded or the index is being built.",
             json!({}),
             &[],
+            json!({ "type": "object", "properties": {
+                "model": { "type": "string" }, "removed": { "type": "boolean" } },
+                "required": ["model", "removed"] }),
+        ),
+        ai_tool(
+            "list_live_models",
+            Tier::Free,
+            false,
+            "VOC-3",
+            "List the recognizers of the fast live transcript engine (tinyasr): `vi` (Vietnamese) and `en-es-it-pt` (English, Spanish, Italian, Portuguese), whether each is downloaded, and what a download fetches now in MB (the recognizer and the shared speech and language detectors). With the files installed, the live transcript uses this engine for its languages and falls back to the Whisper reader when the computer cannot keep up; the app's switch `ai.live_engine` (`whisper` turns it off) is changed in Settings only.",
+            json!({}),
+            &[],
+            json!({ "type": "object", "properties": {
+                "models": { "type": "array", "items": { "type": "object", "properties": {
+                    "id": { "type": "string" }, "label": { "type": "string" },
+                    "languages": { "type": "array", "items": { "type": "string" } },
+                    "size_mb": { "type": "integer", "description": "What a download fetches now, in MB (10^6 bytes)." },
+                    "installed": { "type": "boolean" },
+                    "license": { "type": "string" } },
+                    "required": ["id", "label", "languages", "size_mb", "installed", "license"] } },
+                "dir": { "type": "string" } },
+                "required": ["models", "dir"] }),
+        ),
+        ai_tool(
+            "download_live_model",
+            Tier::Confirm,
+            true,
+            "VOC-3",
+            "Download a recognizer of the fast live transcript engine (`vi` or `en-es-it-pt`, see list_live_models) with the shared speech and language detectors from the internet, in the background. It only runs when asked: the user sees a confirmation with the model, its size, its licence (Apache-2.0 code, trained on YODAS v3, CC BY 3.0; Silero VAD, MIT) and where it is saved. Returns a `job_id`; progress arrives as `job.progress` and `model.download.progress` events (with `kind: \"live\"`), an interrupted download resumes, every file is checked against its pinned SHA-256 before the engine can read it, and `cancel_job` stops it. Fails with `invalid_input` when it is already downloaded and `not_found` for an unknown model.",
+            json!({ "model": { "type": "string", "description": "`vi` or `en-es-it-pt`." } }),
+            &["model"],
+            job_started_output(json!({ "model": { "type": "string" } })),
+        ),
+        ai_tool(
+            "remove_live_model",
+            Tier::Confirm,
+            true,
+            "VOC-3",
+            "Delete a recognizer of the fast live transcript engine from this computer (the shared detectors go with the last one); the live transcript then reads with Whisper again. The user sees a confirmation. Refused with `busy` while a fast live model is being downloaded.",
+            json!({ "model": { "type": "string", "description": "`vi` or `en-es-it-pt`." } }),
+            &["model"],
             json!({ "type": "object", "properties": {
                 "model": { "type": "string" }, "removed": { "type": "boolean" } },
                 "required": ["model", "removed"] }),

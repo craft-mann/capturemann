@@ -36,6 +36,20 @@ impl Daemon {
                 kind: Some("ask"),
             }),
         )?;
+        let live = inner.ai.live_models.clone();
+        self.register_job_handler(
+            JOB_LIVE_MODEL_DOWNLOAD,
+            Arc::new(ModelDownloadHandler {
+                events: inner.events.clone(),
+                download: Arc::new(move |m, p| {
+                    Ok(matches!(
+                        live.download(m, p)?,
+                        cm_ai::model::DownloadOutcome::Done(_)
+                    ))
+                }),
+                kind: Some("live"),
+            }),
+        )?;
         self.register_job_handler(
             JOB_TRANSCRIBE,
             Arc::new(TranscribeHandler {
@@ -238,6 +252,12 @@ impl Inner {
         if matches!(p.op, AiOp::DownloadAskModel | AiOp::RemoveAskModel) {
             return self.plan_ask_model(p).await;
         }
+        if matches!(
+            p.op,
+            AiOp::DownloadLiveModel { .. } | AiOp::RemoveLiveModel { .. }
+        ) {
+            return self.plan_live_model(p).await;
+        }
         let list = self.model_list().await?;
         let (model, download) = match &p.op {
             AiOp::DownloadModel { model } => (model, true),
@@ -374,6 +394,12 @@ impl Inner {
             AiOp::RemoveTextModel { model } => self.remove_text_model(model).await,
             AiOp::DownloadAskModel => self.download_ask_model(actor).await,
             AiOp::RemoveAskModel => self.remove_ask_model().await,
+            AiOp::ListLiveModels => Ok(serde_json::to_value(self.live_model_list().await?)
+                .map_err(|e| DaemonError::Internal(e.to_string()))?),
+            AiOp::DownloadLiveModel { model } => {
+                self.download_live_model(actor, model.as_str()).await
+            }
+            AiOp::RemoveLiveModel { model } => self.remove_live_model(model.as_str()).await,
             AiOp::Transcribe {
                 capture_id,
                 language,

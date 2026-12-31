@@ -15,6 +15,7 @@ pub mod client;
 pub mod glossary;
 pub mod ignore;
 pub mod jobs;
+pub mod live_models;
 pub mod models;
 pub mod partial;
 pub mod report_offer;

@@ -100,6 +100,9 @@ msgstr ""
 msgid "A draft. The transcript made after you stop replaces it."
 msgstr ""
 
+msgid "A faster reader for the live transcript, on this computer. It reads Vietnamese, English, Spanish, Italian and Portuguese, and the live transcript goes back to the standard reader when the computer cannot keep up. Licence: Apache-2.0; trained on YODAS v3 (CC BY 3.0); Silero VAD (MIT)."
+msgstr ""
+
 msgid "A file this needs could not be found. It may have been moved or deleted. Try again."
 msgstr ""
 
@@ -1867,6 +1870,9 @@ msgstr ""
 msgid "Delete a capture"
 msgstr ""
 
+msgid "Delete a fast live transcript model"
+msgstr ""
+
 msgid "Delete a report"
 msgstr ""
 
@@ -2030,10 +2036,16 @@ msgstr ""
 msgid "Double-click or Enter to edit"
 msgstr ""
 
+msgid "Download ({size} MB)"
+msgstr ""
+
 msgid "Download TXT"
 msgstr ""
 
 msgid "Download a built-in text model"
+msgstr ""
+
+msgid "Download a fast live transcript model"
 msgstr ""
 
 msgid "Download a model and press Use this model first."
@@ -2066,6 +2078,9 @@ msgstr ""
 msgid "Download {size}"
 msgstr ""
 
+msgid "Downloaded"
+msgstr ""
+
 msgid "Downloading and deleting speech models always ask first."
 msgstr ""
 
@@ -2073,6 +2088,9 @@ msgid "Downloading the search model…"
 msgstr ""
 
 msgid "Downloading {percent}%"
+msgstr ""
+
+msgid "Downloading…"
 msgstr ""
 
 msgid "Downloads the model from the internet"
@@ -2429,6 +2447,9 @@ msgid "Fast engine"
 msgstr ""
 
 msgid "Fast engine for the live transcript"
+msgstr ""
+
+msgid "Fast live transcript"
 msgstr ""
 
 msgid "Fast, fine for clear speech in a quiet room."
@@ -3158,6 +3179,9 @@ msgid "List displays and windows"
 msgstr ""
 
 msgid "List every decision that was made."
+msgstr ""
+
+msgid "List fast live transcript models"
 msgstr ""
 
 msgid "List jobs"
@@ -4809,6 +4833,9 @@ msgid "Reading your recordings…"
 msgstr ""
 
 msgid "Reading…"
+msgstr ""
+
+msgid "Reads while you record"
 msgstr ""
 
 msgid "Ready to download"

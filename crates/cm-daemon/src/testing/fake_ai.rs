@@ -245,6 +245,9 @@ impl FakeAi {
             translate: Arc::new(self.clone()),
             speakers: Arc::new(self.clone()),
             ask: Arc::new(FakeAsk::new(true)),
+            live_models: Arc::new(cm_ai::live_models::LiveModels::new(
+                std::env::temp_dir().join(format!("cm-fake-live-models-{}", std::process::id())),
+            )),
         }
     }
 

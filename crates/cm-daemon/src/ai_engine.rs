@@ -70,6 +70,10 @@ fn services(root: Option<PathBuf>, engine: Option<Arc<dyn Transcriber>>) -> AiSe
         speakers: Arc::new(RealSpeakers {
             diarizer: Arc::new(cm_ai::speaker_engine::SherpaDiarizer::new(store(&root))),
         }),
+        live_models: Arc::new(cm_ai::live_models::LiveModels::new(match &root {
+            Some(r) => r.join("live"),
+            None => cm_ai::live_tiny::live_dir(),
+        })),
         ask: Arc::new(RealAsk::new(match &root {
             Some(r) => r.join("embedding"),
             None => cm_ai::ask::embedding::default_root(),

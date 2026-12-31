@@ -331,9 +331,12 @@ fn lock_reason(spec: &ActionSpec) -> Option<LockReason> {
         ToolControl::LockedRead => Some(LockReason::Reading),
         ToolControl::LockedAsk => Some(match spec.name {
             "run_fps_selftest" => LockReason::SelfTest,
-            "download_model" | "remove_model" | "download_text_model" | "remove_text_model" => {
-                LockReason::Models
-            }
+            "download_model"
+            | "remove_model"
+            | "download_text_model"
+            | "remove_text_model"
+            | "download_live_model"
+            | "remove_live_model" => LockReason::Models,
             _ => LockReason::PublishDelete,
         }),
         _ => None,
@@ -417,6 +420,9 @@ pub(crate) fn tool_title(name: &str) -> String {
         "get_ask_status" => tr!("Show the state of Ask your recordings"),
         "download_ask_model" => tr!("Download the search model"),
         "remove_ask_model" => tr!("Remove the search model"),
+        "list_live_models" => tr!("List fast live transcript models"),
+        "download_live_model" => tr!("Download a fast live transcript model"),
+        "remove_live_model" => tr!("Delete a fast live transcript model"),
         "set_caption_options" => tr!("Show or hide captions"),
         "export_captions" => tr!("Export captions (SRT, VTT, TXT)"),
         "translate_captions" => tr!("Translate captions"),

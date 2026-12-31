@@ -701,6 +701,28 @@ impl AiClient {
             .map(|_| ())
     }
 
+    /// `list_live_models` (N1): the recognizers of the fast live engine.
+    pub async fn list_live_models(&self) -> Result<Value, AiError> {
+        self.transport.call("list_live_models", json!({})).await
+    }
+
+    /// Starts a user-requested download of a fast live model; returns the job id (progress
+    /// arrives as `model.download.progress` events with `kind: "live"`).
+    pub async fn download_live_model(&self, model: &str) -> Result<String, AiError> {
+        let v = self
+            .transport
+            .call("download_live_model", json!({ "model": model }))
+            .await?;
+        job_id("download_live_model", &v)
+    }
+
+    pub async fn remove_live_model(&self, model: &str) -> Result<(), AiError> {
+        self.transport
+            .call("remove_live_model", json!({ "model": model }))
+            .await
+            .map(|_| ())
+    }
+
     /// `diarize` (AI-8): starts the speaker job. `num_speakers` is the "How many people?" answer
     /// (`None`: not sure); `headset` is "My microphone only hears me". The result arrives as
     /// `speakers.ready`. Without a speaker model the daemon answers `no_speaker_model`.

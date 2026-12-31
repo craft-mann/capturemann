@@ -10,6 +10,7 @@ use gpui::{
 use cm_i18n::{tr, tr_ctx};
 
 mod ask;
+mod live;
 mod voice;
 use voice::VoiceField;
 
@@ -799,7 +800,8 @@ impl Render for AiPage {
             let app = self.app.clone();
             cx.listener(move |_, _, _, cx| ai::set_live_fast(&app, !fast_on, cx))
         });
-        let fast_installed = !cm_ai::live_tiny::model_files(&cm_ai::live_tiny::live_dir()).is_empty();
+        let fast_installed =
+            !cm_ai::live_tiny::model_files(&cm_ai::live_tiny::live_dir()).is_empty();
         let drop_on = !self.app.read(cx).ai.drop_unsupported_off;
         let drop_switch = switch(
             &t,
@@ -817,6 +819,7 @@ impl Render for AiPage {
         let speakers = self.speakers_section(&t, cx);
         let text_model = self.text_model_section(&t, window, cx);
         let ask_section = self.ask_section(&t, cx);
+        let live_models_section = self.live_models_section(&t, cx);
         let models: AnyElement = if let Some(e) = &load_error {
             card(&t)
                 .flex()
@@ -1020,6 +1023,7 @@ impl Render for AiPage {
                                 .gap(px(24.))
                                 .child(text_model)
                                 .child(ask_section)
+                                .child(live_models_section)
                                 .child(glossary)
                                 .child(ignore),
                         ),

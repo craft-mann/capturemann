@@ -1,9 +1,9 @@
 {
   "server": {
     "name": "capturemann",
-    "version": "0.4.1"
+    "version": "0.4.2"
   },
-  "toolCount": 99,
+  "toolCount": 102,
   "policyValues": {
     "locked_allow": "read-only: always allowed, no setting",
     "default_allow": "runs at once; the user can set it to Ask first",
@@ -8941,6 +8941,186 @@
           }
         },
         "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model",
+          "removed"
+        ]
+      }
+    },
+    {
+      "name": "list_live_models",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "free",
+      "policy": "locked_allow",
+      "readOnly": true,
+      "destructive": false,
+      "acceptsRequestId": false,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "VOC-3",
+      "cli": "ai live-models",
+      "description": "List the recognizers of the fast live transcript engine (tinyasr): `vi` (Vietnamese) and `en-es-it-pt` (English, Spanish, Italian, Portuguese), whether each is downloaded, and what a download fetches now in MB (the recognizer and the shared speech and language detectors). With the files installed, the live transcript uses this engine for its languages and falls back to the Whisper reader when the computer cannot keep up; the app's switch `ai.live_engine` (`whisper` turns it off) is changed in Settings only. Tier: Free (runs immediately; read-only, never asks). Spec: VOC-3. (preview) Part of Live transcript, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "languages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "size_mb": {
+                  "type": "integer",
+                  "description": "What a download fetches now, in MB (10^6 bytes)."
+                },
+                "installed": {
+                  "type": "boolean"
+                },
+                "license": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "languages",
+                "size_mb",
+                "installed",
+                "license"
+              ]
+            }
+          },
+          "dir": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "models",
+          "dir"
+        ]
+      }
+    },
+    {
+      "name": "download_live_model",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "confirm",
+      "policy": "locked_ask",
+      "readOnly": false,
+      "destructive": false,
+      "acceptsRequestId": true,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "VOC-3",
+      "cli": "ai live-models download",
+      "description": "Download a recognizer of the fast live transcript engine (`vi` or `en-es-it-pt`, see list_live_models) with the shared speech and language detectors from the internet, in the background. It only runs when asked: the user sees a confirmation with the model, its size, its licence (Apache-2.0 code, trained on YODAS v3, CC BY 3.0; Silero VAD, MIT) and where it is saved. Returns a `job_id`; progress arrives as `job.progress` and `model.download.progress` events (with `kind: \"live\"`), an interrupted download resumes, every file is checked against its pinned SHA-256 before the engine can read it, and `cancel_job` stops it. Fails with `invalid_input` when it is already downloaded and `not_found` for an unknown model. Tier: Confirm (the user must approve on screen; the call waits up to 5 minutes, then fails with `user_declined` or `confirmation_timeout`; the app may also not support it, then it fails with `not_implemented`). Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: VOC-3. (preview) Part of Live transcript, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "`vi` or `en-es-it-pt`."
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Idempotency key; a repeat within 24 h returns the first result."
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "Watch it with get_job or the `job.*` events."
+          },
+          "state": {
+            "type": "string"
+          },
+          "reused": {
+            "type": "boolean",
+            "description": "true when an equal job was already queued or running."
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "state"
+        ]
+      }
+    },
+    {
+      "name": "remove_live_model",
+      "area": "transcript",
+      "areaTitle": "Transcript and captions",
+      "tier": "confirm",
+      "policy": "locked_ask",
+      "readOnly": false,
+      "destructive": true,
+      "acceptsRequestId": true,
+      "confirmWhen": null,
+      "preview": true,
+      "previewParams": [],
+      "spec": "VOC-3",
+      "cli": "ai live-models rm",
+      "description": "Delete a recognizer of the fast live transcript engine from this computer (the shared detectors go with the last one); the live transcript then reads with Whisper again. The user sees a confirmation. Refused with `busy` while a fast live model is being downloaded. Tier: Confirm (the user must approve on screen; the call waits up to 5 minutes, then fails with `user_declined` or `confirmation_timeout`; the app may also not support it, then it fails with `not_implemented`). Accepts an optional `request_id`: repeating it returns the first result instead of acting twice. Spec: VOC-3. (preview) Part of Live transcript, a Preview feature: it may still change, but it is always available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "`vi` or `en-es-it-pt`."
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Idempotency key; a repeat within 24 h returns the first result."
+          }
+        },
+        "required": [
+          "model"
+        ],
         "additionalProperties": false
       },
       "outputSchema": {

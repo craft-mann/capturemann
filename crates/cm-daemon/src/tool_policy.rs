@@ -316,6 +316,8 @@ mod tests {
             "remove_text_model",
             "download_ask_model",
             "remove_ask_model",
+            "download_live_model",
+            "remove_live_model",
         ] {
             assert_eq!(
                 effective_tier(&ss(locked), &allow(locked)),

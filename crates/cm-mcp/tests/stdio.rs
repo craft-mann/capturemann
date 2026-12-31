@@ -94,7 +94,7 @@ async fn agt_1_ac1_stdio_binary_lists_tools_and_calls_list_targets() {
     // and the five Click Guide tools (GDE-4), and list_presets (QC-5); seven tools are Preview
     // (create_board, the five and list_presets); and get_live_transcript (VOC-3), the eighth Preview;
     // and the four Ask your recordings tools (ASK-1 to ASK-3), Preview too (12).
-    assert_eq!(list.len(), 99);
+    assert_eq!(list.len(), 102);
     // S24: the tools of a Preview feature say so in the listing (`_meta.stage`, "(preview)");
     // the others do not.
     let previews: Vec<&str> = list
@@ -102,7 +102,7 @@ async fn agt_1_ac1_stdio_binary_lists_tools_and_calls_list_targets() {
         .filter(|t| t["_meta"]["stage"] == "preview")
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(previews.len(), 12, "{previews:?}");
+    assert_eq!(previews.len(), 15, "{previews:?}");
     for t in list {
         let preview = t["_meta"]["stage"] == "preview";
         assert_eq!(

@@ -9,8 +9,8 @@ use serde_json::{json, Value};
 
 use super::{plain, Ctx};
 use crate::args::{
-    AiCmd, AskArgs, AskModelCmd, CaptionsCmd, ModelsCmd, NormalizeArgs, ReportArgs, ReportCmd,
-    SpeakersArgs, SpeakersCmd, SuggestCmd, TextModelCmd, TextModelsCmd, TranscribeArgs,
+    AiCmd, AskArgs, AskModelCmd, CaptionsCmd, LiveModelsCmd, ModelsCmd, NormalizeArgs, ReportArgs,
+    ReportCmd, SpeakersArgs, SpeakersCmd, SuggestCmd, TextModelCmd, TextModelsCmd, TranscribeArgs,
     TranslateArgs,
 };
 use crate::client::Client;
@@ -123,6 +123,31 @@ pub(super) async fn ai(cx: &mut Ctx<'_>, cmd: AiCmd) -> Result<(), CliError> {
             let r = c.call("remove_text_model", params).await?;
             cx.emit(&r, |r| {
                 format!("Deleted the text model `{}`", plain(&r["model"]))
+            });
+            Ok(())
+        }
+        AiCmd::LiveModels { cmd: None } => {
+            let mut c = cx.client().await?;
+            let r = c.call("list_live_models", json!({})).await?;
+            cx.emit(&r, live_model_table);
+            Ok(())
+        }
+        AiCmd::LiveModels {
+            cmd:
+                Some(LiveModelsCmd::Download {
+                    model,
+                    wait,
+                    timeout,
+                }),
+        } => live_model_download(cx, model, wait, timeout).await,
+        AiCmd::LiveModels {
+            cmd: Some(LiveModelsCmd::Rm { model }),
+        } => {
+            let params = cx.mutating(json!({ "model": model }), "");
+            let mut c = cx.client().await?;
+            let r = c.call("remove_live_model", params).await?;
+            cx.emit(&r, |r| {
+                format!("Deleted the fast live model `{}`", plain(&r["model"]))
             });
             Ok(())
         }
@@ -880,6 +905,73 @@ async fn ask_model_download(
     )
     .await?;
     cx.emit(&job, |_| "Downloaded the search model".to_owned());
+    Ok(())
+}
+
+/// `ai live-models`: the recognizers of the fast live engine.
+fn live_model_table(r: &Value) -> String {
+    let models = r["models"].as_array().cloned().unwrap_or_default();
+    let mut s = format!(
+        "Fast live transcript models (folder: {})\n",
+        plain(&r["dir"])
+    );
+    let width = models
+        .iter()
+        .map(|m| plain(&m["id"]).len())
+        .max()
+        .unwrap_or(0);
+    for m in &models {
+        let _ = writeln!(
+            s,
+            "  {:<width$}  {:>5} MB  {}  {}",
+            plain(&m["id"]),
+            plain(&m["size_mb"]),
+            plain(&m["label"]),
+            if m["installed"] == json!(true) {
+                "downloaded"
+            } else {
+                "not downloaded"
+            },
+        );
+    }
+    s
+}
+
+/// `ai live-models download`: `download_live_model`.
+async fn live_model_download(
+    cx: &mut Ctx<'_>,
+    model: String,
+    wait: bool,
+    timeout: Option<f64>,
+) -> Result<(), CliError> {
+    let params = cx.mutating(json!({ "model": model }), "");
+    let mut c = cx.client().await?;
+    let started = c.call("download_live_model", params).await?;
+    if !wait {
+        cx.emit(&started, |r| {
+            format!(
+                "Downloading the fast live model `{}`: job {}{}\n  watch it with `capturemann jobs get {}`",
+                plain(&r["model"]),
+                plain(&r["job_id"]),
+                if r["reused"] == json!(true) {
+                    " (already running)"
+                } else {
+                    ""
+                },
+                plain(&r["job_id"]),
+            )
+        });
+        return Ok(());
+    }
+    let job = wait_job(
+        cx,
+        &mut c,
+        &plain(&started["job_id"]),
+        "downloading",
+        timeout,
+    )
+    .await?;
+    cx.emit(&job, |_| "Downloaded the fast live model".to_owned());
     Ok(())
 }
 

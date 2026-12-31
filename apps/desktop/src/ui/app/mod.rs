@@ -190,6 +190,8 @@ pub struct AppModel {
     pub builtin: crate::ai::builtin::BuiltInVm,
     /// Ask your recordings (ASK-4): the index status, the search-model download and the answer.
     pub ask: crate::ai::ask::AskVm,
+    /// The fast live engine's files on the AI page (N1).
+    pub live_models: crate::ai::live_models::LiveVm,
     /// A recording to open at a moment: set by a citation of Ask your recordings, taken by the
     /// recording editor (`(capture id, milliseconds)`).
     pub open_seek: Option<(String, i64)>,
@@ -360,6 +362,7 @@ impl AppModel {
                 },
                 ..Default::default()
             },
+            live_models: crate::ai::live_models::LiveVm::default(),
             open_seek: None,
             transcribe: crate::ai::jobs::TranscribeVm::with_regen_original_audio(
                 settings

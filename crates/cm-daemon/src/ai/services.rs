@@ -435,6 +435,8 @@ pub struct AiServices {
     pub speakers: Arc<dyn SpeakerService>,
     /// The search model of Ask your recordings (ASK-1).
     pub ask: Arc<dyn AskService>,
+    /// The files of the fast live engine (N1).
+    pub live_models: Arc<cm_ai::live_models::LiveModels>,
 }
 
 impl Default for AiServices {
@@ -449,6 +451,9 @@ impl Default for AiServices {
             translate: Arc::new(Unavailable),
             speakers: Arc::new(Unavailable),
             ask: Arc::new(Unavailable),
+            live_models: Arc::new(cm_ai::live_models::LiveModels::new(
+                std::env::temp_dir().join(format!("cm-no-live-models-{}", std::process::id())),
+            )),
         }
     }
 }

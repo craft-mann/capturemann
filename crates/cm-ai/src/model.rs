@@ -882,7 +882,7 @@ pub fn error_data(e: &CmError) -> Option<Value> {
 /// feature (the system TLS stack), but ureq defaults to Rustls and **panics** on the first `https://`
 /// request ("uri scheme is https, provider is Rustls but feature is not enabled"). So the provider is
 /// set to the system stack explicitly, with the platform's own root certificates.
-fn download_agent() -> ureq::Agent {
+pub(crate) fn download_agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
         .timeout_connect(Some(Duration::from_secs(20)))
@@ -897,7 +897,7 @@ fn download_agent() -> ureq::Agent {
         .into()
 }
 
-fn io_error(e: io::Error) -> CmError {
+pub(crate) fn io_error(e: io::Error) -> CmError {
     if e.kind() == io::ErrorKind::StorageFull {
         CmError::disk_full("There is not enough free disk space for the model")
     } else {

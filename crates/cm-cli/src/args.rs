@@ -189,6 +189,14 @@ pub enum AiCmd {
         #[command(subcommand)]
         cmd: Option<TextModelsCmd>,
     },
+    /// List the recognizers of the fast live transcript engine, or manage them:
+    /// `live-models download|rm <model>` (`list_live_models`, `download_live_model`,
+    /// `remove_live_model`). The models are `vi` and `en-es-it-pt`; with them installed the live
+    /// transcript uses the fast engine, and the switch is in the app.
+    LiveModels {
+        #[command(subcommand)]
+        cmd: Option<LiveModelsCmd>,
+    },
     /// Ask a question across your recordings (`ask_library`): the answer comes from their
     /// transcripts, on this computer, with the recording and moment of every statement. Prints
     /// "Not found in your recordings" instead of guessing. Needs Ask your recordings turned on
@@ -471,6 +479,25 @@ pub enum AskModelCmd {
     },
     /// Delete the search model (asks you to confirm in the app).
     Rm,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum LiveModelsCmd {
+    /// Download a fast live model with the shared speech and language detectors from the
+    /// internet (asks you to confirm in the app). Resumes if it was interrupted; every file is
+    /// checked against its pinned checksum.
+    Download {
+        /// `vi` or `en-es-it-pt` (see `capturemann ai live-models`).
+        model: String,
+        /// Wait for the download to finish (exit 6 if it fails).
+        #[arg(long)]
+        wait: bool,
+        /// With `--wait`: give up after this many seconds (the download keeps running).
+        #[arg(long, value_name = "SECS", requires = "wait", value_parser = positive_secs)]
+        timeout: Option<f64>,
+    },
+    /// Delete a fast live model (asks you to confirm in the app).
+    Rm { model: String },
 }
 
 #[derive(Debug, Subcommand)]

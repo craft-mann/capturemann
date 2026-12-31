@@ -161,6 +161,10 @@ pub const ACTIONS: &[ActionSpec] = &[
     // the text models.
     spec("download_ask_model", Tier::Confirm, true),
     spec("remove_ask_model", Tier::Confirm, true),
+    // N1: the files of the fast live engine: network traffic and a deleted file, Confirm.
+    spec("list_live_models", Tier::Free, false),
+    spec("download_live_model", Tier::Confirm, true),
+    spec("remove_live_model", Tier::Confirm, true),
     spec("export_captions", Tier::Free, true),
     // AI-5: a `translate` job writing `translations/<lang>.json`. Free with Whisper or the
     // built-in text model.

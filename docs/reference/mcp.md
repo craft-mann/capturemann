@@ -1,6 +1,6 @@
 # CaptureMann MCP reference
 
-CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 99 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8, `cut_transcript_words`, added for 0.3.9, `get_live_transcript`, added for 0.4.0, and `ask_library`, `get_ask_status`, `download_ask_model` and `remove_ask_model`, added for 0.4.1), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
+CaptureMann ships a Model Context Protocol (MCP) server, `cm-mcp`, that gives an AI agent the same actions as the app and the CLI. This page lists all 102 tools (the 89 of version 0.3.4, `list_presets`, added for 0.3.6, `fix_transcript_words`, `replace_in_transcript` and `suggest_title`, added for 0.3.8, `cut_transcript_words`, added for 0.3.9, `get_live_transcript`, added for 0.4.0, and `ask_library`, `get_ask_status`, `download_ask_model` and `remove_ask_model`, added for 0.4.1, and `list_live_models`, `download_live_model` and `remove_live_model`, added for 0.4.2), in the order the server lists them within each area. It was written from the running server (`tools/list`) and the source of the 0.3.4 build, not from memory; the machine-readable version is [tools.json](tools.json). How both were made and how to regenerate them: [README.md](README.md).
 
 Wording: nothing here is "verified" in the sense of the repository's `verification/` reports. The examples marked as run were run against a headless daemon with an empty library in a throw-away folder; the rest are calls shown for their shape only.
 
@@ -64,7 +64,7 @@ Each tool is in one tier. The server writes the tier into every tool description
 | Tier | Behaviour | Tools |
 | --- | --- | --- |
 | **Free** | Runs at once. A tool that changes something is one undo step and is logged as a revision by `agent:<client name>`. | 87 tools |
-| **Confirm** | Waits for the user to approve in an on-screen dialog that shows exactly what will run. The call waits up to 5 minutes, then fails with `user_declined` (the user cancelled) or `confirmation_timeout`. | `delete_capture`, `move_library`, `start_recording`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `download_ask_model`, `remove_ask_model`, `start_guide`, `publish_video` |
+| **Confirm** | Waits for the user to approve in an on-screen dialog that shows exactly what will run. The call waits up to 5 minutes, then fails with `user_declined` (the user cancelled) or `confirmation_timeout`. | `delete_capture`, `move_library`, `start_recording`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `download_ask_model`, `remove_ask_model`, `download_live_model`, `remove_live_model`, `start_guide`, `publish_video` |
 | **Never** | Not exposed: reading or exporting tokens and API keys, changing the privacy of an existing remote post, turning off the recording indicator. No tool exists; a call to one of those reserved names is `method not found`. | none |
 
 **Parameter-dependent tiers.** `import_media` is Free, but a call with `remove_originals: true` (and not `dry_run: true`) is Confirm. `capture_screenshot` is Free, but `mode: "long"` with `scroll: "auto"` (Long Shot, Preview) is Confirm because the screen moves, and `scroll: "hand"` is refused for agents with `invalid_input`.
@@ -73,10 +73,10 @@ Each tool is in one tier. The server writes the tier into every tool description
 
 | `policy` | Meaning | Tools |
 | --- | --- | --- |
-| `locked_allow` | Read-only tools: always allowed, locked ("Reading never needs asking"). | 34 |
+| `locked_allow` | Read-only tools: always allowed, locked ("Reading never needs asking"). | 35 |
 | `default_allow` | Free tools that change something: Allow by default; the user can set Ask first, which makes an agent's call wait for a generic on-screen confirmation (up to 8 key and value lines of the parameters, secrets never shown). | 53 |
 | `default_ask` | `start_recording` only: Ask first by default; the user can set it to Allow (the recording border, timer and Stop button and the "Started by <agent>" toast still appear). | 1 |
-| `locked_ask` | Always asks and cannot be changed: `delete_capture`, `move_library`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `download_ask_model`, `remove_ask_model`, `start_guide`, `publish_video`. | 11 |
+| `locked_ask` | Always asks and cannot be changed: `delete_capture`, `move_library`, `run_fps_selftest`, `download_model`, `remove_model`, `download_text_model`, `remove_text_model`, `download_ask_model`, `remove_ask_model`, `download_live_model`, `remove_live_model`, `start_guide`, `publish_video`. | 13 |
 
 The setting is stored in the app-only key `agents.tool_policy`, a JSON object `{"<tool>": "allow" | "ask"}` that lists only the tools whose value differs from the default. An agent cannot change it (`set_settings` refuses `agents.*` and the other app-only keys with `user_declined`, `data.reason` `app_only_setting`), and a hand-edited file can tighten a tool but never loosen anything except `start_recording`. A call that is asked first and cancelled fails with `user_declined` and `data.reason` `ask_first`.
 
@@ -160,7 +160,7 @@ Prompts (`prompts/list`, `prompts/get`): text templates that name the real tools
 
 ## Tool index
 
-The server lists 99 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
+The server lists 102 tools. Tier: F = Free, C = Confirm. Policy as in the table above (`locked_allow`, `default_allow`, `default_ask`, `locked_ask`).
 
 | Tool | Area | Tier | Policy | Read-only | CLI | Preview |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -236,6 +236,9 @@ The server lists 99 tools. Tier: F = Free, C = Confirm. Policy as in the table a
 | [`get_ask_status`](#get_ask_status) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai ask-model` | preview |
 | [`download_ask_model`](#download_ask_model) | Transcript and captions | C | `locked_ask` | no | `capturemann ai ask-model download` | preview |
 | [`remove_ask_model`](#remove_ask_model) | Transcript and captions | C | `locked_ask` | no | `capturemann ai ask-model rm` | preview |
+| [`list_live_models`](#list_live_models) | Transcript and captions | F | `locked_allow` | yes | `capturemann ai live-models` | preview |
+| [`download_live_model`](#download_live_model) | Transcript and captions | C | `locked_ask` | no | `capturemann ai live-models download` | preview |
+| [`remove_live_model`](#remove_live_model) | Transcript and captions | C | `locked_ask` | no | `capturemann ai live-models rm` | preview |
 | [`set_caption_options`](#set_caption_options) | Transcript and captions | F | `default_allow` | no | `capturemann ai captions options` |  |
 | [`export_captions`](#export_captions) | Transcript and captions | F | `default_allow` | no | `capturemann export --captions <srt|vtt|txt|md>` |  |
 | [`translate_captions`](#translate_captions) | Transcript and captions | F | `default_allow` | no | `capturemann ai translate` |  |
@@ -1997,6 +2000,68 @@ Errors: `user_declined`, `busy`, `not_found` when it is not installed (plus the 
 
 ```json
 {"name": "remove_ask_model", "arguments": {}}
+```
+
+#### `list_live_models`
+
+List the recognizers of the fast live transcript engine (tinyasr): `vi` (Vietnamese) and `en-es-it-pt` (English, Spanish, Italian, Portuguese), whether each is downloaded and what a download fetches now in MB. With the files installed the live transcript uses this engine for its languages and falls back to the Whisper reader when the computer cannot keep up; the app's switch `ai.live_engine` (`whisper` turns it off) is changed in Settings only. (Preview.)
+
+- **Tier:** Free, read-only: runs at once and never asks.
+- **Read-only:** yes
+- **CLI:** `capturemann ai live-models`
+- **Spec:** VOC-3
+
+No parameters.
+
+Returns: `models` (`id`, `label`, `languages`, `size_mb`, `installed`, `license`) and `dir`.
+
+```json
+{"name": "list_live_models", "arguments": {}}
+```
+
+#### `download_live_model`
+
+Download a recognizer of the fast live transcript engine with the shared speech and language detectors from the internet, in the background. It only runs when asked: the user sees a confirmation with the model, its size, its licence (Apache-2.0 code, trained on YODAS v3, CC BY 3.0; Silero VAD, MIT) and where it is saved. (Preview.)
+
+- **Tier:** Confirm: waits for the user to approve; locked, it cannot be set to Allow.
+- **Read-only:** no
+- **CLI:** `capturemann ai live-models download`
+- **Spec:** VOC-3
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `model` | string | yes |  | `vi` or `en-es-it-pt`. |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `job_id`, `model`, `state`, `reused`. Progress arrives as `job.progress` and `model.download.progress` events (with `kind: "live"`); an interrupted download resumes, every file is checked against its pinned SHA-256 and `cancel_job` stops it.
+
+Errors: `user_declined`, `invalid_input` when it is already downloaded, `not_found` for an unknown model (plus the common errors above).
+
+```json
+{"name": "download_live_model", "arguments": {"model": "vi"}}
+```
+
+#### `remove_live_model`
+
+Delete a recognizer of the fast live transcript engine from this computer (the shared detectors go with the last one); the live transcript then reads with Whisper again. The user sees a confirmation. Refused with `busy` while a fast live model is being downloaded. (Preview.)
+
+- **Tier:** Confirm: waits for the user to approve; locked, it cannot be set to Allow.
+- **Read-only:** no
+- **Destructive:** yes
+- **CLI:** `capturemann ai live-models rm`
+- **Spec:** VOC-3
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `model` | string | yes |  | `vi` or `en-es-it-pt`. |
+| `request_id` | string | no |  | Idempotency key; a repeat within 24 h returns the first result. (min length 1, max length 256) |
+
+Returns: `model`, `removed`.
+
+Errors: `user_declined`, `busy`, `not_found` when it is not installed (plus the common errors above).
+
+```json
+{"name": "remove_live_model", "arguments": {"model": "vi"}}
 ```
 
 #### `set_caption_options`

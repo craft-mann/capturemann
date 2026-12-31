@@ -72,6 +72,7 @@ percent-encoding = "2"
 png = "0.18"
 rusqlite = "0.41"
 sha2 = "0.10"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 tempfile = "3"
 tokio = "1"
 sherpa-onnx = { path = "vendor/sherpa-onnx" }

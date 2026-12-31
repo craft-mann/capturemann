@@ -39,6 +39,7 @@ unicode-segmentation.workspace = true
 serde_json = "1"
 # MIT OR Apache-2.0
 sha2.workspace = true
+flate2.workspace = true
 # MIT OR Apache-2.0. The system TLS stack (Security.framework, schannel): no ring, no bundled root list.
 ureq = { workspace = true, features = ["native-tls-no-default"] }
 # Unlicense (a public domain dedication). It builds whisper.cpp and ggml (MIT) from source, so it

@@ -599,7 +599,11 @@ mod tests {
         assert!(use_fast_engine(&set(json!({})), &l(&["en", "vi"]), &dir));
         assert!(!use_fast_engine(&set(json!({})), &l(&["en", "ja"]), &dir));
         assert!(use_fast_engine(&set(json!({})), &[], &dir));
-        assert!(use_fast_engine(&set(json!({"ai.live_engine": "auto"})), &[], &dir));
+        assert!(use_fast_engine(
+            &set(json!({"ai.live_engine": "auto"})),
+            &[],
+            &dir
+        ));
         // Never.
         let off = set(json!({"ai.live_engine": "whisper"}));
         assert!(!use_fast_engine(&off, &l(&["vi"]), &dir));
